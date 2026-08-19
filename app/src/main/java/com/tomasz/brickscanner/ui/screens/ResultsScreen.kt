@@ -9,32 +9,38 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import com.tomasz.brickscanner.R
+import com.tomasz.brickscanner.ui.components.BoundingBoxImage
 import com.tomasz.brickscanner.ui.components.CandidateItemRow
+import com.tomasz.brickscanner.ui.components.ColorPredictionRow
 import com.tomasz.brickscanner.ui.label
 import com.tomasz.brickscanner.ui.viewmodel.ScanUiState
 import com.tomasz.brickscanner.ui.viewmodel.ScanViewModel
-import java.io.File
+import kotlinx.coroutines.delay
+
+private const val LOW_CONFIDENCE_THRESHOLD = 0.5
 
 @Composable
-fun ResultsScreen(viewModel: ScanViewModel, onOpenLink: (String) -> Unit) {
+fun ResultsScreen(viewModel: ScanViewModel, onOpenLink: (title: String, url: String) -> Unit) {
     val uiState by viewModel.uiState.collectAsState()
     val state = uiState as? ScanUiState.Success
+    var feedbackMessage by remember { mutableStateOf<String?>(null) }
 
     if (state == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -43,39 +49,81 @@ fun ResultsScreen(viewModel: ScanViewModel, onOpenLink: (String) -> Unit) {
         return
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(12.dp)
-    ) {
-        item {
-            AsyncImage(
-                model = File(state.imagePath),
-                contentDescription = null,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(220.dp)
-                    .clip(RoundedCornerShape(12.dp)),
-                contentScale = ContentScale.Crop
-            )
-            Spacer(Modifier.height(16.dp))
-            Text(
-                stringResource(R.string.results_matches, state.category.label()),
-                style = MaterialTheme.typography.titleMedium
-            )
-            Spacer(Modifier.height(8.dp))
-        }
+    val feedbackSentLabel = stringResource(R.string.results_feedback_sent)
+    val feedbackFailedLabel = stringResource(R.string.results_feedback_failed)
 
-        if (state.response.items.isEmpty()) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(12.dp)
+        ) {
             item {
-                Text(stringResource(R.string.results_empty))
+                BoundingBoxImage(
+                    imagePath = state.imagePath,
+                    boundingBox = state.response.bounding_box
+                )
+                Spacer(Modifier.height(16.dp))
+
+                val bbScore = state.response.bounding_box?.score
+                if (bbScore != null && bbScore < LOW_CONFIDENCE_THRESHOLD) {
+                    Text(
+                        stringResource(R.string.results_low_confidence),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    Spacer(Modifier.height(12.dp))
+                }
+
+                if (state.response.colors.isNotEmpty()) {
+                    ColorPredictionRow(state.response.colors)
+                    Spacer(Modifier.height(16.dp))
+                }
+
+                Text(
+                    stringResource(R.string.results_matches, state.category.label()),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Spacer(Modifier.height(8.dp))
+            }
+
+            if (state.response.items.isEmpty()) {
+                item {
+                    Text(stringResource(R.string.results_empty))
+                }
+            }
+
+            items(state.response.items) { item ->
+                CandidateItemRow(
+                    item = item,
+                    onOpenLink = onOpenLink,
+                    onFeedback = { isCorrect ->
+                        viewModel.sendFeedback(item, isCorrect) { success ->
+                            feedbackMessage = if (success) feedbackSentLabel else feedbackFailedLabel
+                        }
+                    }
+                )
+                HorizontalDivider()
             }
         }
 
-        items(state.response.items) { item ->
-            CandidateItemRow(item) {
-                item.external_sites.firstOrNull()?.let { site -> onOpenLink(site.url) }
+        feedbackMessage?.let { message ->
+            LaunchedEffect(message) {
+                delay(2000)
+                feedbackMessage = null
             }
-            HorizontalDivider()
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(16.dp),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.inverseSurface
+            ) {
+                Text(
+                    message,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    color = MaterialTheme.colorScheme.inverseOnSurface
+                )
+            }
         }
     }
 }

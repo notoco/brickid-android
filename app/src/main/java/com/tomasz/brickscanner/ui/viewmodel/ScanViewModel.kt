@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tomasz.brickscanner.data.ScanCategory
 import com.tomasz.brickscanner.data.ScanRepository
+import com.tomasz.brickscanner.network.CandidateItem
 import com.tomasz.brickscanner.network.PredictResponse
 import com.tomasz.brickscanner.util.compressImageFile
 import kotlinx.coroutines.Dispatchers
@@ -26,7 +27,7 @@ sealed interface ScanUiState {
 
 class ScanViewModel(private val repository: ScanRepository) : ViewModel() {
 
-    var category by mutableStateOf(ScanCategory.PARTS)
+    var category by mutableStateOf(ScanCategory.AUTO)
         private set
 
     private val _uiState = MutableStateFlow<ScanUiState>(ScanUiState.Idle)
@@ -52,5 +53,24 @@ class ScanViewModel(private val repository: ScanRepository) : ViewModel() {
 
     fun reset() {
         _uiState.value = ScanUiState.Idle
+    }
+
+    fun sendFeedback(item: CandidateItem, isCorrect: Boolean, onResult: (Boolean) -> Unit) {
+        val state = _uiState.value as? ScanUiState.Success ?: return
+        val itemRank = state.response.items.indexOf(item).takeIf { it >= 0 } ?: return
+        viewModelScope.launch {
+            try {
+                repository.sendFeedback(
+                    listingId = state.response.listing_id,
+                    itemId = item.id,
+                    itemType = item.type ?: "part",
+                    isCorrect = isCorrect,
+                    itemRank = itemRank
+                )
+                onResult(true)
+            } catch (e: Exception) {
+                onResult(false)
+            }
+        }
     }
 }

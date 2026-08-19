@@ -63,10 +63,22 @@ This is a private, non-commercial project for personal use. It is not affiliated
 
 LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize, or endorse this app.
 
+### Please be nice to the API
+
+`api.brickognize.com` is a free, early-beta service run by one person — it's not built to absorb mass traffic. If you build and run this code (or a fork of it):
+
+- Keep usage to normal personal, occasional scanning — don't script bulk/automated requests against it.
+- Don't mass-deploy this app to many users; it wasn't built with that in mind and neither was their API.
+- If you're doing something more serious with the API, reach out via their [Contact](https://brickognize.com/about) page first rather than assuming it's fine.
+
 ## Sources & credits
 
 - Recognition API: [brickognize.com](https://brickognize.com) ([About](https://brickognize.com/about), [Terms of Service](https://brickognize.com/terms-of-service), [API docs](https://api.brickognize.com/docs)) — an early-beta, unofficial API reverse-engineered from its published OpenAPI schema (`https://api.brickognize.com/openapi.json`); endpoints may change without notice.
 - Catalog data linked from results: [BrickLink](https://www.bricklink.com), [BrickOwl](https://www.brickowl.com), [Rebrickable](https://rebrickable.com), [Brickset](https://brickset.com)
+
+## License
+
+[MIT](LICENSE) — the app's own code is open source. The brickognize.com API it calls is a separate, unofficial third-party service with its own [terms of service](https://brickognize.com/terms-of-service); anyone building and running this code is responsible for their own compliance with it (personal, non-commercial use only).
 
 ## Author
 

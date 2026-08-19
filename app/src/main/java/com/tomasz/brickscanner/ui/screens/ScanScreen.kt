@@ -138,7 +138,7 @@ fun ScanScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(115.dp)
+                .height(96.dp)
                 .align(Alignment.TopCenter)
                 .background(
                     Brush.verticalGradient(
@@ -152,14 +152,22 @@ fun ScanScreen(
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(horizontal = 12.dp, vertical = 2.dp)
+                    .padding(horizontal = 12.dp)
             ) {
                 ScanCategory.entries.forEachIndexed { index, cat ->
                     SegmentedButton(
+                        modifier = Modifier.weight(1f),
                         selected = viewModel.category == cat,
                         onClick = { viewModel.selectCategory(cat) },
                         shape = SegmentedButtonDefaults.itemShape(index, ScanCategory.entries.size)
-                    ) { Text(cat.label()) }
+                    ) {
+                        Text(
+                            cat.label(),
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }

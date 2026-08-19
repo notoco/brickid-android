@@ -4,9 +4,10 @@
     <string name="nav_scan">Skanuj</string>
     <string name="nav_history">Historia</string>
 
+    <string name="category_auto">Auto</string>
     <string name="category_parts">Część</string>
     <string name="category_sets">Zestaw</string>
-    <string name="category_figs">Minifigurka</string>
+    <string name="category_figs">Figurka</string>
 
     <string name="scan_camera_permission_message">Aplikacja potrzebuje dostępu do aparatu</string>
     <string name="scan_grant_permission">Zezwól</string>
@@ -21,6 +22,12 @@
     <string name="results_empty">Brak dopasowań. Spróbuj ponownie z lepszym oświetleniem i kadrem.</string>
     <string name="results_item_id">ID: %1$s</string>
     <string name="results_share">Udostępnij</string>
+    <string name="results_colors_title">Prawdopodobny kolor</string>
+    <string name="results_low_confidence">Nie jestem pewien, czy na zdjęciu jest wyraźnie widoczny klocek — spróbuj ponownie z lepszym oświetleniem i bliższym, wyśrodkowanym kadrem.</string>
+    <string name="results_feedback_correct">Trafne</string>
+    <string name="results_feedback_incorrect">Błędne</string>
+    <string name="results_feedback_sent">Dzięki za informację zwrotną!</string>
+    <string name="results_feedback_failed">Nie udało się wysłać opinii</string>
 
     <string name="history_title">Historia</string>
     <string name="history_empty">Brak zapisanych skanów</string>

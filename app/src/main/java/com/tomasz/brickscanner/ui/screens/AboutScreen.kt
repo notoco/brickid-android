@@ -30,7 +30,7 @@ private val ABOUT_LINKS = listOf(
 )
 
 @Composable
-fun AboutScreen(onOpenLink: (String) -> Unit) {
+fun AboutScreen(onOpenLink: (title: String, url: String) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -41,7 +41,7 @@ fun AboutScreen(onOpenLink: (String) -> Unit) {
         Spacer(Modifier.height(16.dp))
         Text(stringResource(R.string.about_author, "notoco"))
         Spacer(Modifier.height(4.dp))
-        Text(stringResource(R.string.about_version, "1.0"))
+        Text(stringResource(R.string.about_version, "1.1"))
 
         Spacer(Modifier.height(24.dp))
         HorizontalDivider()
@@ -81,7 +81,7 @@ fun AboutScreen(onOpenLink: (String) -> Unit) {
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onOpenLink(link.url) }
+                    .clickable { onOpenLink(link.label, link.url) }
                     .padding(vertical = 10.dp)
             )
         }

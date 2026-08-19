@@ -18,11 +18,12 @@ fun WebViewScreen(url: String) {
                 webViewClient = WebViewClient()
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
-                // Many catalog pages (e.g. BrickLink's) still use a fixed desktop
-                // layout with no mobile equivalent, so scale them to fit the screen
-                // instead of rendering 1:1 with content cut off on the right.
-                settings.useWideViewPort = true
-                settings.loadWithOverviewMode = true
+                // Deliberately NOT using useWideViewPort/loadWithOverviewMode: on
+                // fixed-layout desktop pages (e.g. BrickLink's) WebView's auto-fit
+                // scale calculation is unreliable and can open zoomed in instead of
+                // fitted. Default reflow (text wraps to screen width) is more
+                // consistent; pinch/double-tap zoom is still available for tables.
+                settings.textZoom = 100
                 settings.setSupportZoom(true)
                 settings.builtInZoomControls = true
                 settings.displayZoomControls = false

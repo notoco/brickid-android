@@ -6,7 +6,8 @@ import kotlinx.serialization.Serializable
 data class PredictResponse(
     val listing_id: String,
     val bounding_box: BoundingBox? = null,
-    val items: List<CandidateItem> = emptyList()
+    val items: List<CandidateItem> = emptyList(),
+    val colors: List<CandidateColor> = emptyList()
 )
 
 @Serializable
@@ -35,4 +36,21 @@ data class CandidateItem(
 data class ExternalSite(
     val name: String,
     val url: String
+)
+
+@Serializable
+data class CandidateColor(
+    val id: String,
+    val name: String,
+    val score: Double
+)
+
+@Serializable
+data class FeedbackRequest(
+    val listing_id: String,
+    val item_id: String,
+    val item_type: String,
+    val is_prediction_correct: Boolean,
+    val source: String = "external-app",
+    val item_rank: Int
 )

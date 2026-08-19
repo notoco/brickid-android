@@ -4,9 +4,10 @@
     <string name="nav_scan">Scan</string>
     <string name="nav_history">History</string>
 
+    <string name="category_auto">Auto</string>
     <string name="category_parts">Part</string>
     <string name="category_sets">Set</string>
-    <string name="category_figs">Minifigure</string>
+    <string name="category_figs">Minifig</string>
 
     <string name="scan_camera_permission_message">The app needs camera access</string>
     <string name="scan_grant_permission">Grant</string>
@@ -21,6 +22,12 @@
     <string name="results_empty">No matches. Try again with better lighting and framing.</string>
     <string name="results_item_id">ID: %1$s</string>
     <string name="results_share">Share</string>
+    <string name="results_colors_title">Likely color</string>
+    <string name="results_low_confidence">Not sure there\'s a brick clearly in frame — try again with better lighting and a closer, centered shot.</string>
+    <string name="results_feedback_correct">Correct</string>
+    <string name="results_feedback_incorrect">Wrong</string>
+    <string name="results_feedback_sent">Thanks for the feedback!</string>
+    <string name="results_feedback_failed">Couldn\'t send feedback</string>
 
     <string name="history_title">History</string>
     <string name="history_empty">No saved scans</string>

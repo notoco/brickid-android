@@ -12,5 +12,7 @@ data class ScanEntity(
     val topResultId: String?,
     val topResultName: String?,
     val topResultScore: Double?,
-    val resultsJson: String
+    val resultsJson: String,
+    val colorsJson: String = "[]",
+    val boundingBoxScore: Double? = null
 )

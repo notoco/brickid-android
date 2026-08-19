@@ -1,6 +1,7 @@
 package com.tomasz.brickscanner.data
 
 import com.tomasz.brickscanner.network.BrickognizeApi
+import com.tomasz.brickscanner.network.FeedbackRequest
 import com.tomasz.brickscanner.network.PredictResponse
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.encodeToString
@@ -20,6 +21,7 @@ class ScanRepository(
         val requestBody = imageFile.asRequestBody("image/jpeg".toMediaType())
         val part = MultipartBody.Part.createFormData("query_image", imageFile.name, requestBody)
         return when (category) {
+            ScanCategory.AUTO -> api.predictAuto(part)
             ScanCategory.PARTS -> api.predictParts(part)
             ScanCategory.SETS -> api.predictSets(part)
             ScanCategory.FIGS -> api.predictFigs(part)
@@ -35,10 +37,30 @@ class ScanRepository(
             topResultId = top?.id,
             topResultName = top?.name,
             topResultScore = top?.score,
-            resultsJson = Json.encodeToString(response.items)
+            resultsJson = Json.encodeToString(response.items),
+            colorsJson = Json.encodeToString(response.colors),
+            boundingBoxScore = response.bounding_box?.score
         )
         return dao.insert(entity)
     }
 
     suspend fun deleteScan(scan: ScanEntity) = dao.delete(scan)
+
+    suspend fun sendFeedback(
+        listingId: String,
+        itemId: String,
+        itemType: String,
+        isCorrect: Boolean,
+        itemRank: Int
+    ) {
+        api.saveFeedback(
+            FeedbackRequest(
+                listing_id = listingId,
+                item_id = itemId,
+                item_type = itemType,
+                is_prediction_correct = isCorrect,
+                item_rank = itemRank
+            )
+        )
+    }
 }

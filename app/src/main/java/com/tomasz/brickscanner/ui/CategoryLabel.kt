@@ -7,6 +7,7 @@ import com.tomasz.brickscanner.data.ScanCategory
 
 @Composable
 fun ScanCategory.label(): String = when (this) {
+    ScanCategory.AUTO -> stringResource(R.string.category_auto)
     ScanCategory.PARTS -> stringResource(R.string.category_parts)
     ScanCategory.SETS -> stringResource(R.string.category_sets)
     ScanCategory.FIGS -> stringResource(R.string.category_figs)
