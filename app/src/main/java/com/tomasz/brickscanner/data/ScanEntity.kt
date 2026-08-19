@@ -1,0 +1,16 @@
+package com.tomasz.brickscanner.data
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
+@Entity(tableName = "scans")
+data class ScanEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val timestamp: Long,
+    val category: String,
+    val imagePath: String,
+    val topResultId: String?,
+    val topResultName: String?,
+    val topResultScore: Double?,
+    val resultsJson: String
+)

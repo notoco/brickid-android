@@ -1,0 +1,43 @@
+<resources>
+    <string name="app_name">BrickScan</string>
+
+    <string name="nav_scan">Skanuj</string>
+    <string name="nav_history">Historia</string>
+
+    <string name="category_parts">Część</string>
+    <string name="category_sets">Zestaw</string>
+    <string name="category_figs">Minifigurka</string>
+
+    <string name="scan_camera_permission_message">Aplikacja potrzebuje dostępu do aparatu</string>
+    <string name="scan_grant_permission">Zezwól</string>
+    <string name="scan_pick_from_gallery">Wybierz z galerii</string>
+    <string name="scan_take_photo">Zrób zdjęcie</string>
+
+    <string name="error_prefix">Błąd: %1$s</string>
+    <string name="error_unknown">Nie udało się rozpoznać zdjęcia</string>
+
+    <string name="results_title">Wyniki</string>
+    <string name="results_matches">Dopasowania (%1$s)</string>
+    <string name="results_empty">Brak dopasowań. Spróbuj ponownie z lepszym oświetleniem i kadrem.</string>
+    <string name="results_item_id">ID: %1$s</string>
+    <string name="results_share">Udostępnij</string>
+
+    <string name="history_title">Historia</string>
+    <string name="history_empty">Brak zapisanych skanów</string>
+    <string name="history_no_match">Brak dopasowania</string>
+    <string name="history_delete">Usuń</string>
+    <string name="history_detail_title">Szczegóły skanu</string>
+    <string name="history_not_found">Nie znaleziono skanu</string>
+
+    <string name="back">Wstecz</string>
+
+    <string name="about_title">O aplikacji</string>
+    <string name="about_author">Autor: %1$s</string>
+    <string name="about_version">Wersja %1$s</string>
+    <string name="about_credit_title">Rozpoznawanie</string>
+    <string name="about_credit_body">Rozpoznawanie części, zestawów i minifigurek działa w oparciu o (nieoficjalne, beta) API serwisu brickognize.com. Ta aplikacja nie jest powiązana z Brickognize ani przez niego autoryzowana.</string>
+    <string name="about_disclaimer_title">Zastrzeżenie</string>
+    <string name="about_disclaimer_body">To prywatna, niekomercyjna aplikacja do użytku osobistego. Nie jest powiązana, stowarzyszona ani autoryzowana przez BrickLink, BrickOwl, Rebrickable, Brickset, Brickognize ani LEGO Group, ani żadną z ich spółek zależnych czy powiązanych.</string>
+    <string name="about_lego_disclaimer">LEGO® jest znakiem towarowym LEGO Group, która nie sponsoruje, nie autoryzuje ani nie popiera tej aplikacji.</string>
+    <string name="about_links_title">Powiązane serwisy</string>
+</resources>

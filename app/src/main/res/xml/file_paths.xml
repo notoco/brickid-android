@@ -1,0 +1,4 @@
+<paths>
+    <cache-path name="captured_images" path="images/" />
+    <files-path name="scan_images" path="scans/" />
+</paths>

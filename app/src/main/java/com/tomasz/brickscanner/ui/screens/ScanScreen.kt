@@ -1,0 +1,234 @@
+package com.tomasz.brickscanner.ui.screens
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.media.MediaActionSound
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.ImageCapture
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Camera
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import com.tomasz.brickscanner.R
+import com.tomasz.brickscanner.data.ScanCategory
+import com.tomasz.brickscanner.ui.camera.CameraPreview
+import com.tomasz.brickscanner.ui.camera.captureImage
+import com.tomasz.brickscanner.ui.camera.copyUriToScanFile
+import com.tomasz.brickscanner.ui.label
+import com.tomasz.brickscanner.ui.viewmodel.ScanUiState
+import com.tomasz.brickscanner.ui.viewmodel.ScanViewModel
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ScanScreen(
+    viewModel: ScanViewModel,
+    onResult: () -> Unit
+) {
+    val context = LocalContext.current
+    var hasCameraPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        )
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted -> hasCameraPermission = granted }
+
+    LaunchedEffect(Unit) {
+        if (!hasCameraPermission) permissionLauncher.launch(Manifest.permission.CAMERA)
+    }
+
+    var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
+    val uiState by viewModel.uiState.collectAsState()
+    val hapticFeedback = LocalHapticFeedback.current
+    val shutterSound = remember { MediaActionSound().apply { load(MediaActionSound.SHUTTER_CLICK) } }
+    DisposableEffect(Unit) {
+        onDispose { shutterSound.release() }
+    }
+
+    val galleryLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            val file = copyUriToScanFile(context, uri)
+            viewModel.submitImage(file)
+        }
+    }
+
+    LaunchedEffect(uiState) {
+        if (uiState is ScanUiState.Success) onResult()
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (hasCameraPermission) {
+            CameraPreview(modifier = Modifier.fillMaxSize()) { imageCapture = it }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(stringResource(R.string.scan_camera_permission_message))
+                Spacer(Modifier.height(8.dp))
+                Button(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }) {
+                    Text(stringResource(R.string.scan_grant_permission))
+                }
+            }
+        }
+
+        if (uiState is ScanUiState.Loading) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.45f)),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(color = Color.White)
+            }
+        }
+
+        // Top scrim: fades from a dark status-bar backdrop down to transparent,
+        // with the category selector sitting right below the status bar.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(115.dp)
+                .align(Alignment.TopCenter)
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = 0.65f),
+                        1f to Color.Transparent
+                    )
+                )
+        ) {
+            SingleChoiceSegmentedButtonRow(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .padding(horizontal = 12.dp, vertical = 2.dp)
+            ) {
+                ScanCategory.entries.forEachIndexed { index, cat ->
+                    SegmentedButton(
+                        selected = viewModel.category == cat,
+                        onClick = { viewModel.selectCategory(cat) },
+                        shape = SegmentedButtonDefaults.itemShape(index, ScanCategory.entries.size)
+                    ) { Text(cat.label()) }
+                }
+            }
+        }
+
+        // Bottom scrim: fades from transparent to dark behind the capture controls.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.BottomCenter)
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        1f to Color.Black.copy(alpha = 0.65f)
+                    )
+                )
+        ) {
+            if (uiState is ScanUiState.Error) {
+                val technicalMessage = (uiState as ScanUiState.Error).technicalMessage
+                val message = technicalMessage?.let { stringResource(R.string.error_prefix, it) }
+                    ?: stringResource(R.string.error_unknown)
+                Text(
+                    text = message,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 20.dp, horizontal = 24.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = {
+                    galleryLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                }) {
+                    Icon(
+                        Icons.Filled.PhotoLibrary,
+                        contentDescription = stringResource(R.string.scan_pick_from_gallery),
+                        tint = Color.White
+                    )
+                }
+
+                FilledIconButton(
+                    modifier = Modifier.size(72.dp),
+                    onClick = {
+                        val capture = imageCapture ?: return@FilledIconButton
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                        shutterSound.play(MediaActionSound.SHUTTER_CLICK)
+                        captureImage(
+                            context = context,
+                            imageCapture = capture,
+                            onImageSaved = { file -> viewModel.submitImage(file) },
+                            onError = { }
+                        )
+                    }
+                ) {
+                    Icon(
+                        Icons.Filled.Camera,
+                        contentDescription = stringResource(R.string.scan_take_photo),
+                        modifier = Modifier.size(36.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.size(48.dp))
+            }
+        }
+    }
+}

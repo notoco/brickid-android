@@ -1,0 +1,38 @@
+package com.tomasz.brickscanner.network
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class PredictResponse(
+    val listing_id: String,
+    val bounding_box: BoundingBox? = null,
+    val items: List<CandidateItem> = emptyList()
+)
+
+@Serializable
+data class BoundingBox(
+    val left: Double,
+    val upper: Double,
+    val right: Double,
+    val lower: Double,
+    val image_width: Double,
+    val image_height: Double,
+    val score: Double
+)
+
+@Serializable
+data class CandidateItem(
+    val id: String,
+    val name: String,
+    val img_url: String,
+    val external_sites: List<ExternalSite> = emptyList(),
+    val category: String? = null,
+    val type: String? = null,
+    val score: Double
+)
+
+@Serializable
+data class ExternalSite(
+    val name: String,
+    val url: String
+)
