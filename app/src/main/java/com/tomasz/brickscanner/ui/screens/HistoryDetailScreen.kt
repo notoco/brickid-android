@@ -42,6 +42,7 @@ import com.tomasz.brickscanner.ui.components.PhotoCropper
 import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
 import com.tomasz.brickscanner.ui.viewmodel.HistoryViewModel
 import com.tomasz.brickscanner.ui.viewmodel.ScanViewModel
+import com.tomasz.brickscanner.ui.viewmodel.SettingsViewModel
 import kotlinx.coroutines.delay
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
@@ -53,12 +54,15 @@ fun HistoryDetailScreen(
     viewModel: HistoryViewModel,
     favoritesViewModel: FavoritesViewModel,
     scanViewModel: ScanViewModel,
+    settingsViewModel: SettingsViewModel,
     onOpenLink: (title: String, url: String) -> Unit,
     onRescan: () -> Unit
 ) {
     val history by viewModel.history.collectAsState()
     val scan = history.find { it.id == scanId }
     val favoriteKeys by favoritesViewModel.favoriteKeys.collectAsState()
+    val hideFeedback by settingsViewModel.hideFeedback.collectAsState()
+    val hideColors by settingsViewModel.hideColors.collectAsState()
     var feedbackGiven by remember(scanId) { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
     var colorFeedbackGiven by remember(scanId) { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
     var feedbackMessage by remember { mutableStateOf<String?>(null) }
@@ -121,10 +125,10 @@ fun HistoryDetailScreen(
                 }
                 Spacer(Modifier.height(16.dp))
 
-                if (colors.isNotEmpty()) {
+                if (colors.isNotEmpty() && !hideColors) {
                     ColorPredictionRow(
                         colors = colors,
-                        onFeedback = listingId?.let { id ->
+                        onFeedback = if (hideFeedback) null else listingId?.let { id ->
                             { color, isCorrect ->
                                 val rank = colors.indexOf(color)
                                 viewModel.sendColorFeedback(id, color.id, isCorrect, rank) { success ->
@@ -143,7 +147,7 @@ fun HistoryDetailScreen(
                 CandidateItemRow(
                     item = item,
                     onOpenLink = onOpenLink,
-                    onFeedback = listingId?.let { id ->
+                    onFeedback = if (hideFeedback) null else listingId?.let { id ->
                         { isCorrect ->
                             val rank = items.indexOf(item)
                             viewModel.sendFeedback(id, item.id, item.type ?: "part", isCorrect, rank) { success ->

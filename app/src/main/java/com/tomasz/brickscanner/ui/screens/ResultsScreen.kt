@@ -39,6 +39,7 @@ import com.tomasz.brickscanner.ui.label
 import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
 import com.tomasz.brickscanner.ui.viewmodel.ScanUiState
 import com.tomasz.brickscanner.ui.viewmodel.ScanViewModel
+import com.tomasz.brickscanner.ui.viewmodel.SettingsViewModel
 import kotlinx.coroutines.delay
 import java.io.File
 
@@ -48,6 +49,7 @@ private const val LOW_CONFIDENCE_THRESHOLD = 0.5
 fun ResultsScreen(
     viewModel: ScanViewModel,
     favoritesViewModel: FavoritesViewModel,
+    settingsViewModel: SettingsViewModel,
     onOpenLink: (title: String, url: String) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -56,6 +58,8 @@ fun ResultsScreen(
     val feedbackGiven by viewModel.feedbackGiven.collectAsState()
     val colorFeedbackGiven by viewModel.colorFeedbackGiven.collectAsState()
     val favoriteKeys by favoritesViewModel.favoriteKeys.collectAsState()
+    val hideFeedback by settingsViewModel.hideFeedback.collectAsState()
+    val hideColors by settingsViewModel.hideColors.collectAsState()
 
     if (state == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -112,10 +116,10 @@ fun ResultsScreen(
                     Spacer(Modifier.height(12.dp))
                 }
 
-                if (state.response.colors.isNotEmpty()) {
+                if (state.response.colors.isNotEmpty() && !hideColors) {
                     ColorPredictionRow(
                         colors = state.response.colors,
-                        onFeedback = { color, isCorrect ->
+                        onFeedback = if (hideFeedback) null else { color, isCorrect ->
                             viewModel.sendColorFeedback(color, isCorrect) { success ->
                                 feedbackMessage = if (success) feedbackSentLabel else feedbackFailedLabel
                             }
@@ -142,7 +146,7 @@ fun ResultsScreen(
                 CandidateItemRow(
                     item = item,
                     onOpenLink = onOpenLink,
-                    onFeedback = { isCorrect ->
+                    onFeedback = if (hideFeedback) null else { isCorrect ->
                         viewModel.sendFeedback(item, isCorrect) { success ->
                             feedbackMessage = if (success) feedbackSentLabel else feedbackFailedLabel
                         }

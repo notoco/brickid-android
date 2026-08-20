@@ -66,4 +66,20 @@
     <string name="about_disclaimer_body">To prywatna, niekomercyjna aplikacja do użytku osobistego. Nie jest powiązana, stowarzyszona ani autoryzowana przez BrickLink, BrickOwl, Rebrickable, Brickset, Brickognize ani LEGO Group, ani żadną z ich spółek zależnych czy powiązanych.</string>
     <string name="about_lego_disclaimer">LEGO® jest znakiem towarowym LEGO Group, która nie sponsoruje, nie autoryzuje ani nie popiera tej aplikacji.</string>
     <string name="about_links_title">Powiązane serwisy</string>
+
+    <string name="settings_title">Ustawienia</string>
+    <string name="settings_display_title">Wyświetlanie</string>
+    <string name="settings_hide_feedback">Ukryj przyciski opinii</string>
+    <string name="settings_hide_feedback_desc">Ukrywa przyciski trafne/nietrafne przy wynikach</string>
+    <string name="settings_hide_colors">Ukryj przewidywany kolor</string>
+    <string name="settings_hide_colors_desc">Ukrywa przewidywany kolor klocka w wynikach</string>
+    <string name="settings_backup_title">Kopia zapasowa</string>
+    <string name="settings_backup_desc">Kopia zapasowa historii skanów i ulubionych</string>
+    <string name="settings_backup_export">Eksportuj kopię zapasową</string>
+    <string name="settings_backup_import">Importuj kopię zapasową</string>
+    <string name="settings_backup_import_confirm_title">Zaimportować kopię zapasową?</string>
+    <string name="settings_backup_import_confirm_body">To zastąpi obecną historię i ulubione zawartością pliku kopii zapasowej. Tej operacji nie można cofnąć.</string>
+    <string name="settings_backup_import_confirm_action">Importuj</string>
+    <string name="settings_backup_success">Gotowe</string>
+    <string name="settings_backup_failed">Coś poszło nie tak</string>
 </resources>

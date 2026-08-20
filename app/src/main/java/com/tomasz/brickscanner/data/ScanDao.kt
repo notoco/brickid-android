@@ -11,8 +11,14 @@ interface ScanDao {
     @Query("SELECT * FROM scans ORDER BY timestamp DESC")
     fun observeAll(): Flow<List<ScanEntity>>
 
+    @Query("SELECT * FROM scans ORDER BY timestamp DESC")
+    suspend fun getAll(): List<ScanEntity>
+
     @Insert
     suspend fun insert(scan: ScanEntity): Long
+
+    @Insert
+    suspend fun insertAll(scans: List<ScanEntity>)
 
     @Delete
     suspend fun delete(scan: ScanEntity)

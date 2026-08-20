@@ -22,12 +22,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         handleIntent(intent)
-        val repository = (application as BrickScanApp).repository
+        val app = application as BrickScanApp
         setContent {
             BrickScanTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     AppRoot(
-                        repository = repository,
+                        repository = app.repository,
+                        settingsRepository = app.settingsRepository,
+                        backupManager = app.backupManager,
                         sharedImageUri = sharedImageUri.value,
                         onSharedImageConsumed = { sharedImageUri.value = null }
                     )

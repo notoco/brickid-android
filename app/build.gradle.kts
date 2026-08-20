@@ -23,8 +23,8 @@ android {
         applicationId = "com.tomasz.brickscanner"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.3.1"
+        versionCode = 7
+        versionName = "1.4"
         resourceConfigurations += listOf("en", "pl")
     }
 
@@ -112,6 +112,9 @@ dependencies {
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
     ksp("androidx.room:room-compiler:2.6.1")
+
+    // Settings (hide feedback/colors toggles)
+    implementation("androidx.datastore:datastore-preferences:1.1.1")
 
     // Image loading
     implementation("io.coil-kt:coil-compose:2.7.0")

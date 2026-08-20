@@ -66,4 +66,20 @@
     <string name="about_disclaimer_body">This is a private, non-commercial app for personal use. It is not affiliated with, associated with, authorized by, or in any way officially connected to BrickLink, BrickOwl, Rebrickable, Brickset, Brickognize, or the LEGO Group, or any of their subsidiaries or affiliates.</string>
     <string name="about_lego_disclaimer">LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize, or endorse this app.</string>
     <string name="about_links_title">Related sites</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_display_title">Display</string>
+    <string name="settings_hide_feedback">Hide feedback buttons</string>
+    <string name="settings_hide_feedback_desc">Hides the correct/wrong buttons on results</string>
+    <string name="settings_hide_colors">Hide color prediction</string>
+    <string name="settings_hide_colors_desc">Hides the predicted brick color on results</string>
+    <string name="settings_backup_title">Backup</string>
+    <string name="settings_backup_desc">Backup of scan history and favorites</string>
+    <string name="settings_backup_export">Export backup</string>
+    <string name="settings_backup_import">Import backup</string>
+    <string name="settings_backup_import_confirm_title">Import backup?</string>
+    <string name="settings_backup_import_confirm_body">This replaces your current history and favorites with the contents of the backup file. This can\'t be undone.</string>
+    <string name="settings_backup_import_confirm_action">Import</string>
+    <string name="settings_backup_success">Done</string>
+    <string name="settings_backup_failed">Something went wrong</string>
 </resources>
