@@ -1,5 +1,6 @@
 package com.tomasz.brickscanner.ui.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tomasz.brickscanner.data.ScanEntity
@@ -35,6 +36,7 @@ class HistoryViewModel(private val repository: ScanRepository) : ViewModel() {
                 repository.sendFeedback(listingId, itemId, itemType, isCorrect, itemRank)
                 onResult(true)
             } catch (e: Exception) {
+                Log.e("HistoryViewModel", "Feedback send failed", e)
                 onResult(false)
             }
         }
@@ -52,6 +54,7 @@ class HistoryViewModel(private val repository: ScanRepository) : ViewModel() {
                 repository.sendColorFeedback(listingId, colorId, isCorrect, colorRank)
                 onResult(true)
             } catch (e: Exception) {
+                Log.e("HistoryViewModel", "Feedback send failed", e)
                 onResult(false)
             }
         }

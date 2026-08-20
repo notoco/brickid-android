@@ -12,15 +12,22 @@ import androidx.compose.ui.graphics.Color
 private val SoftBlue = Color(0xFF4A7FB5)
 private val SoftBlueLight = Color(0xFF9AC4EE)
 
+// lightColorScheme()/darkColorScheme() only fill in the named params you pass
+// — primaryContainer is left at Material's baseline purple otherwise, which
+// is what was showing up on the "answered correctly" feedback chip.
 private val LightColors = lightColorScheme(
     primary = SoftBlue,
     onPrimary = Color.White,
+    primaryContainer = Color(0xFFD6E4F5),
+    onPrimaryContainer = Color(0xFF163654),
     secondary = Color(0xFF2B2B2B)
 )
 
 private val DarkColors = darkColorScheme(
     primary = SoftBlueLight,
-    onPrimary = Color(0xFF0B2942)
+    onPrimary = Color(0xFF0B2942),
+    primaryContainer = Color(0xFF2E4864),
+    onPrimaryContainer = Color(0xFFD6E4F5)
 )
 
 @Composable

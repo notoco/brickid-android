@@ -1,5 +1,6 @@
 package com.tomasz.brickscanner.ui.viewmodel
 
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -87,6 +88,7 @@ class ScanViewModel(private val repository: ScanRepository) : ViewModel() {
                 _feedbackGiven.update { it + (item.id to isCorrect) }
                 onResult(true)
             } catch (e: Exception) {
+                Log.e("ScanViewModel", "Feedback send failed", e)
                 onResult(false)
             }
         }
@@ -106,6 +108,7 @@ class ScanViewModel(private val repository: ScanRepository) : ViewModel() {
                 _colorFeedbackGiven.update { it + (color.id to isCorrect) }
                 onResult(true)
             } catch (e: Exception) {
+                Log.e("ScanViewModel", "Feedback send failed", e)
                 onResult(false)
             }
         }
