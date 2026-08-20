@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "BrickScan"
+rootProject.name = "BrickID"
 include(":app")
