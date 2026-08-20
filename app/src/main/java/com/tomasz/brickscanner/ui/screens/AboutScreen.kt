@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.tomasz.brickscanner.BuildConfig
 import com.tomasz.brickscanner.R
 
 private data class AboutLink(val label: String, val url: String)
@@ -41,7 +42,7 @@ fun AboutScreen(onOpenLink: (title: String, url: String) -> Unit) {
         Spacer(Modifier.height(16.dp))
         Text(stringResource(R.string.about_author, "notoco"))
         Spacer(Modifier.height(4.dp))
-        Text(stringResource(R.string.about_version, "1.2"))
+        Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME))
 
         Spacer(Modifier.height(24.dp))
         HorizontalDivider()
