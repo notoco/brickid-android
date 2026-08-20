@@ -1,4 +1,4 @@
-# BrickScan
+# BrickID
 
 An Android app to identify LEGO® bricks, sets, and minifigures by photo — point your camera at a piece and get matching catalog items with confidence scores.
 
