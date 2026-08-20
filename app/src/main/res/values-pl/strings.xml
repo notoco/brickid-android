@@ -1,8 +1,9 @@
 <resources>
-    <string name="app_name">BrickScan</string>
+    <string name="app_name">BrickID</string>
 
     <string name="nav_scan">Skanuj</string>
     <string name="nav_history">Historia</string>
+    <string name="nav_favorites">Ulubione</string>
 
     <string name="category_auto">Auto</string>
     <string name="category_parts">Część</string>
@@ -13,6 +14,7 @@
     <string name="scan_grant_permission">Zezwól</string>
     <string name="scan_pick_from_gallery">Wybierz z galerii</string>
     <string name="scan_take_photo">Zrób zdjęcie</string>
+    <string name="scan_toggle_flash">Włącz/wyłącz latarkę</string>
 
     <string name="error_prefix">Błąd: %1$s</string>
     <string name="error_unknown">Nie udało się rozpoznać zdjęcia</string>
@@ -22,6 +24,7 @@
     <string name="results_empty">Brak dopasowań. Spróbuj ponownie z lepszym oświetleniem i kadrem.</string>
     <string name="results_item_id">ID: %1$s</string>
     <string name="results_share">Udostępnij</string>
+    <string name="results_favorite">Ulubione</string>
     <string name="results_colors_title">Prawdopodobny kolor</string>
     <string name="results_low_confidence">Nie jestem pewien, czy na zdjęciu jest wyraźnie widoczny klocek — spróbuj ponownie z lepszym oświetleniem i bliższym, wyśrodkowanym kadrem.</string>
     <string name="results_feedback_correct">Trafne</string>
@@ -35,6 +38,22 @@
     <string name="history_delete">Usuń</string>
     <string name="history_detail_title">Szczegóły skanu</string>
     <string name="history_not_found">Nie znaleziono skanu</string>
+    <string name="history_rescan">Skanuj ponownie</string>
+    <string name="history_clear_all">Wyczyść historię</string>
+    <string name="history_clear_confirm_title">Wyczyścić całą historię?</string>
+    <string name="history_clear_confirm_body">To usunie wszystkie zapisane skany. Nie da się tego cofnąć.</string>
+    <string name="dialog_cancel">Anuluj</string>
+    <string name="dialog_confirm">Wyczyść</string>
+
+    <string name="favorites_title">Ulubione</string>
+    <string name="favorites_empty">Brak ulubionych. Stuknij gwiazdkę przy wyniku, żeby go tu zapisać.</string>
+
+    <string name="review_title">Podgląd zdjęcia</string>
+    <string name="review_retake">Zrób ponownie</string>
+    <string name="review_crop">Kadruj</string>
+    <string name="review_use_photo">Użyj zdjęcia</string>
+
+    <string name="webview_share">Udostępnij link</string>
 
     <string name="back">Wstecz</string>
 

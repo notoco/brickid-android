@@ -41,7 +41,7 @@ fun AboutScreen(onOpenLink: (title: String, url: String) -> Unit) {
         Spacer(Modifier.height(16.dp))
         Text(stringResource(R.string.about_author, "notoco"))
         Spacer(Modifier.height(4.dp))
-        Text(stringResource(R.string.about_version, "1.1.1"))
+        Text(stringResource(R.string.about_version, "1.2"))
 
         Spacer(Modifier.height(24.dp))
         HorizontalDivider()

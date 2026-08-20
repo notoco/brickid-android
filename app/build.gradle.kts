@@ -23,8 +23,8 @@ android {
         applicationId = "com.tomasz.brickscanner"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.1.1"
+        versionCode = 4
+        versionName = "1.2"
         resourceConfigurations += listOf("en", "pl")
     }
 
@@ -65,7 +65,7 @@ android {
     applicationVariants.all {
         outputs.all {
             val output = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
-            output.outputFileName = "BrickScan-${versionName}-${buildType.name}.apk"
+            output.outputFileName = "BrickID-${versionName}-${buildType.name}.apk"
         }
     }
 

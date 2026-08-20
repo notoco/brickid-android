@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -30,8 +31,17 @@ class ScanViewModel(private val repository: ScanRepository) : ViewModel() {
     var category by mutableStateOf(ScanCategory.AUTO)
         private set
 
+    // Holds the captured/picked/shared photo awaiting user review (and
+    // optional crop) before it's actually sent to the API.
+    var pendingImageFile by mutableStateOf<File?>(null)
+
     private val _uiState = MutableStateFlow<ScanUiState>(ScanUiState.Idle)
     val uiState: StateFlow<ScanUiState> = _uiState.asStateFlow()
+
+    // itemId -> whether it was marked correct, so the UI can show what was
+    // already answered instead of letting you tap the same chip forever.
+    private val _feedbackGiven = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+    val feedbackGiven: StateFlow<Map<String, Boolean>> = _feedbackGiven.asStateFlow()
 
     fun selectCategory(newCategory: ScanCategory) {
         category = newCategory
@@ -39,6 +49,7 @@ class ScanViewModel(private val repository: ScanRepository) : ViewModel() {
 
     fun submitImage(imageFile: File) {
         _uiState.value = ScanUiState.Loading
+        _feedbackGiven.value = emptyMap()
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.Default) { compressImageFile(imageFile) }
@@ -67,6 +78,7 @@ class ScanViewModel(private val repository: ScanRepository) : ViewModel() {
                     isCorrect = isCorrect,
                     itemRank = itemRank
                 )
+                _feedbackGiven.update { it + (item.id to isCorrect) }
                 onResult(true)
             } catch (e: Exception) {
                 onResult(false)

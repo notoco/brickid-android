@@ -17,4 +17,8 @@ class HistoryViewModel(private val repository: ScanRepository) : ViewModel() {
     fun delete(scan: ScanEntity) {
         viewModelScope.launch { repository.deleteScan(scan) }
     }
+
+    fun clearAll() {
+        viewModelScope.launch { repository.clearHistory() }
+    }
 }

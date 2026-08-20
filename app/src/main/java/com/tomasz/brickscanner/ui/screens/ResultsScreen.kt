@@ -9,8 +9,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -26,26 +30,49 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.tomasz.brickscanner.R
+import com.tomasz.brickscanner.data.favoriteKey
 import com.tomasz.brickscanner.ui.components.BoundingBoxImage
 import com.tomasz.brickscanner.ui.components.CandidateItemRow
 import com.tomasz.brickscanner.ui.components.ColorPredictionRow
+import com.tomasz.brickscanner.ui.components.PhotoCropper
 import com.tomasz.brickscanner.ui.label
+import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
 import com.tomasz.brickscanner.ui.viewmodel.ScanUiState
 import com.tomasz.brickscanner.ui.viewmodel.ScanViewModel
 import kotlinx.coroutines.delay
+import java.io.File
 
 private const val LOW_CONFIDENCE_THRESHOLD = 0.5
 
 @Composable
-fun ResultsScreen(viewModel: ScanViewModel, onOpenLink: (title: String, url: String) -> Unit) {
+fun ResultsScreen(
+    viewModel: ScanViewModel,
+    favoritesViewModel: FavoritesViewModel,
+    onOpenLink: (title: String, url: String) -> Unit
+) {
     val uiState by viewModel.uiState.collectAsState()
     val state = uiState as? ScanUiState.Success
     var feedbackMessage by remember { mutableStateOf<String?>(null) }
+    val feedbackGiven by viewModel.feedbackGiven.collectAsState()
+    val favoriteKeys by favoritesViewModel.favoriteKeys.collectAsState()
 
     if (state == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
         }
+        return
+    }
+
+    var isCropping by remember { mutableStateOf(false) }
+    if (isCropping) {
+        PhotoCropper(
+            imageFile = File(state.imagePath),
+            onConfirm = { cropped ->
+                isCropping = false
+                viewModel.submitImage(cropped)
+            },
+            onCancel = { isCropping = false }
+        )
         return
     }
 
@@ -58,10 +85,20 @@ fun ResultsScreen(viewModel: ScanViewModel, onOpenLink: (title: String, url: Str
             contentPadding = PaddingValues(12.dp)
         ) {
             item {
-                BoundingBoxImage(
-                    imagePath = state.imagePath,
-                    boundingBox = state.response.bounding_box
-                )
+                Box {
+                    BoundingBoxImage(
+                        imagePath = state.imagePath,
+                        boundingBox = state.response.bounding_box
+                    )
+                    FilledTonalIconButton(
+                        onClick = { isCropping = true },
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(8.dp)
+                    ) {
+                        Icon(Icons.Filled.Crop, contentDescription = stringResource(R.string.review_crop))
+                    }
+                }
                 Spacer(Modifier.height(16.dp))
 
                 val bbScore = state.response.bounding_box?.score
@@ -100,7 +137,10 @@ fun ResultsScreen(viewModel: ScanViewModel, onOpenLink: (title: String, url: Str
                         viewModel.sendFeedback(item, isCorrect) { success ->
                             feedbackMessage = if (success) feedbackSentLabel else feedbackFailedLabel
                         }
-                    }
+                    },
+                    feedbackGiven = feedbackGiven[item.id],
+                    isFavorite = favoriteKeys.contains(favoriteKey(item)),
+                    onToggleFavorite = { favoritesViewModel.toggleFavorite(item) }
                 )
                 HorizontalDivider()
             }

@@ -1,6 +1,7 @@
 package com.tomasz.brickscanner.data
 
 import com.tomasz.brickscanner.network.BrickognizeApi
+import com.tomasz.brickscanner.network.CandidateItem
 import com.tomasz.brickscanner.network.FeedbackRequest
 import com.tomasz.brickscanner.network.PredictResponse
 import kotlinx.coroutines.flow.Flow
@@ -13,6 +14,7 @@ import java.io.File
 
 class ScanRepository(
     private val dao: ScanDao,
+    private val favoriteDao: FavoriteDao,
     private val api: BrickognizeApi
 ) {
     fun observeHistory(): Flow<List<ScanEntity>> = dao.observeAll()
@@ -46,6 +48,8 @@ class ScanRepository(
 
     suspend fun deleteScan(scan: ScanEntity) = dao.delete(scan)
 
+    suspend fun clearHistory() = dao.clearAll()
+
     suspend fun sendFeedback(
         listingId: String,
         itemId: String,
@@ -63,4 +67,27 @@ class ScanRepository(
             )
         )
     }
+
+    fun observeFavorites(): Flow<List<FavoriteEntity>> = favoriteDao.observeAll()
+
+    suspend fun addFavorite(item: CandidateItem) {
+        favoriteDao.insert(
+            FavoriteEntity(
+                key = favoriteKey(item),
+                itemId = item.id,
+                name = item.name,
+                imgUrl = item.img_url,
+                category = item.category,
+                type = item.type,
+                url = item.external_sites.firstOrNull()?.url,
+                addedAt = System.currentTimeMillis()
+            )
+        )
+    }
+
+    suspend fun removeFavorite(item: CandidateItem) = favoriteDao.deleteByKey(favoriteKey(item))
+
+    suspend fun removeFavorite(favorite: FavoriteEntity) = favoriteDao.delete(favorite)
 }
+
+fun favoriteKey(item: CandidateItem): String = "${item.type ?: "part"}:${item.id}"

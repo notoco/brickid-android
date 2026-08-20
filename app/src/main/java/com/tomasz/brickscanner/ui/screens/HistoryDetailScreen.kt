@@ -1,41 +1,78 @@
 package com.tomasz.brickscanner.ui.screens
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Crop
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.tomasz.brickscanner.R
+import com.tomasz.brickscanner.data.ScanCategory
+import com.tomasz.brickscanner.data.favoriteKey
 import com.tomasz.brickscanner.network.CandidateColor
 import com.tomasz.brickscanner.network.CandidateItem
 import com.tomasz.brickscanner.ui.components.BoundingBoxImage
 import com.tomasz.brickscanner.ui.components.CandidateItemRow
 import com.tomasz.brickscanner.ui.components.ColorPredictionRow
+import com.tomasz.brickscanner.ui.components.PhotoCropper
+import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
 import com.tomasz.brickscanner.ui.viewmodel.HistoryViewModel
+import com.tomasz.brickscanner.ui.viewmodel.ScanViewModel
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
+import java.io.File
 
 @Composable
-fun HistoryDetailScreen(scanId: Long, viewModel: HistoryViewModel, onOpenLink: (title: String, url: String) -> Unit) {
+fun HistoryDetailScreen(
+    scanId: Long,
+    viewModel: HistoryViewModel,
+    favoritesViewModel: FavoritesViewModel,
+    scanViewModel: ScanViewModel,
+    onOpenLink: (title: String, url: String) -> Unit,
+    onRescan: () -> Unit
+) {
     val history by viewModel.history.collectAsState()
     val scan = history.find { it.id == scanId }
+    val favoriteKeys by favoritesViewModel.favoriteKeys.collectAsState()
 
     if (scan == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(stringResource(R.string.history_not_found))
         }
+        return
+    }
+
+    var isCropping by remember { mutableStateOf(false) }
+    if (isCropping) {
+        PhotoCropper(
+            imageFile = File(scan.imagePath),
+            onConfirm = { cropped ->
+                isCropping = false
+                rescan(scanViewModel, scan.category, cropped, onRescan)
+            },
+            onCancel = { isCropping = false }
+        )
         return
     }
 
@@ -51,9 +88,25 @@ fun HistoryDetailScreen(scanId: Long, viewModel: HistoryViewModel, onOpenLink: (
         contentPadding = PaddingValues(12.dp)
     ) {
         item {
-            // Only the bounding box's confidence score is persisted to history,
-            // not its coordinates, so no overlay rectangle is drawn here.
-            BoundingBoxImage(imagePath = scan.imagePath, boundingBox = null)
+            Box {
+                // Only the bounding box's confidence score is persisted to
+                // history, not its coordinates, so no overlay rectangle here.
+                BoundingBoxImage(imagePath = scan.imagePath, boundingBox = null)
+                Box(
+                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilledTonalIconButton(onClick = {
+                            rescan(scanViewModel, scan.category, File(scan.imagePath), onRescan)
+                        }) {
+                            Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.history_rescan))
+                        }
+                        FilledTonalIconButton(onClick = { isCropping = true }) {
+                            Icon(Icons.Filled.Crop, contentDescription = stringResource(R.string.review_crop))
+                        }
+                    }
+                }
+            }
             Spacer(Modifier.height(16.dp))
 
             if (colors.isNotEmpty()) {
@@ -63,8 +116,19 @@ fun HistoryDetailScreen(scanId: Long, viewModel: HistoryViewModel, onOpenLink: (
         }
 
         items(items) { item ->
-            CandidateItemRow(item = item, onOpenLink = onOpenLink)
+            CandidateItemRow(
+                item = item,
+                onOpenLink = onOpenLink,
+                isFavorite = favoriteKeys.contains(favoriteKey(item)),
+                onToggleFavorite = { favoritesViewModel.toggleFavorite(item) }
+            )
             HorizontalDivider()
         }
     }
+}
+
+private fun rescan(scanViewModel: ScanViewModel, categoryName: String, file: File, onRescan: () -> Unit) {
+    runCatching { ScanCategory.valueOf(categoryName) }.getOrNull()?.let { scanViewModel.selectCategory(it) }
+    scanViewModel.submitImage(file)
+    onRescan()
 }

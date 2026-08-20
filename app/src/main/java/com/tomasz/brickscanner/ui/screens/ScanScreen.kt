@@ -4,8 +4,8 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.media.MediaActionSound
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.Camera
 import androidx.camera.core.ImageCapture
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -23,9 +23,10 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Camera
+import androidx.compose.material.icons.filled.FlashOff
+import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -38,7 +39,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +51,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.tomasz.brickscanner.R
@@ -59,14 +60,13 @@ import com.tomasz.brickscanner.ui.camera.CameraPreview
 import com.tomasz.brickscanner.ui.camera.captureImage
 import com.tomasz.brickscanner.ui.camera.copyUriToScanFile
 import com.tomasz.brickscanner.ui.label
-import com.tomasz.brickscanner.ui.viewmodel.ScanUiState
 import com.tomasz.brickscanner.ui.viewmodel.ScanViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScanScreen(
     viewModel: ScanViewModel,
-    onResult: () -> Unit
+    onReview: () -> Unit
 ) {
     val context = LocalContext.current
     var hasCameraPermission by remember {
@@ -83,7 +83,8 @@ fun ScanScreen(
     }
 
     var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
-    val uiState by viewModel.uiState.collectAsState()
+    var camera by remember { mutableStateOf<Camera?>(null) }
+    var torchOn by remember { mutableStateOf(false) }
     val hapticFeedback = LocalHapticFeedback.current
     val shutterSound = remember { MediaActionSound().apply { load(MediaActionSound.SHUTTER_CLICK) } }
     DisposableEffect(Unit) {
@@ -91,21 +92,21 @@ fun ScanScreen(
     }
 
     val galleryLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia()
+        ActivityResultContracts.GetContent()
     ) { uri ->
         if (uri != null) {
-            val file = copyUriToScanFile(context, uri)
-            viewModel.submitImage(file)
+            viewModel.pendingImageFile = copyUriToScanFile(context, uri)
+            onReview()
         }
-    }
-
-    LaunchedEffect(uiState) {
-        if (uiState is ScanUiState.Success) onResult()
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
         if (hasCameraPermission) {
-            CameraPreview(modifier = Modifier.fillMaxSize()) { imageCapture = it }
+            CameraPreview(
+                modifier = Modifier.fillMaxSize(),
+                onImageCaptureReady = { imageCapture = it },
+                onCameraReady = { camera = it }
+            )
         } else {
             Column(
                 modifier = Modifier
@@ -119,17 +120,6 @@ fun ScanScreen(
                 Button(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }) {
                     Text(stringResource(R.string.scan_grant_permission))
                 }
-            }
-        }
-
-        if (uiState is ScanUiState.Loading) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.45f)),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(color = Color.White)
             }
         }
 
@@ -165,7 +155,7 @@ fun ScanScreen(
                             cat.label(),
                             style = MaterialTheme.typography.labelMedium,
                             maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -173,7 +163,7 @@ fun ScanScreen(
         }
 
         // Bottom scrim: fades from transparent to dark behind the capture controls.
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
@@ -183,58 +173,54 @@ fun ScanScreen(
                         1f to Color.Black.copy(alpha = 0.65f)
                     )
                 )
+                .padding(vertical = 20.dp, horizontal = 24.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            if (uiState is ScanUiState.Error) {
-                val technicalMessage = (uiState as ScanUiState.Error).technicalMessage
-                val message = technicalMessage?.let { stringResource(R.string.error_prefix, it) }
-                    ?: stringResource(R.string.error_unknown)
-                Text(
-                    text = message,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            IconButton(onClick = { galleryLauncher.launch("image/*") }) {
+                Icon(
+                    Icons.Filled.PhotoLibrary,
+                    contentDescription = stringResource(R.string.scan_pick_from_gallery),
+                    tint = Color.White
                 )
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 20.dp, horizontal = 24.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = {
-                    galleryLauncher.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            FilledIconButton(
+                modifier = Modifier.size(72.dp),
+                onClick = {
+                    val capture = imageCapture ?: return@FilledIconButton
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                    shutterSound.play(MediaActionSound.SHUTTER_CLICK)
+                    captureImage(
+                        context = context,
+                        imageCapture = capture,
+                        onImageSaved = { file ->
+                            viewModel.pendingImageFile = file
+                            onReview()
+                        },
+                        onError = { }
                     )
+                }
+            ) {
+                Icon(
+                    Icons.Filled.Camera,
+                    contentDescription = stringResource(R.string.scan_take_photo),
+                    modifier = Modifier.size(36.dp)
+                )
+            }
+
+            if (camera?.cameraInfo?.hasFlashUnit() == true) {
+                IconButton(onClick = {
+                    torchOn = !torchOn
+                    camera?.cameraControl?.enableTorch(torchOn)
                 }) {
                     Icon(
-                        Icons.Filled.PhotoLibrary,
-                        contentDescription = stringResource(R.string.scan_pick_from_gallery),
+                        if (torchOn) Icons.Filled.FlashOn else Icons.Filled.FlashOff,
+                        contentDescription = stringResource(R.string.scan_toggle_flash),
                         tint = Color.White
                     )
                 }
-
-                FilledIconButton(
-                    modifier = Modifier.size(72.dp),
-                    onClick = {
-                        val capture = imageCapture ?: return@FilledIconButton
-                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                        shutterSound.play(MediaActionSound.SHUTTER_CLICK)
-                        captureImage(
-                            context = context,
-                            imageCapture = capture,
-                            onImageSaved = { file -> viewModel.submitImage(file) },
-                            onError = { }
-                        )
-                    }
-                ) {
-                    Icon(
-                        Icons.Filled.Camera,
-                        contentDescription = stringResource(R.string.scan_take_photo),
-                        modifier = Modifier.size(36.dp)
-                    )
-                }
-
+            } else {
                 Spacer(modifier = Modifier.size(48.dp))
             }
         }

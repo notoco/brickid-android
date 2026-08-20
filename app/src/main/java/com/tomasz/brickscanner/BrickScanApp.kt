@@ -12,6 +12,6 @@ class BrickScanApp : Application() {
     override fun onCreate() {
         super.onCreate()
         val db = AppDatabase.getInstance(this)
-        repository = ScanRepository(db.scanDao(), NetworkModule.api)
+        repository = ScanRepository(db.scanDao(), db.favoriteDao(), NetworkModule.api)
     }
 }

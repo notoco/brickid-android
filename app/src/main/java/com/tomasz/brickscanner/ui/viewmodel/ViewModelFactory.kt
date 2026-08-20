@@ -10,6 +10,7 @@ class ViewModelFactory(private val repository: ScanRepository) : ViewModelProvid
         return when {
             modelClass.isAssignableFrom(ScanViewModel::class.java) -> ScanViewModel(repository) as T
             modelClass.isAssignableFrom(HistoryViewModel::class.java) -> HistoryViewModel(repository) as T
+            modelClass.isAssignableFrom(FavoritesViewModel::class.java) -> FavoritesViewModel(repository) as T
             else -> throw IllegalArgumentException("Unknown ViewModel class: $modelClass")
         }
     }

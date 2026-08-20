@@ -15,9 +15,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.tomasz.brickscanner.R
@@ -40,7 +44,10 @@ import kotlin.math.roundToInt
 fun CandidateItemRow(
     item: CandidateItem,
     onOpenLink: (title: String, url: String) -> Unit,
-    onFeedback: ((Boolean) -> Unit)? = null
+    onFeedback: ((Boolean) -> Unit)? = null,
+    feedbackGiven: Boolean? = null,
+    isFavorite: Boolean = false,
+    onToggleFavorite: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val primarySite = item.external_sites.firstOrNull()
@@ -79,25 +86,41 @@ fun CandidateItemRow(
                 "${(item.score * 100).roundToInt()}%",
                 style = MaterialTheme.typography.titleMedium
             )
-            IconButton(onClick = {
-                val shareText = buildString {
-                    append(item.name)
-                    append(" (ID: ${item.id})")
-                    primarySite?.let { site ->
-                        append("\n")
-                        append(site.url)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (onToggleFavorite != null) {
+                    IconButton(onClick = onToggleFavorite, modifier = Modifier.size(32.dp)) {
+                        Icon(
+                            if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                            contentDescription = stringResource(R.string.results_favorite),
+                            tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
                 }
-                val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, shareText)
+                IconButton(
+                    modifier = Modifier.size(32.dp),
+                    onClick = {
+                        val shareText = buildString {
+                            append(item.name)
+                            append(" (ID: ${item.id})")
+                            primarySite?.let { site ->
+                                append("\n")
+                                append(site.url)
+                            }
+                        }
+                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, shareText)
+                        }
+                        context.startActivity(Intent.createChooser(shareIntent, null))
+                    }
+                ) {
+                    Icon(
+                        Icons.Filled.Share,
+                        contentDescription = stringResource(R.string.results_share),
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
-                context.startActivity(Intent.createChooser(shareIntent, null))
-            }) {
-                Icon(
-                    Icons.Filled.Share,
-                    contentDescription = stringResource(R.string.results_share)
-                )
             }
         }
 
@@ -106,16 +129,42 @@ fun CandidateItemRow(
                 modifier = Modifier.padding(start = 76.dp, top = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                AssistChip(
-                    onClick = { onFeedback(true) },
-                    label = { Text(stringResource(R.string.results_feedback_correct)) },
-                    leadingIcon = { Icon(Icons.Filled.ThumbUp, contentDescription = null, modifier = Modifier.size(16.dp)) }
-                )
-                AssistChip(
-                    onClick = { onFeedback(false) },
-                    label = { Text(stringResource(R.string.results_feedback_incorrect)) },
-                    leadingIcon = { Icon(Icons.Filled.ThumbDown, contentDescription = null, modifier = Modifier.size(16.dp)) }
-                )
+                when (feedbackGiven) {
+                    null -> {
+                        AssistChip(
+                            onClick = { onFeedback(true) },
+                            label = { Text(stringResource(R.string.results_feedback_correct), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            leadingIcon = { Icon(Icons.Filled.ThumbUp, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                        )
+                        AssistChip(
+                            onClick = { onFeedback(false) },
+                            label = { Text(stringResource(R.string.results_feedback_incorrect), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            leadingIcon = { Icon(Icons.Filled.ThumbDown, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                        )
+                    }
+                    true -> AssistChip(
+                        onClick = {},
+                        enabled = false,
+                        label = { Text(stringResource(R.string.results_feedback_correct)) },
+                        leadingIcon = { Icon(Icons.Filled.ThumbUp, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                        colors = AssistChipDefaults.assistChipColors(
+                            disabledContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            disabledLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            disabledLeadingIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    )
+                    false -> AssistChip(
+                        onClick = {},
+                        enabled = false,
+                        label = { Text(stringResource(R.string.results_feedback_incorrect)) },
+                        leadingIcon = { Icon(Icons.Filled.ThumbDown, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                        colors = AssistChipDefaults.assistChipColors(
+                            disabledContainerColor = MaterialTheme.colorScheme.errorContainer,
+                            disabledLabelColor = MaterialTheme.colorScheme.onErrorContainer,
+                            disabledLeadingIconContentColor = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    )
+                }
             }
         }
     }

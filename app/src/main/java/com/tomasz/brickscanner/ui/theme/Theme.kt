@@ -7,18 +7,20 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-private val BrickRed = Color(0xFFD01012)
-private val BrickRedLight = Color(0xFFFF5A5C)
+// Soft sky blue instead of a loud saturated red/brand color — easier on the
+// eyes across many filled buttons. The launcher icon keeps its own red.
+private val SoftBlue = Color(0xFF4A7FB5)
+private val SoftBlueLight = Color(0xFF9AC4EE)
 
 private val LightColors = lightColorScheme(
-    primary = BrickRed,
+    primary = SoftBlue,
     onPrimary = Color.White,
     secondary = Color(0xFF2B2B2B)
 )
 
 private val DarkColors = darkColorScheme(
-    primary = BrickRedLight,
-    onPrimary = Color.Black
+    primary = SoftBlueLight,
+    onPrimary = Color(0xFF0B2942)
 )
 
 @Composable

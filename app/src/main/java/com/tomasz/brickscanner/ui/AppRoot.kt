@@ -1,13 +1,19 @@
 package com.tomasz.brickscanner.ui
 
+import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -15,11 +21,16 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
@@ -31,36 +42,76 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.tomasz.brickscanner.R
 import com.tomasz.brickscanner.data.ScanRepository
+import com.tomasz.brickscanner.ui.camera.copyUriToScanFile
 import com.tomasz.brickscanner.ui.screens.AboutScreen
+import com.tomasz.brickscanner.ui.screens.FavoritesScreen
 import com.tomasz.brickscanner.ui.screens.HistoryDetailScreen
 import com.tomasz.brickscanner.ui.screens.HistoryScreen
 import com.tomasz.brickscanner.ui.screens.ResultsScreen
+import com.tomasz.brickscanner.ui.screens.ReviewScreen
 import com.tomasz.brickscanner.ui.screens.ScanScreen
 import com.tomasz.brickscanner.ui.screens.WebViewScreen
+import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
 import com.tomasz.brickscanner.ui.viewmodel.HistoryViewModel
 import com.tomasz.brickscanner.ui.viewmodel.ScanViewModel
 import com.tomasz.brickscanner.ui.viewmodel.ViewModelFactory
 
 private const val ROUTE_SCAN = "scan"
+private const val ROUTE_REVIEW = "review"
 private const val ROUTE_RESULTS = "results"
 private const val ROUTE_HISTORY = "history"
 private const val ROUTE_HISTORY_DETAIL = "history_detail/{scanId}"
+private const val ROUTE_FAVORITES = "favorites"
 private const val ROUTE_ABOUT = "about"
 private const val ROUTE_WEB = "web/{title}/{url}"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppRoot(repository: ScanRepository) {
+fun AppRoot(
+    repository: ScanRepository,
+    sharedImageUri: Uri? = null,
+    onSharedImageConsumed: () -> Unit = {}
+) {
+    val context = LocalContext.current
     val navController = rememberNavController()
     val factory = remember { ViewModelFactory(repository) }
     val scanViewModel: ScanViewModel = viewModel(factory = factory)
     val historyViewModel: HistoryViewModel = viewModel(factory = factory)
+    val favoritesViewModel: FavoritesViewModel = viewModel(factory = factory)
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: ROUTE_SCAN
-    val isTopLevel = currentRoute == ROUTE_SCAN || currentRoute == ROUTE_HISTORY
+    val isTopLevel = currentRoute == ROUTE_SCAN || currentRoute == ROUTE_HISTORY || currentRoute == ROUTE_FAVORITES
     val openLink: (String, String) -> Unit = { title, url ->
         navController.navigate("web/${Uri.encode(title)}/${Uri.encode(url)}")
+    }
+    var showClearHistoryDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(sharedImageUri) {
+        if (sharedImageUri != null) {
+            scanViewModel.pendingImageFile = copyUriToScanFile(context, sharedImageUri)
+            navController.navigate(ROUTE_REVIEW)
+            onSharedImageConsumed()
+        }
+    }
+
+    if (showClearHistoryDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearHistoryDialog = false },
+            title = { Text(stringResource(R.string.history_clear_confirm_title)) },
+            text = { Text(stringResource(R.string.history_clear_confirm_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    historyViewModel.clearAll()
+                    showClearHistoryDialog = false
+                }) { Text(stringResource(R.string.dialog_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearHistoryDialog = false }) {
+                    Text(stringResource(R.string.dialog_cancel))
+                }
+            }
+        )
     }
 
     Scaffold(
@@ -72,7 +123,7 @@ fun AppRoot(repository: ScanRepository) {
                     navigationIcon = {
                         if (!isTopLevel) {
                             IconButton(onClick = {
-                                if (currentRoute == ROUTE_RESULTS) scanViewModel.reset()
+                                if (currentRoute == ROUTE_RESULTS || currentRoute == ROUTE_REVIEW) scanViewModel.reset()
                                 navController.popBackStack()
                             }) {
                                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -81,8 +132,24 @@ fun AppRoot(repository: ScanRepository) {
                     },
                     actions = {
                         if (currentRoute == ROUTE_HISTORY) {
+                            IconButton(onClick = { showClearHistoryDialog = true }) {
+                                Icon(Icons.Filled.DeleteSweep, contentDescription = stringResource(R.string.history_clear_all))
+                            }
                             IconButton(onClick = { navController.navigate(ROUTE_ABOUT) }) {
                                 Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.about_title))
+                            }
+                        }
+                        if (currentRoute.startsWith("web/")) {
+                            val title = backStackEntry?.arguments?.getString("title")?.let { Uri.decode(it) }.orEmpty()
+                            val url = backStackEntry?.arguments?.getString("url")?.let { Uri.decode(it) }.orEmpty()
+                            IconButton(onClick = {
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, "$title\n$url")
+                                }
+                                context.startActivity(Intent.createChooser(shareIntent, null))
+                            }) {
+                                Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.webview_share))
                             }
                         }
                     }
@@ -110,6 +177,14 @@ fun AppRoot(repository: ScanRepository) {
                         icon = { Icon(Icons.Filled.History, contentDescription = null) },
                         label = { Text(stringResource(R.string.nav_history)) }
                     )
+                    NavigationBarItem(
+                        selected = currentRoute == ROUTE_FAVORITES,
+                        onClick = {
+                            navController.navigate(ROUTE_FAVORITES) { launchSingleTop = true }
+                        },
+                        icon = { Icon(Icons.Filled.Star, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_favorites)) }
+                    )
                 }
             }
         }
@@ -117,13 +192,29 @@ fun AppRoot(repository: ScanRepository) {
         NavHost(
             navController = navController,
             startDestination = ROUTE_SCAN,
-            modifier = Modifier.padding(padding)
+            // Top-level screens get bottom-inset padding for free from the
+            // NavigationBar shown below them; screens without it (Review,
+            // Results, History detail, About, WebView) need it applied here,
+            // or their own bottom-most content ends up under the system nav bar.
+            modifier = Modifier
+                .padding(padding)
+                .then(if (!isTopLevel) Modifier.navigationBarsPadding() else Modifier)
         ) {
             composable(ROUTE_SCAN) {
-                ScanScreen(viewModel = scanViewModel, onResult = { navController.navigate(ROUTE_RESULTS) })
+                ScanScreen(viewModel = scanViewModel, onReview = { navController.navigate(ROUTE_REVIEW) })
+            }
+            composable(ROUTE_REVIEW) {
+                ReviewScreen(
+                    viewModel = scanViewModel,
+                    onConfirmed = { navController.navigate(ROUTE_RESULTS) { popUpTo(ROUTE_SCAN) } },
+                    onCancel = {
+                        scanViewModel.pendingImageFile = null
+                        navController.popBackStack()
+                    }
+                )
             }
             composable(ROUTE_RESULTS) {
-                ResultsScreen(viewModel = scanViewModel, onOpenLink = openLink)
+                ResultsScreen(viewModel = scanViewModel, favoritesViewModel = favoritesViewModel, onOpenLink = openLink)
             }
             composable(ROUTE_HISTORY) {
                 HistoryScreen(
@@ -136,7 +227,17 @@ fun AppRoot(repository: ScanRepository) {
                 arguments = listOf(navArgument("scanId") { type = NavType.LongType })
             ) { entry ->
                 val scanId = entry.arguments?.getLong("scanId") ?: 0L
-                HistoryDetailScreen(scanId = scanId, viewModel = historyViewModel, onOpenLink = openLink)
+                HistoryDetailScreen(
+                    scanId = scanId,
+                    viewModel = historyViewModel,
+                    favoritesViewModel = favoritesViewModel,
+                    scanViewModel = scanViewModel,
+                    onOpenLink = openLink,
+                    onRescan = { navController.navigate(ROUTE_RESULTS) }
+                )
+            }
+            composable(ROUTE_FAVORITES) {
+                FavoritesScreen(viewModel = favoritesViewModel, onOpenLink = openLink)
             }
             composable(ROUTE_ABOUT) {
                 AboutScreen(onOpenLink = openLink)
@@ -158,9 +259,11 @@ fun AppRoot(repository: ScanRepository) {
 @Composable
 private fun screenTitle(route: String, backStackEntry: NavBackStackEntry?): String = when {
     route == ROUTE_SCAN -> stringResource(R.string.app_name)
+    route == ROUTE_REVIEW -> stringResource(R.string.review_title)
     route == ROUTE_RESULTS -> stringResource(R.string.results_title)
     route == ROUTE_HISTORY -> stringResource(R.string.history_title)
     route.startsWith("history_detail") -> stringResource(R.string.history_detail_title)
+    route == ROUTE_FAVORITES -> stringResource(R.string.favorites_title)
     route == ROUTE_ABOUT -> stringResource(R.string.about_title)
     route.startsWith("web/") ->
         backStackEntry?.arguments?.getString("title")?.let { Uri.decode(it) } ?: stringResource(R.string.app_name)

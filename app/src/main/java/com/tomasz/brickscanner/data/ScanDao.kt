@@ -16,4 +16,7 @@ interface ScanDao {
 
     @Delete
     suspend fun delete(scan: ScanEntity)
+
+    @Query("DELETE FROM scans")
+    suspend fun clearAll()
 }

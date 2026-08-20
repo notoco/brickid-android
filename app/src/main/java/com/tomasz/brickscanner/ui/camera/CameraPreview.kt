@@ -45,7 +45,8 @@ private const val TAG = "CameraPreview"
 @Composable
 fun CameraPreview(
     modifier: Modifier = Modifier,
-    onImageCaptureReady: (ImageCapture) -> Unit
+    onImageCaptureReady: (ImageCapture) -> Unit,
+    onCameraReady: (Camera) -> Unit = {}
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -99,6 +100,7 @@ fun CameraPreview(
                 imageCapture
             )
             onImageCaptureReady(imageCapture)
+            camera?.let(onCameraReady)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start camera", e)
         }
