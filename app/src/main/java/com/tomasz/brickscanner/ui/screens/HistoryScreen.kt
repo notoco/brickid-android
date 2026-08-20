@@ -1,28 +1,43 @@
 package com.tomasz.brickscanner.ui.screens
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,46 +48,158 @@ import coil.compose.AsyncImage
 import com.tomasz.brickscanner.R
 import com.tomasz.brickscanner.data.ScanCategory
 import com.tomasz.brickscanner.data.ScanEntity
+import com.tomasz.brickscanner.data.itemTypeToCategory
+import com.tomasz.brickscanner.network.CandidateItem
 import com.tomasz.brickscanner.ui.label
 import com.tomasz.brickscanner.ui.viewmodel.HistoryViewModel
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.json.Json
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryScreen(viewModel: HistoryViewModel, onOpenDetail: (Long) -> Unit) {
     val history by viewModel.history.collectAsState()
+    var query by remember { mutableStateOf("") }
+    var categoryFilter by remember { mutableStateOf<ScanCategory?>(null) }
+    var selectedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    var showDeleteSelectedConfirm by remember { mutableStateOf(false) }
 
-    if (history.isEmpty()) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(stringResource(R.string.history_empty))
+    val filtered = remember(history, query, categoryFilter) {
+        history.filter { scan ->
+            (categoryFilter == null || matchesCategory(scan, categoryFilter!!)) &&
+                (query.isBlank() || scan.topResultName?.contains(query, ignoreCase = true) == true)
         }
-        return
     }
 
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
-        items(history, key = { it.id }) { scan ->
-            HistoryRow(
-                scan = scan,
-                onClick = { onOpenDetail(scan.id) },
-                onDelete = { viewModel.delete(scan) }
+    if (showDeleteSelectedConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteSelectedConfirm = false },
+            title = { Text(stringResource(R.string.history_delete_selected_confirm_title, selectedIds.size)) },
+            text = { Text(stringResource(R.string.history_delete_selected_confirm_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.deleteSelected(selectedIds)
+                    selectedIds = emptySet()
+                    showDeleteSelectedConfirm = false
+                }) { Text(stringResource(R.string.history_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteSelectedConfirm = false }) {
+                    Text(stringResource(R.string.dialog_cancel))
+                }
+            }
+        )
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        if (selectedIds.isNotEmpty()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    stringResource(R.string.history_selected_count, selectedIds.size),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Row {
+                    IconButton(onClick = { showDeleteSelectedConfirm = true }) {
+                        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.history_delete))
+                    }
+                    IconButton(onClick = { selectedIds = emptySet() }) {
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.dialog_cancel))
+                    }
+                }
+            }
+        } else if (history.isNotEmpty()) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                placeholder = { Text(stringResource(R.string.history_search_hint)) },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                singleLine = true
             )
-            HorizontalDivider()
+            LazyRow(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                item {
+                    FilterChip(
+                        selected = categoryFilter == null,
+                        onClick = { categoryFilter = null },
+                        label = { Text(stringResource(R.string.history_filter_all)) }
+                    )
+                }
+                items(ScanCategory.entries.filter { it != ScanCategory.AUTO }) { cat ->
+                    FilterChip(
+                        selected = categoryFilter == cat,
+                        onClick = { categoryFilter = if (categoryFilter == cat) null else cat },
+                        label = { Text(cat.label()) }
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+
+        if (history.isEmpty()) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(stringResource(R.string.history_empty))
+            }
+        } else if (filtered.isEmpty()) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(stringResource(R.string.history_no_results))
+            }
+        } else {
+            LazyColumn(modifier = Modifier.fillMaxSize()) {
+                items(filtered, key = { it.id }) { scan ->
+                    HistoryRow(
+                        scan = scan,
+                        selected = scan.id in selectedIds,
+                        selectionMode = selectedIds.isNotEmpty(),
+                        onClick = {
+                            if (selectedIds.isNotEmpty()) {
+                                selectedIds = if (scan.id in selectedIds) selectedIds - scan.id else selectedIds + scan.id
+                            } else {
+                                onOpenDetail(scan.id)
+                            }
+                        },
+                        onLongClick = { selectedIds = selectedIds + scan.id },
+                        onDelete = { viewModel.delete(scan) }
+                    )
+                    HorizontalDivider()
+                }
+            }
         }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun HistoryRow(scan: ScanEntity, onClick: () -> Unit, onDelete: () -> Unit) {
+private fun HistoryRow(
+    scan: ScanEntity,
+    selected: Boolean,
+    selectionMode: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    onDelete: () -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        if (selectionMode) {
+            Checkbox(checked = selected, onCheckedChange = { onClick() })
+            Spacer(modifier = Modifier.width(4.dp))
+        }
         AsyncImage(
             model = File(scan.imagePath),
             contentDescription = null,
@@ -93,8 +220,10 @@ private fun HistoryRow(scan: ScanEntity, onClick: () -> Unit, onDelete: () -> Un
         scan.topResultScore?.let {
             Text("${(it * 100).roundToInt()}%")
         }
-        IconButton(onClick = onDelete) {
-            Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.history_delete))
+        if (!selectionMode) {
+            IconButton(onClick = onDelete) {
+                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.history_delete))
+            }
         }
     }
 }
@@ -102,6 +231,17 @@ private fun HistoryRow(scan: ScanEntity, onClick: () -> Unit, onDelete: () -> Un
 @Composable
 private fun categoryLabel(raw: String): String =
     runCatching { ScanCategory.valueOf(raw) }.getOrNull()?.label() ?: raw
+
+// Auto-mode scans store category="AUTO" regardless of what was actually
+// found, so filtering by scan mode alone misses e.g. a part found while
+// scanning in Auto — fall back to the top result's real item type.
+private fun matchesCategory(scan: ScanEntity, filter: ScanCategory): Boolean {
+    if (scan.category == filter.name) return true
+    val topType = runCatching {
+        Json.decodeFromString<List<CandidateItem>>(scan.resultsJson).firstOrNull()?.type
+    }.getOrNull()
+    return itemTypeToCategory(topType) == filter
+}
 
 private fun formatTimestamp(ts: Long): String {
     val sdf = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault())

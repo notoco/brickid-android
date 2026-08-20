@@ -20,14 +20,21 @@ class ScanRepository(
 ) {
     fun observeHistory(): Flow<List<ScanEntity>> = dao.observeAll()
 
-    suspend fun predict(category: ScanCategory, imageFile: File): PredictResponse {
+    /**
+     * [broaden] widens the search when the default top_k/min_similarity cut
+     * off too aggressively — used for the "show more results" action on a
+     * weak/empty match instead of always querying the API at max breadth.
+     */
+    suspend fun predict(category: ScanCategory, imageFile: File, broaden: Boolean = false): PredictResponse {
         val requestBody = imageFile.asRequestBody("image/jpeg".toMediaType())
         val part = MultipartBody.Part.createFormData("query_image", imageFile.name, requestBody)
+        val topK = if (broaden) 50 else 20
+        val minSimilarity = if (broaden) 0.0 else 0.3
         return when (category) {
-            ScanCategory.AUTO -> api.predictAuto(part)
-            ScanCategory.PARTS -> api.predictParts(part)
-            ScanCategory.SETS -> api.predictSets(part)
-            ScanCategory.FIGS -> api.predictFigs(part)
+            ScanCategory.AUTO -> api.predictAuto(part, topKItems = topK, minSimilarityItems = minSimilarity)
+            ScanCategory.PARTS -> api.predictParts(part, topKItems = topK, minSimilarityItems = minSimilarity)
+            ScanCategory.SETS -> api.predictSets(part, topKItems = topK, minSimilarityItems = minSimilarity)
+            ScanCategory.FIGS -> api.predictFigs(part, topKItems = topK, minSimilarityItems = minSimilarity)
         }
     }
 
@@ -49,6 +56,8 @@ class ScanRepository(
     }
 
     suspend fun deleteScan(scan: ScanEntity) = dao.delete(scan)
+
+    suspend fun deleteScans(ids: Set<Long>) = dao.deleteByIds(ids)
 
     suspend fun clearHistory() = dao.clearAll()
 

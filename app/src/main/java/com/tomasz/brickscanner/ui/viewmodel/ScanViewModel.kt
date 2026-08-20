@@ -49,6 +49,9 @@ class ScanViewModel(private val repository: ScanRepository) : ViewModel() {
     private val _colorFeedbackGiven = MutableStateFlow<Map<String, Boolean>>(emptyMap())
     val colorFeedbackGiven: StateFlow<Map<String, Boolean>> = _colorFeedbackGiven.asStateFlow()
 
+    private val _isBroadening = MutableStateFlow(false)
+    val isBroadening: StateFlow<Boolean> = _isBroadening.asStateFlow()
+
     fun selectCategory(newCategory: ScanCategory) {
         category = newCategory
     }
@@ -71,6 +74,26 @@ class ScanViewModel(private val repository: ScanRepository) : ViewModel() {
 
     fun reset() {
         _uiState.value = ScanUiState.Idle
+    }
+
+    // Re-queries with a wider top_k / lower min_similarity than the default
+    // search — kept as a separate in-place refresh (not a uiState.Loading
+    // transition) so a failure just leaves the existing results on screen
+    // instead of stranding the user on an indefinite spinner.
+    fun broadenSearch() {
+        val state = _uiState.value as? ScanUiState.Success ?: return
+        val file = File(state.imagePath)
+        viewModelScope.launch {
+            _isBroadening.value = true
+            try {
+                val response = repository.predict(state.category, file, broaden = true)
+                _uiState.value = ScanUiState.Success(state.imagePath, state.category, response)
+            } catch (e: Exception) {
+                Log.e("ScanViewModel", "Broaden search failed", e)
+            } finally {
+                _isBroadening.value = false
+            }
+        }
     }
 
     fun sendFeedback(item: CandidateItem, isCorrect: Boolean, onResult: (Boolean) -> Unit) {

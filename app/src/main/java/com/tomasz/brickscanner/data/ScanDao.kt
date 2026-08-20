@@ -23,6 +23,9 @@ interface ScanDao {
     @Delete
     suspend fun delete(scan: ScanEntity)
 
+    @Query("DELETE FROM scans WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: Set<Long>)
+
     @Query("DELETE FROM scans")
     suspend fun clearAll()
 }

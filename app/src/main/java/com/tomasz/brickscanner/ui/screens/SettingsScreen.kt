@@ -30,6 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.tomasz.brickscanner.R
+import com.tomasz.brickscanner.data.ScanCategory
+import com.tomasz.brickscanner.ui.label
 import com.tomasz.brickscanner.ui.viewmodel.SettingsViewModel
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -142,6 +144,36 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             Spacer(Modifier.height(16.dp))
             Text(message, color = MaterialTheme.colorScheme.primary)
         }
+
+        Spacer(Modifier.height(24.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(24.dp))
+
+        val stats by viewModel.stats.collectAsState()
+        Text(stringResource(R.string.settings_stats_title), style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(8.dp))
+        StatRow(stringResource(R.string.settings_stats_total_scans), stats.totalScans.toString())
+        StatRow(stringResource(R.string.settings_stats_total_favorites), stats.totalFavorites.toString())
+        val topCategory = stats.topCategory?.let { raw ->
+            runCatching { ScanCategory.valueOf(raw) }.getOrNull()?.label() ?: raw
+        }
+        if (topCategory != null) {
+            StatRow(
+                stringResource(R.string.settings_stats_top_category),
+                stringResource(R.string.settings_stats_top_category_value, topCategory, stats.topCategoryCount)
+            )
+        }
+    }
+}
+
+@Composable
+private fun StatRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.bodyLarge)
     }
 }
 

@@ -22,6 +22,7 @@
     <string name="results_title">Results</string>
     <string name="results_matches">Matches (%1$s)</string>
     <string name="results_empty">No matches. Try again with better lighting and framing.</string>
+    <string name="results_broaden_search">Show more results</string>
     <string name="results_item_id">ID: %1$s</string>
     <string name="results_share">Share</string>
     <string name="results_favorite">Favorite</string>
@@ -42,6 +43,12 @@
     <string name="history_clear_all">Clear history</string>
     <string name="history_clear_confirm_title">Clear all history?</string>
     <string name="history_clear_confirm_body">This deletes all saved scans. This can\'t be undone.</string>
+    <string name="history_search_hint">Search by name</string>
+    <string name="history_filter_all">All</string>
+    <string name="history_no_results">No scans match your search</string>
+    <string name="history_selected_count">%1$d selected</string>
+    <string name="history_delete_selected_confirm_title">Delete %1$d scans?</string>
+    <string name="history_delete_selected_confirm_body">This can\'t be undone.</string>
     <string name="dialog_cancel">Cancel</string>
     <string name="dialog_confirm">Clear</string>
 
@@ -82,4 +89,9 @@
     <string name="settings_backup_import_confirm_action">Import</string>
     <string name="settings_backup_success">Done</string>
     <string name="settings_backup_failed">Something went wrong</string>
+    <string name="settings_stats_title">Stats</string>
+    <string name="settings_stats_total_scans">Scans</string>
+    <string name="settings_stats_total_favorites">Favorites</string>
+    <string name="settings_stats_top_category">Most scanned</string>
+    <string name="settings_stats_top_category_value">%1$s (%2$d)</string>
 </resources>

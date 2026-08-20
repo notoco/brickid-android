@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -16,6 +17,7 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +46,7 @@ import kotlinx.coroutines.delay
 import java.io.File
 
 private const val LOW_CONFIDENCE_THRESHOLD = 0.5
+private const val WEAK_MATCH_THRESHOLD = 0.4
 
 @Composable
 fun ResultsScreen(
@@ -60,6 +63,7 @@ fun ResultsScreen(
     val favoriteKeys by favoritesViewModel.favoriteKeys.collectAsState()
     val hideFeedback by settingsViewModel.hideFeedback.collectAsState()
     val hideColors by settingsViewModel.hideColors.collectAsState()
+    val isBroadening by viewModel.isBroadening.collectAsState()
 
     if (state == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -136,9 +140,31 @@ fun ResultsScreen(
                 Spacer(Modifier.height(8.dp))
             }
 
+            val topScore = state.response.items.firstOrNull()?.score
+            val showBroaden = state.response.items.isEmpty() ||
+                (topScore != null && topScore < WEAK_MATCH_THRESHOLD)
+
             if (state.response.items.isEmpty()) {
                 item {
                     Text(stringResource(R.string.results_empty))
+                }
+            }
+
+            if (showBroaden) {
+                item {
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = { viewModel.broadenSearch() },
+                        enabled = !isBroadening,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        if (isBroadening) {
+                            CircularProgressIndicator(modifier = Modifier.height(20.dp).width(20.dp))
+                        } else {
+                            Text(stringResource(R.string.results_broaden_search))
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
                 }
             }
 

@@ -18,7 +18,7 @@ class ViewModelFactory(
             modelClass.isAssignableFrom(HistoryViewModel::class.java) -> HistoryViewModel(repository) as T
             modelClass.isAssignableFrom(FavoritesViewModel::class.java) -> FavoritesViewModel(repository) as T
             modelClass.isAssignableFrom(SettingsViewModel::class.java) ->
-                SettingsViewModel(settingsRepository, backupManager) as T
+                SettingsViewModel(repository, settingsRepository, backupManager) as T
             else -> throw IllegalArgumentException("Unknown ViewModel class: $modelClass")
         }
     }
