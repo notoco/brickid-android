@@ -89,6 +89,7 @@ fun AppRoot(
 
     LaunchedEffect(sharedImageUri) {
         if (sharedImageUri != null) {
+            scanViewModel.reset()
             scanViewModel.pendingImageFile = copyUriToScanFile(context, sharedImageUri)
             navController.navigate(ROUTE_REVIEW)
             onSharedImageConsumed()

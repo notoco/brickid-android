@@ -16,15 +16,7 @@ fun compressImageFile(file: File, maxDimension: Int = 1280, quality: Int = 85) {
     val longestSide = max(bounds.outWidth, bounds.outHeight)
     if (longestSide <= 0 || longestSide <= maxDimension) return
 
-    var inSampleSize = 1
-    while (longestSide / (inSampleSize * 2) >= maxDimension) {
-        inSampleSize *= 2
-    }
-
-    val sampled = BitmapFactory.decodeFile(
-        file.absolutePath,
-        BitmapFactory.Options().apply { this.inSampleSize = inSampleSize }
-    ) ?: return
+    val sampled = decodeSampledBitmap(file, maxDimension) ?: return
 
     val scale = maxDimension.toFloat() / max(sampled.width, sampled.height)
     val scaled = if (scale < 1f) {
@@ -41,4 +33,28 @@ fun compressImageFile(file: File, maxDimension: Int = 1280, quality: Int = 85) {
 
     if (scaled !== sampled) sampled.recycle()
     scaled.recycle()
+}
+
+/**
+ * Decodes a bitmap downsampled so its longest side is at most [maxDimension].
+ * Gallery photos can come in at 100+ megapixels, which the GPU refuses to
+ * draw at all (Canvas "trying to draw too large bitmap" crash) — anything
+ * meant to be displayed or cropped on-screen must go through this instead of
+ * a raw BitmapFactory.decodeFile.
+ */
+fun decodeSampledBitmap(file: File, maxDimension: Int): Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(file.absolutePath, bounds)
+    val longestSide = max(bounds.outWidth, bounds.outHeight)
+    if (longestSide <= 0) return BitmapFactory.decodeFile(file.absolutePath)
+
+    var inSampleSize = 1
+    while (longestSide / (inSampleSize * 2) >= maxDimension) {
+        inSampleSize *= 2
+    }
+
+    return BitmapFactory.decodeFile(
+        file.absolutePath,
+        BitmapFactory.Options().apply { this.inSampleSize = inSampleSize }
+    )
 }

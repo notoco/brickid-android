@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tomasz.brickscanner.data.ScanCategory
 import com.tomasz.brickscanner.data.ScanRepository
+import com.tomasz.brickscanner.network.CandidateColor
 import com.tomasz.brickscanner.network.CandidateItem
 import com.tomasz.brickscanner.network.PredictResponse
 import com.tomasz.brickscanner.util.compressImageFile
@@ -43,6 +44,10 @@ class ScanViewModel(private val repository: ScanRepository) : ViewModel() {
     private val _feedbackGiven = MutableStateFlow<Map<String, Boolean>>(emptyMap())
     val feedbackGiven: StateFlow<Map<String, Boolean>> = _feedbackGiven.asStateFlow()
 
+    // colorId -> whether it was marked correct.
+    private val _colorFeedbackGiven = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+    val colorFeedbackGiven: StateFlow<Map<String, Boolean>> = _colorFeedbackGiven.asStateFlow()
+
     fun selectCategory(newCategory: ScanCategory) {
         category = newCategory
     }
@@ -50,6 +55,7 @@ class ScanViewModel(private val repository: ScanRepository) : ViewModel() {
     fun submitImage(imageFile: File) {
         _uiState.value = ScanUiState.Loading
         _feedbackGiven.value = emptyMap()
+        _colorFeedbackGiven.value = emptyMap()
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.Default) { compressImageFile(imageFile) }
@@ -79,6 +85,25 @@ class ScanViewModel(private val repository: ScanRepository) : ViewModel() {
                     itemRank = itemRank
                 )
                 _feedbackGiven.update { it + (item.id to isCorrect) }
+                onResult(true)
+            } catch (e: Exception) {
+                onResult(false)
+            }
+        }
+    }
+
+    fun sendColorFeedback(color: CandidateColor, isCorrect: Boolean, onResult: (Boolean) -> Unit) {
+        val state = _uiState.value as? ScanUiState.Success ?: return
+        val colorRank = state.response.colors.indexOf(color).takeIf { it >= 0 } ?: return
+        viewModelScope.launch {
+            try {
+                repository.sendColorFeedback(
+                    listingId = state.response.listing_id,
+                    colorId = color.id,
+                    isCorrect = isCorrect,
+                    colorRank = colorRank
+                )
+                _colorFeedbackGiven.update { it + (color.id to isCorrect) }
                 onResult(true)
             } catch (e: Exception) {
                 onResult(false)

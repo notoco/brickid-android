@@ -95,6 +95,7 @@ fun ScanScreen(
         ActivityResultContracts.GetContent()
     ) { uri ->
         if (uri != null) {
+            viewModel.reset()
             viewModel.pendingImageFile = copyUriToScanFile(context, uri)
             onReview()
         }
@@ -195,6 +196,7 @@ fun ScanScreen(
                         context = context,
                         imageCapture = capture,
                         onImageSaved = { file ->
+                            viewModel.reset()
                             viewModel.pendingImageFile = file
                             onReview()
                         },

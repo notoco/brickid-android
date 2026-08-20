@@ -1,7 +1,6 @@
 package com.tomasz.brickscanner.ui.components
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -37,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.tomasz.brickscanner.R
+import com.tomasz.brickscanner.util.decodeSampledBitmap
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.min
@@ -56,7 +56,7 @@ fun PhotoCropper(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val bitmap = remember(imageFile) { BitmapFactory.decodeFile(imageFile.absolutePath) }
+    val bitmap = remember(imageFile) { decodeSampledBitmap(imageFile, maxDimension = 2048) }
     if (bitmap == null) {
         onCancel()
         return

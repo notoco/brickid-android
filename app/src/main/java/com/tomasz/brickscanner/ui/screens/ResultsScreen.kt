@@ -54,6 +54,7 @@ fun ResultsScreen(
     val state = uiState as? ScanUiState.Success
     var feedbackMessage by remember { mutableStateOf<String?>(null) }
     val feedbackGiven by viewModel.feedbackGiven.collectAsState()
+    val colorFeedbackGiven by viewModel.colorFeedbackGiven.collectAsState()
     val favoriteKeys by favoritesViewModel.favoriteKeys.collectAsState()
 
     if (state == null) {
@@ -112,7 +113,15 @@ fun ResultsScreen(
                 }
 
                 if (state.response.colors.isNotEmpty()) {
-                    ColorPredictionRow(state.response.colors)
+                    ColorPredictionRow(
+                        colors = state.response.colors,
+                        onFeedback = { color, isCorrect ->
+                            viewModel.sendColorFeedback(color, isCorrect) { success ->
+                                feedbackMessage = if (success) feedbackSentLabel else feedbackFailedLabel
+                            }
+                        },
+                        feedbackGiven = colorFeedbackGiven
+                    )
                     Spacer(Modifier.height(16.dp))
                 }
 

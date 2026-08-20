@@ -52,6 +52,12 @@ interface BrickognizeApi {
         @Query("min_similarity_items") minSimilarityItems: Double = 0.3
     ): PredictResponse
 
+    // The OpenAPI schema claims these return an empty object, but they
+    // actually return {"feedback_id": "..."} — decode a real response type,
+    // not Unit, or deserialization throws despite the request succeeding.
     @POST("feedback/")
-    suspend fun saveFeedback(@Body body: FeedbackRequest)
+    suspend fun saveFeedback(@Body body: FeedbackRequest): FeedbackResponse
+
+    @POST("feedback/color/")
+    suspend fun saveColorFeedback(@Body body: ColorFeedbackRequest): FeedbackResponse
 }

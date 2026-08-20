@@ -2,6 +2,7 @@ package com.tomasz.brickscanner.data
 
 import com.tomasz.brickscanner.network.BrickognizeApi
 import com.tomasz.brickscanner.network.CandidateItem
+import com.tomasz.brickscanner.network.ColorFeedbackRequest
 import com.tomasz.brickscanner.network.FeedbackRequest
 import com.tomasz.brickscanner.network.PredictResponse
 import kotlinx.coroutines.flow.Flow
@@ -41,7 +42,8 @@ class ScanRepository(
             topResultScore = top?.score,
             resultsJson = Json.encodeToString(response.items),
             colorsJson = Json.encodeToString(response.colors),
-            boundingBoxScore = response.bounding_box?.score
+            boundingBoxScore = response.bounding_box?.score,
+            listingId = response.listing_id
         )
         return dao.insert(entity)
     }
@@ -64,6 +66,22 @@ class ScanRepository(
                 item_type = itemType,
                 is_prediction_correct = isCorrect,
                 item_rank = itemRank
+            )
+        )
+    }
+
+    suspend fun sendColorFeedback(
+        listingId: String,
+        colorId: String,
+        isCorrect: Boolean,
+        colorRank: Int
+    ) {
+        api.saveColorFeedback(
+            ColorFeedbackRequest(
+                listing_id = listingId,
+                is_prediction_correct = isCorrect,
+                color_id = colorId,
+                color_rank = colorRank
             )
         )
     }

@@ -6,6 +6,13 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ThumbDown
+import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
@@ -20,7 +27,11 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ColorPredictionRow(colors: List<CandidateColor>) {
+fun ColorPredictionRow(
+    colors: List<CandidateColor>,
+    onFeedback: ((CandidateColor, Boolean) -> Unit)? = null,
+    feedbackGiven: Map<String, Boolean> = emptyMap()
+) {
     if (colors.isEmpty()) return
 
     Column {
@@ -38,6 +49,52 @@ fun ColorPredictionRow(colors: List<CandidateColor>) {
                         )
                     }
                 )
+            }
+        }
+
+        // Feedback only for the top color guess — asking per chip would be
+        // overkill, and the top guess is what actually matters.
+        val topColor = colors.firstOrNull()
+        if (onFeedback != null && topColor != null) {
+            Spacer(Modifier.height(8.dp))
+            val given = feedbackGiven[topColor.id]
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                when (given) {
+                    null -> {
+                        AssistChip(
+                            onClick = { onFeedback(topColor, true) },
+                            label = { Text(stringResource(R.string.results_feedback_correct), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            leadingIcon = { Icon(Icons.Filled.ThumbUp, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                        )
+                        AssistChip(
+                            onClick = { onFeedback(topColor, false) },
+                            label = { Text(stringResource(R.string.results_feedback_incorrect), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            leadingIcon = { Icon(Icons.Filled.ThumbDown, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                        )
+                    }
+                    true -> AssistChip(
+                        onClick = {},
+                        enabled = false,
+                        label = { Text(stringResource(R.string.results_feedback_correct)) },
+                        leadingIcon = { Icon(Icons.Filled.ThumbUp, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                        colors = AssistChipDefaults.assistChipColors(
+                            disabledContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            disabledLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            disabledLeadingIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    )
+                    false -> AssistChip(
+                        onClick = {},
+                        enabled = false,
+                        label = { Text(stringResource(R.string.results_feedback_incorrect)) },
+                        leadingIcon = { Icon(Icons.Filled.ThumbDown, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                        colors = AssistChipDefaults.assistChipColors(
+                            disabledContainerColor = MaterialTheme.colorScheme.errorContainer,
+                            disabledLabelColor = MaterialTheme.colorScheme.onErrorContainer,
+                            disabledLeadingIconContentColor = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    )
+                }
             }
         }
     }

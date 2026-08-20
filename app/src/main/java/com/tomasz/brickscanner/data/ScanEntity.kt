@@ -14,5 +14,8 @@ data class ScanEntity(
     val topResultScore: Double?,
     val resultsJson: String,
     val colorsJson: String = "[]",
-    val boundingBoxScore: Double? = null
+    val boundingBoxScore: Double? = null,
+    // Null for scans saved before this column existed — feedback UI hides
+    // itself for those since the API requires a listing_id to attribute it.
+    val listingId: String? = null
 )

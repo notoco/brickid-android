@@ -21,4 +21,39 @@ class HistoryViewModel(private val repository: ScanRepository) : ViewModel() {
     fun clearAll() {
         viewModelScope.launch { repository.clearHistory() }
     }
+
+    fun sendFeedback(
+        listingId: String,
+        itemId: String,
+        itemType: String,
+        isCorrect: Boolean,
+        itemRank: Int,
+        onResult: (Boolean) -> Unit
+    ) {
+        viewModelScope.launch {
+            try {
+                repository.sendFeedback(listingId, itemId, itemType, isCorrect, itemRank)
+                onResult(true)
+            } catch (e: Exception) {
+                onResult(false)
+            }
+        }
+    }
+
+    fun sendColorFeedback(
+        listingId: String,
+        colorId: String,
+        isCorrect: Boolean,
+        colorRank: Int,
+        onResult: (Boolean) -> Unit
+    ) {
+        viewModelScope.launch {
+            try {
+                repository.sendColorFeedback(listingId, colorId, isCorrect, colorRank)
+                onResult(true)
+            } catch (e: Exception) {
+                onResult(false)
+            }
+        }
+    }
 }

@@ -16,8 +16,11 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +42,7 @@ import com.tomasz.brickscanner.ui.components.PhotoCropper
 import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
 import com.tomasz.brickscanner.ui.viewmodel.HistoryViewModel
 import com.tomasz.brickscanner.ui.viewmodel.ScanViewModel
+import kotlinx.coroutines.delay
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -55,6 +59,11 @@ fun HistoryDetailScreen(
     val history by viewModel.history.collectAsState()
     val scan = history.find { it.id == scanId }
     val favoriteKeys by favoritesViewModel.favoriteKeys.collectAsState()
+    var feedbackGiven by remember(scanId) { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
+    var colorFeedbackGiven by remember(scanId) { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
+    var feedbackMessage by remember { mutableStateOf<String?>(null) }
+    val feedbackSentLabel = stringResource(R.string.results_feedback_sent)
+    val feedbackFailedLabel = stringResource(R.string.results_feedback_failed)
 
     if (scan == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -83,46 +92,90 @@ fun HistoryDetailScreen(
         runCatching { Json.decodeFromString<List<CandidateColor>>(scan.colorsJson) }.getOrDefault(emptyList())
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(12.dp)
-    ) {
-        item {
-            Box {
-                // Only the bounding box's confidence score is persisted to
-                // history, not its coordinates, so no overlay rectangle here.
-                BoundingBoxImage(imagePath = scan.imagePath, boundingBox = null)
-                Box(
-                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilledTonalIconButton(onClick = {
-                            rescan(scanViewModel, scan.category, File(scan.imagePath), onRescan)
-                        }) {
-                            Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.history_rescan))
-                        }
-                        FilledTonalIconButton(onClick = { isCropping = true }) {
-                            Icon(Icons.Filled.Crop, contentDescription = stringResource(R.string.review_crop))
+    val listingId = scan.listingId
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(12.dp)
+        ) {
+            item {
+                Box {
+                    // Only the bounding box's confidence score is persisted to
+                    // history, not its coordinates, so no overlay rectangle here.
+                    BoundingBoxImage(imagePath = scan.imagePath, boundingBox = null)
+                    Box(
+                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilledTonalIconButton(onClick = {
+                                rescan(scanViewModel, scan.category, File(scan.imagePath), onRescan)
+                            }) {
+                                Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.history_rescan))
+                            }
+                            FilledTonalIconButton(onClick = { isCropping = true }) {
+                                Icon(Icons.Filled.Crop, contentDescription = stringResource(R.string.review_crop))
+                            }
                         }
                     }
                 }
-            }
-            Spacer(Modifier.height(16.dp))
-
-            if (colors.isNotEmpty()) {
-                ColorPredictionRow(colors)
                 Spacer(Modifier.height(16.dp))
+
+                if (colors.isNotEmpty()) {
+                    ColorPredictionRow(
+                        colors = colors,
+                        onFeedback = listingId?.let { id ->
+                            { color, isCorrect ->
+                                val rank = colors.indexOf(color)
+                                viewModel.sendColorFeedback(id, color.id, isCorrect, rank) { success ->
+                                    if (success) colorFeedbackGiven = colorFeedbackGiven + (color.id to isCorrect)
+                                    feedbackMessage = if (success) feedbackSentLabel else feedbackFailedLabel
+                                }
+                            }
+                        },
+                        feedbackGiven = colorFeedbackGiven
+                    )
+                    Spacer(Modifier.height(16.dp))
+                }
+            }
+
+            items(items) { item ->
+                CandidateItemRow(
+                    item = item,
+                    onOpenLink = onOpenLink,
+                    onFeedback = listingId?.let { id ->
+                        { isCorrect ->
+                            val rank = items.indexOf(item)
+                            viewModel.sendFeedback(id, item.id, item.type ?: "part", isCorrect, rank) { success ->
+                                if (success) feedbackGiven = feedbackGiven + (item.id to isCorrect)
+                                feedbackMessage = if (success) feedbackSentLabel else feedbackFailedLabel
+                            }
+                        }
+                    },
+                    feedbackGiven = feedbackGiven[item.id],
+                    isFavorite = favoriteKeys.contains(favoriteKey(item)),
+                    onToggleFavorite = { favoritesViewModel.toggleFavorite(item) }
+                )
+                HorizontalDivider()
             }
         }
 
-        items(items) { item ->
-            CandidateItemRow(
-                item = item,
-                onOpenLink = onOpenLink,
-                isFavorite = favoriteKeys.contains(favoriteKey(item)),
-                onToggleFavorite = { favoritesViewModel.toggleFavorite(item) }
-            )
-            HorizontalDivider()
+        feedbackMessage?.let { message ->
+            LaunchedEffect(message) {
+                delay(2000)
+                feedbackMessage = null
+            }
+            Surface(
+                modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.inverseSurface
+            ) {
+                Text(
+                    message,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    color = MaterialTheme.colorScheme.inverseOnSurface
+                )
+            }
         }
     }
 }

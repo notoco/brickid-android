@@ -54,3 +54,19 @@ data class FeedbackRequest(
     val source: String = "external-app",
     val item_rank: Int
 )
+
+@Serializable
+data class ColorFeedbackRequest(
+    val listing_id: String,
+    val is_prediction_correct: Boolean,
+    val source: String = "external-app",
+    val color_id: String,
+    val color_rank: Int
+)
+
+// The API's OpenAPI schema claims an empty `{}` response, but it actually
+// returns this — decoding straight to Unit fails on the unexpected field.
+@Serializable
+data class FeedbackResponse(
+    val feedback_id: String? = null
+)
