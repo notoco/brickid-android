@@ -43,6 +43,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.tomasz.brickscanner.R
 import com.tomasz.brickscanner.data.BackupManager
+import com.tomasz.brickscanner.data.MinifigCatalogRepository
 import com.tomasz.brickscanner.data.ScanRepository
 import com.tomasz.brickscanner.data.SettingsRepository
 import com.tomasz.brickscanner.ui.camera.copyUriToScanFile
@@ -50,6 +51,7 @@ import com.tomasz.brickscanner.ui.screens.AboutScreen
 import com.tomasz.brickscanner.ui.screens.FavoritesScreen
 import com.tomasz.brickscanner.ui.screens.HistoryDetailScreen
 import com.tomasz.brickscanner.ui.screens.HistoryScreen
+import com.tomasz.brickscanner.ui.screens.MinifigScanScreen
 import com.tomasz.brickscanner.ui.screens.ResultsScreen
 import com.tomasz.brickscanner.ui.screens.ReviewScreen
 import com.tomasz.brickscanner.ui.screens.ScanScreen
@@ -57,6 +59,7 @@ import com.tomasz.brickscanner.ui.screens.SettingsScreen
 import com.tomasz.brickscanner.ui.screens.WebViewScreen
 import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
 import com.tomasz.brickscanner.ui.viewmodel.HistoryViewModel
+import com.tomasz.brickscanner.ui.viewmodel.MinifigScanViewModel
 import com.tomasz.brickscanner.ui.viewmodel.ScanViewModel
 import com.tomasz.brickscanner.ui.viewmodel.SettingsViewModel
 import com.tomasz.brickscanner.ui.viewmodel.ViewModelFactory
@@ -69,6 +72,7 @@ private const val ROUTE_HISTORY_DETAIL = "history_detail/{scanId}"
 private const val ROUTE_FAVORITES = "favorites"
 private const val ROUTE_ABOUT = "about"
 private const val ROUTE_SETTINGS = "settings"
+private const val ROUTE_MINIFIG_SCAN = "minifig_scan"
 private const val ROUTE_WEB = "web/{title}/{url}"
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -77,16 +81,20 @@ fun AppRoot(
     repository: ScanRepository,
     settingsRepository: SettingsRepository,
     backupManager: BackupManager,
+    minifigCatalogRepository: MinifigCatalogRepository,
     sharedImageUri: Uri? = null,
     onSharedImageConsumed: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val navController = rememberNavController()
-    val factory = remember { ViewModelFactory(repository, settingsRepository, backupManager) }
+    val factory = remember {
+        ViewModelFactory(repository, settingsRepository, backupManager, minifigCatalogRepository)
+    }
     val scanViewModel: ScanViewModel = viewModel(factory = factory)
     val historyViewModel: HistoryViewModel = viewModel(factory = factory)
     val favoritesViewModel: FavoritesViewModel = viewModel(factory = factory)
     val settingsViewModel: SettingsViewModel = viewModel(factory = factory)
+    val minifigScanViewModel: MinifigScanViewModel = viewModel(factory = factory)
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: ROUTE_SCAN
@@ -216,7 +224,11 @@ fun AppRoot(
                 .then(if (!isTopLevel) Modifier.navigationBarsPadding() else Modifier)
         ) {
             composable(ROUTE_SCAN) {
-                ScanScreen(viewModel = scanViewModel, onReview = { navController.navigate(ROUTE_REVIEW) })
+                ScanScreen(
+                    viewModel = scanViewModel,
+                    onReview = { navController.navigate(ROUTE_REVIEW) },
+                    onScanMinifigBox = { navController.navigate(ROUTE_MINIFIG_SCAN) }
+                )
             }
             composable(ROUTE_REVIEW) {
                 ReviewScreen(
@@ -266,6 +278,13 @@ fun AppRoot(
             composable(ROUTE_SETTINGS) {
                 SettingsScreen(viewModel = settingsViewModel)
             }
+            composable(ROUTE_MINIFIG_SCAN) {
+                MinifigScanScreen(
+                    viewModel = minifigScanViewModel,
+                    favoritesViewModel = favoritesViewModel,
+                    onOpenLink = openLink
+                )
+            }
             composable(
                 route = ROUTE_WEB,
                 arguments = listOf(
@@ -290,6 +309,7 @@ private fun screenTitle(route: String, backStackEntry: NavBackStackEntry?): Stri
     route == ROUTE_FAVORITES -> stringResource(R.string.favorites_title)
     route == ROUTE_ABOUT -> stringResource(R.string.about_title)
     route == ROUTE_SETTINGS -> stringResource(R.string.settings_title)
+    route == ROUTE_MINIFIG_SCAN -> stringResource(R.string.minifig_scan_title)
     route.startsWith("web/") ->
         backStackEntry?.arguments?.getString("title")?.let { Uri.decode(it) } ?: stringResource(R.string.app_name)
     else -> stringResource(R.string.app_name)

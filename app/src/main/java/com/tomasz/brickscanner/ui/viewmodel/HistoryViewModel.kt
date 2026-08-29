@@ -23,6 +23,10 @@ class HistoryViewModel(private val repository: ScanRepository) : ViewModel() {
         viewModelScope.launch { repository.deleteScans(ids) }
     }
 
+    fun undoDelete(scans: List<ScanEntity>) {
+        viewModelScope.launch { scans.forEach { repository.restoreScan(it) } }
+    }
+
     fun clearAll() {
         viewModelScope.launch { repository.clearHistory() }
     }

@@ -15,6 +15,14 @@
     <string name="scan_pick_from_gallery">Wybierz z galerii</string>
     <string name="scan_take_photo">Zrób zdjęcie</string>
     <string name="scan_toggle_flash">Włącz/wyłącz latarkę</string>
+    <string name="scan_minifig_barcode">Skanuj kod zapakowanej figurki</string>
+
+    <string name="minifig_scan_title">Kod pudełka figurki</string>
+    <string name="minifig_scan_hint">Wyceluj w kod na spodzie pudełka</string>
+    <string name="minifig_scan_next">Skanuj kolejną</string>
+    <string name="minifig_scan_open_bricklink">Szukaj na BrickLink</string>
+    <string name="minifig_scan_not_found">Kodu %1$s nie ma jeszcze w katalogu</string>
+    <string name="minifig_scan_retry">Spróbuj ponownie</string>
 
     <string name="error_prefix">Błąd: %1$s</string>
     <string name="error_unknown">Nie udało się rozpoznać zdjęcia</string>
@@ -24,6 +32,7 @@
     <string name="results_empty">Brak dopasowań. Spróbuj ponownie z lepszym oświetleniem i kadrem.</string>
     <string name="results_broaden_search">Pokaż więcej wyników</string>
     <string name="results_item_id">ID: %1$s</string>
+    <string name="results_id_copied">Skopiowano ID</string>
     <string name="results_share">Udostępnij</string>
     <string name="results_favorite">Ulubione</string>
     <string name="results_colors_title">Prawdopodobny kolor</string>
@@ -49,11 +58,16 @@
     <string name="history_selected_count">Zaznaczono: %1$d</string>
     <string name="history_delete_selected_confirm_title">Usunąć %1$d skanów?</string>
     <string name="history_delete_selected_confirm_body">Nie da się tego cofnąć.</string>
+    <string name="history_deleted_count">Usunięto: %1$d</string>
+    <string name="history_undo">Cofnij</string>
     <string name="dialog_cancel">Anuluj</string>
     <string name="dialog_confirm">Wyczyść</string>
 
     <string name="favorites_title">Ulubione</string>
     <string name="favorites_empty">Brak ulubionych. Stuknij gwiazdkę przy wyniku, żeby go tu zapisać.</string>
+    <string name="favorites_export_bricklink">Eksportuj do listy życzeń BrickLink (%1$d)</string>
+    <string name="favorites_export_success">Wyeksportowano</string>
+    <string name="favorites_export_failed">Eksport nie powiódł się</string>
 
     <string name="review_title">Podgląd zdjęcia</string>
     <string name="review_retake">Zrób ponownie</string>

@@ -1,5 +1,8 @@
 package com.tomasz.brickscanner.ui.screens
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +28,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,20 +36,24 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.tomasz.brickscanner.R
 import com.tomasz.brickscanner.data.FavoriteEntity
 import com.tomasz.brickscanner.data.ScanCategory
+import com.tomasz.brickscanner.data.buildWantedListXml
 import com.tomasz.brickscanner.data.itemTypeToCategory
 import com.tomasz.brickscanner.ui.label
 import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,6 +79,26 @@ fun FavoritesScreen(
         favorites.filter { fav ->
             (categoryFilter == null || itemTypeToCategory(fav.type) == categoryFilter) &&
                 (query.isBlank() || fav.name.contains(query, ignoreCase = true))
+        }
+    }
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val exportedLabel = stringResource(R.string.favorites_export_success)
+    val exportFailedLabel = stringResource(R.string.favorites_export_failed)
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/xml")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val toExport = filtered
+                val message = runCatching {
+                    val xml = buildWantedListXml(toExport)
+                    context.contentResolver.openOutputStream(uri)?.use { it.write(xml.toByteArray()) }
+                        ?: error("Cannot open destination")
+                }.fold(onSuccess = { exportedLabel }, onFailure = { exportFailedLabel })
+                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -101,6 +129,14 @@ fun FavoritesScreen(
                     label = { Text(cat.label()) }
                 )
             }
+        }
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = { exportLauncher.launch("brickid-wanted-list.xml") },
+            enabled = filtered.isNotEmpty(),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+        ) {
+            Text(stringResource(R.string.favorites_export_bricklink, filtered.size))
         }
         Spacer(Modifier.height(8.dp))
 

@@ -195,12 +195,12 @@ fun ResultsScreen(
                     .align(Alignment.BottomCenter)
                     .padding(16.dp),
                 shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.inverseSurface
+                color = MaterialTheme.colorScheme.primaryContainer
             ) {
                 Text(
                     message,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                    color = MaterialTheme.colorScheme.inverseOnSurface
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
         }

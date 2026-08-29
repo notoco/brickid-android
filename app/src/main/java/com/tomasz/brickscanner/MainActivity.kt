@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
                         repository = app.repository,
                         settingsRepository = app.settingsRepository,
                         backupManager = app.backupManager,
+                        minifigCatalogRepository = app.minifigCatalogRepository,
                         sharedImageUri = sharedImageUri.value,
                         onSharedImageConsumed = { sharedImageUri.value = null }
                     )

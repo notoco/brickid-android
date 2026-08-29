@@ -57,6 +57,10 @@ class ScanRepository(
 
     suspend fun deleteScan(scan: ScanEntity) = dao.delete(scan)
 
+    // Re-inserts as a new row (fresh id) — used for "undo delete", not a
+    // general restore/import path.
+    suspend fun restoreScan(scan: ScanEntity) = dao.insert(scan.copy(id = 0))
+
     suspend fun deleteScans(ids: Set<Long>) = dao.deleteByIds(ids)
 
     suspend fun clearHistory() = dao.clearAll()

@@ -23,8 +23,8 @@ android {
         applicationId = "com.tomasz.brickscanner"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "1.5"
+        versionCode = 10
+        versionName = "1.7"
         resourceConfigurations += listOf("en", "pl")
     }
 
@@ -100,6 +100,9 @@ dependencies {
     implementation("androidx.camera:camera-camera2:$cameraxVersion")
     implementation("androidx.camera:camera-lifecycle:$cameraxVersion")
     implementation("androidx.camera:camera-view:$cameraxVersion")
+
+    // Barcode scanning (Data Matrix codes on blind-bag minifigure boxes)
+    implementation("com.google.mlkit:barcode-scanning:17.3.0")
 
     // Networking
     implementation("com.squareup.retrofit2:retrofit:2.11.0")

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Camera
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
@@ -66,7 +67,8 @@ import com.tomasz.brickscanner.ui.viewmodel.ScanViewModel
 @Composable
 fun ScanScreen(
     viewModel: ScanViewModel,
-    onReview: () -> Unit
+    onReview: () -> Unit,
+    onScanMinifigBox: () -> Unit
 ) {
     val context = LocalContext.current
     var hasCameraPermission by remember {
@@ -225,6 +227,20 @@ fun ScanScreen(
             } else {
                 Spacer(modifier = Modifier.size(48.dp))
             }
+        }
+
+        // Sealed blind-bag minifigures can't be photo-recognized — this jumps
+        // to a separate barcode-decode mode for the box-bottom Data Matrix code.
+        FilledIconButton(
+            onClick = onScanMinifigBox,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 104.dp, end = 12.dp)
+        ) {
+            Icon(
+                Icons.Filled.QrCodeScanner,
+                contentDescription = stringResource(R.string.scan_minifig_barcode)
+            )
         }
     }
 }

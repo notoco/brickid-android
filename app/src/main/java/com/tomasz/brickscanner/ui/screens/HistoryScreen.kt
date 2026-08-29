@@ -30,9 +30,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +54,7 @@ import com.tomasz.brickscanner.data.itemTypeToCategory
 import com.tomasz.brickscanner.network.CandidateItem
 import com.tomasz.brickscanner.ui.label
 import com.tomasz.brickscanner.ui.viewmodel.HistoryViewModel
+import kotlinx.coroutines.delay
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -68,6 +71,7 @@ fun HistoryScreen(viewModel: HistoryViewModel, onOpenDetail: (Long) -> Unit) {
     var categoryFilter by remember { mutableStateOf<ScanCategory?>(null) }
     var selectedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var showDeleteSelectedConfirm by remember { mutableStateOf(false) }
+    var pendingUndo by remember { mutableStateOf<List<ScanEntity>>(emptyList()) }
 
     val filtered = remember(history, query, categoryFilter) {
         history.filter { scan ->
@@ -83,6 +87,7 @@ fun HistoryScreen(viewModel: HistoryViewModel, onOpenDetail: (Long) -> Unit) {
             text = { Text(stringResource(R.string.history_delete_selected_confirm_body)) },
             confirmButton = {
                 TextButton(onClick = {
+                    pendingUndo = history.filter { it.id in selectedIds }
                     viewModel.deleteSelected(selectedIds)
                     selectedIds = emptySet()
                     showDeleteSelectedConfirm = false
@@ -96,6 +101,7 @@ fun HistoryScreen(viewModel: HistoryViewModel, onOpenDetail: (Long) -> Unit) {
         )
     }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(modifier = Modifier.fillMaxSize()) {
         if (selectedIds.isNotEmpty()) {
             Row(
@@ -170,9 +176,45 @@ fun HistoryScreen(viewModel: HistoryViewModel, onOpenDetail: (Long) -> Unit) {
                             }
                         },
                         onLongClick = { selectedIds = selectedIds + scan.id },
-                        onDelete = { viewModel.delete(scan) }
+                        onDelete = {
+                            pendingUndo = listOf(scan)
+                            viewModel.delete(scan)
+                        }
                     )
                     HorizontalDivider()
+                }
+            }
+        }
+    }
+
+        if (pendingUndo.isNotEmpty()) {
+            val toRestore = pendingUndo
+            LaunchedEffect(toRestore) {
+                delay(4000)
+                if (pendingUndo === toRestore) pendingUndo = emptyList()
+            }
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(16.dp),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.history_deleted_count, toRestore.size),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    TextButton(onClick = {
+                        viewModel.undoDelete(toRestore)
+                        pendingUndo = emptyList()
+                    }) {
+                        Text(stringResource(R.string.history_undo))
+                    }
                 }
             }
         }

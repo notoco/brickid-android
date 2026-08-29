@@ -134,7 +134,7 @@ private fun FocusIndicator(point: Offset, key: Int) {
     )
 }
 
-private suspend fun Context.getCameraProvider(): ProcessCameraProvider = suspendCoroutine { continuation ->
+internal suspend fun Context.getCameraProvider(): ProcessCameraProvider = suspendCoroutine { continuation ->
     val future = ProcessCameraProvider.getInstance(this)
     future.addListener(
         { continuation.resume(future.get()) },

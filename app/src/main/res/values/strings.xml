@@ -15,6 +15,14 @@
     <string name="scan_pick_from_gallery">Pick from gallery</string>
     <string name="scan_take_photo">Take photo</string>
     <string name="scan_toggle_flash">Toggle flashlight</string>
+    <string name="scan_minifig_barcode">Scan a sealed minifigure box code</string>
+
+    <string name="minifig_scan_title">Minifigure box code</string>
+    <string name="minifig_scan_hint">Point the camera at the code on the box bottom</string>
+    <string name="minifig_scan_next">Scan another</string>
+    <string name="minifig_scan_open_bricklink">Search on BrickLink</string>
+    <string name="minifig_scan_not_found">Code %1$s isn\'t in the catalog yet</string>
+    <string name="minifig_scan_retry">Try again</string>
 
     <string name="error_prefix">Error: %1$s</string>
     <string name="error_unknown">Couldn\'t recognize the photo</string>
@@ -24,6 +32,7 @@
     <string name="results_empty">No matches. Try again with better lighting and framing.</string>
     <string name="results_broaden_search">Show more results</string>
     <string name="results_item_id">ID: %1$s</string>
+    <string name="results_id_copied">ID copied</string>
     <string name="results_share">Share</string>
     <string name="results_favorite">Favorite</string>
     <string name="results_colors_title">Likely color</string>
@@ -49,11 +58,16 @@
     <string name="history_selected_count">%1$d selected</string>
     <string name="history_delete_selected_confirm_title">Delete %1$d scans?</string>
     <string name="history_delete_selected_confirm_body">This can\'t be undone.</string>
+    <string name="history_deleted_count">%1$d deleted</string>
+    <string name="history_undo">Undo</string>
     <string name="dialog_cancel">Cancel</string>
     <string name="dialog_confirm">Clear</string>
 
     <string name="favorites_title">Favorites</string>
     <string name="favorites_empty">No favorites yet. Tap the star on a result to save it here.</string>
+    <string name="favorites_export_bricklink">Export to BrickLink Wanted List (%1$d)</string>
+    <string name="favorites_export_success">Exported</string>
+    <string name="favorites_export_failed">Export failed</string>
 
     <string name="review_title">Review photo</string>
     <string name="review_retake">Retake</string>
