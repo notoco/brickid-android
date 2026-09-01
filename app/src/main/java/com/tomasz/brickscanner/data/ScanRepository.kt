@@ -16,6 +16,7 @@ import java.io.File
 class ScanRepository(
     private val dao: ScanDao,
     private val favoriteDao: FavoriteDao,
+    private val instructionLinkDao: InstructionLinkDao,
     private val api: BrickognizeApi
 ) {
     fun observeHistory(): Flow<List<ScanEntity>> = dao.observeAll()
@@ -119,6 +120,22 @@ class ScanRepository(
     suspend fun removeFavorite(item: CandidateItem) = favoriteDao.deleteByKey(favoriteKey(item))
 
     suspend fun removeFavorite(favorite: FavoriteEntity) = favoriteDao.delete(favorite)
+
+    fun observeInstructionLinks(): Flow<List<InstructionLinkEntity>> = instructionLinkDao.observeAll()
+
+    suspend fun saveInstructionLink(setId: String, url: String, sourceName: String, title: String) {
+        instructionLinkDao.insert(
+            InstructionLinkEntity(
+                setId = setId,
+                url = url,
+                sourceName = sourceName,
+                title = title,
+                savedAt = System.currentTimeMillis()
+            )
+        )
+    }
+
+    suspend fun removeInstructionLink(setId: String) = instructionLinkDao.deleteForSet(setId)
 }
 
 fun favoriteKey(item: CandidateItem): String = "${item.type ?: "part"}:${item.id}"

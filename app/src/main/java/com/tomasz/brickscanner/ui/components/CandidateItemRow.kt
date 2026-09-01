@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.ThumbDown
@@ -50,7 +51,9 @@ fun CandidateItemRow(
     onFeedback: ((Boolean) -> Unit)? = null,
     feedbackGiven: Boolean? = null,
     isFavorite: Boolean = false,
-    onToggleFavorite: (() -> Unit)? = null
+    onToggleFavorite: (() -> Unit)? = null,
+    savedInstructionSource: String? = null,
+    onOpenSavedInstructions: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -133,6 +136,23 @@ fun CandidateItemRow(
                     )
                 }
             }
+        }
+
+        if (savedInstructionSource != null && onOpenSavedInstructions != null) {
+            AssistChip(
+                onClick = onOpenSavedInstructions,
+                modifier = Modifier.padding(start = 76.dp, top = 4.dp),
+                label = {
+                    Text(
+                        stringResource(R.string.results_saved_instructions, savedInstructionSource),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                leadingIcon = {
+                    Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp))
+                }
+            )
         }
 
         if (onFeedback != null) {

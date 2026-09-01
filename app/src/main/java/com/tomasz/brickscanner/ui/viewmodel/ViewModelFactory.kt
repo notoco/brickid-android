@@ -23,6 +23,8 @@ class ViewModelFactory(
                 SettingsViewModel(repository, settingsRepository, backupManager) as T
             modelClass.isAssignableFrom(MinifigScanViewModel::class.java) ->
                 MinifigScanViewModel(minifigCatalogRepository) as T
+            modelClass.isAssignableFrom(InstructionLinkViewModel::class.java) ->
+                InstructionLinkViewModel(repository) as T
             else -> throw IllegalArgumentException("Unknown ViewModel class: $modelClass")
         }
     }

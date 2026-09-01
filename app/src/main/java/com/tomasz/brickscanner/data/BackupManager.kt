@@ -38,24 +38,37 @@ private data class BackupFavorite(
 )
 
 @Serializable
+private data class BackupInstructionLink(
+    val setId: String,
+    val url: String,
+    val sourceName: String,
+    val title: String,
+    val savedAt: Long
+)
+
+@Serializable
 private data class BackupManifest(
     val scans: List<BackupScan>,
-    val favorites: List<BackupFavorite>
+    val favorites: List<BackupFavorite>,
+    val instructionLinks: List<BackupInstructionLink> = emptyList()
 )
 
 /**
- * Backup is a plain .zip: manifest.json (scan/favorite rows) + images/ (the
- * actual scan photos, so a restore works even after this device's Room DB
- * was wiped by fallbackToDestructiveMigration or after a fresh install).
+ * Backup is a plain .zip: manifest.json (scan/favorite/instruction-link
+ * rows) + images/ (the actual scan photos, so a restore works even after
+ * this device's Room DB was wiped by fallbackToDestructiveMigration or
+ * after a fresh install).
  */
 class BackupManager(
     private val context: Context,
     private val scanDao: ScanDao,
-    private val favoriteDao: FavoriteDao
+    private val favoriteDao: FavoriteDao,
+    private val instructionLinkDao: InstructionLinkDao
 ) {
     suspend fun export(destination: Uri) {
         val scans = scanDao.getAll()
         val favorites = favoriteDao.getAll()
+        val instructionLinks = instructionLinkDao.getAll()
 
         val manifest = BackupManifest(
             scans = scans.map { scan ->
@@ -75,6 +88,9 @@ class BackupManager(
             },
             favorites = favorites.map {
                 BackupFavorite(it.key, it.itemId, it.name, it.imgUrl, it.category, it.type, it.url, it.addedAt)
+            },
+            instructionLinks = instructionLinks.map {
+                BackupInstructionLink(it.setId, it.url, it.sourceName, it.title, it.savedAt)
             }
         )
 
@@ -130,6 +146,7 @@ class BackupManager(
 
         scanDao.clearAll()
         favoriteDao.clearAll()
+        instructionLinkDao.clearAll()
 
         scanDao.insertAll(
             manifest.scans.map { scan ->
@@ -150,6 +167,11 @@ class BackupManager(
         favoriteDao.insertAll(
             manifest.favorites.map {
                 FavoriteEntity(it.key, it.itemId, it.name, it.imgUrl, it.category, it.type, it.url, it.addedAt)
+            }
+        )
+        instructionLinkDao.insertAll(
+            manifest.instructionLinks.map {
+                InstructionLinkEntity(it.setId, it.url, it.sourceName, it.title, it.savedAt)
             }
         )
     }

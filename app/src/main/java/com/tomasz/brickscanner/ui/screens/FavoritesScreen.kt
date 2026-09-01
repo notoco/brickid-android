@@ -20,8 +20,10 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -44,10 +46,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.tomasz.brickscanner.R
 import com.tomasz.brickscanner.data.FavoriteEntity
+import com.tomasz.brickscanner.data.InstructionLinkEntity
 import com.tomasz.brickscanner.data.ScanCategory
 import com.tomasz.brickscanner.data.buildWantedListXml
 import com.tomasz.brickscanner.data.itemTypeToCategory
@@ -59,6 +63,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun FavoritesScreen(
     viewModel: FavoritesViewModel,
+    instructionLinks: Map<String, InstructionLinkEntity> = emptyMap(),
     onOpenLink: (title: String, url: String, setId: String?) -> Unit
 ) {
     val favorites by viewModel.favorites.collectAsState()
@@ -147,6 +152,7 @@ fun FavoritesScreen(
         } else {
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 items(filtered, key = { it.key }) { favorite ->
+                    val savedLink = if (favorite.type == "set") instructionLinks[favorite.itemId] else null
                     FavoriteRow(
                         favorite = favorite,
                         onClick = {
@@ -154,7 +160,11 @@ fun FavoritesScreen(
                                 onOpenLink(favorite.name, it, if (favorite.type == "set") favorite.itemId else null)
                             }
                         },
-                        onRemove = { viewModel.remove(favorite) }
+                        onRemove = { viewModel.remove(favorite) },
+                        savedInstructionSource = savedLink?.sourceName,
+                        onOpenSavedInstructions = savedLink?.let { link ->
+                            { onOpenLink(link.title, link.url, favorite.itemId) }
+                        }
                     )
                     HorizontalDivider()
                 }
@@ -164,37 +174,61 @@ fun FavoritesScreen(
 }
 
 @Composable
-private fun FavoriteRow(favorite: FavoriteEntity, onClick: () -> Unit, onRemove: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = favorite.url != null, onClick = onClick)
-            .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        AsyncImage(
-            model = favorite.imgUrl,
-            contentDescription = favorite.name,
+private fun FavoriteRow(
+    favorite: FavoriteEntity,
+    onClick: () -> Unit,
+    onRemove: () -> Unit,
+    savedInstructionSource: String? = null,
+    onOpenSavedInstructions: (() -> Unit)? = null
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
             modifier = Modifier
-                .size(56.dp)
-                .clip(RoundedCornerShape(8.dp)),
-            contentScale = ContentScale.Fit
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(favorite.name, style = MaterialTheme.typography.bodyLarge)
-            val idAndCategory = listOfNotNull("ID: ${favorite.itemId}", favorite.category).joinToString(" · ")
-            Text(
-                idAndCategory,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                .fillMaxWidth()
+                .clickable(enabled = favorite.url != null, onClick = onClick)
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AsyncImage(
+                model = favorite.imgUrl,
+                contentDescription = favorite.name,
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(8.dp)),
+                contentScale = ContentScale.Fit
             )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(favorite.name, style = MaterialTheme.typography.bodyLarge)
+                val idAndCategory = listOfNotNull("ID: ${favorite.itemId}", favorite.category).joinToString(" · ")
+                Text(
+                    idAndCategory,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            IconButton(onClick = onRemove) {
+                Icon(
+                    Icons.Filled.Star,
+                    contentDescription = stringResource(R.string.results_favorite),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
         }
-        IconButton(onClick = onRemove) {
-            Icon(
-                Icons.Filled.Star,
-                contentDescription = stringResource(R.string.results_favorite),
-                tint = MaterialTheme.colorScheme.primary
+        if (savedInstructionSource != null && onOpenSavedInstructions != null) {
+            AssistChip(
+                onClick = onOpenSavedInstructions,
+                modifier = Modifier.padding(start = 80.dp, bottom = 8.dp),
+                label = {
+                    Text(
+                        stringResource(R.string.results_saved_instructions, savedInstructionSource),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                leadingIcon = {
+                    Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp))
+                }
             )
         }
     }

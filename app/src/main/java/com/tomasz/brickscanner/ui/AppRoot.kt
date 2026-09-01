@@ -15,7 +15,9 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -30,6 +32,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +53,7 @@ import com.tomasz.brickscanner.data.BackupManager
 import com.tomasz.brickscanner.data.MinifigCatalogRepository
 import com.tomasz.brickscanner.data.ScanRepository
 import com.tomasz.brickscanner.data.SettingsRepository
+import com.tomasz.brickscanner.ui.viewmodel.InstructionLinkViewModel
 import com.tomasz.brickscanner.ui.camera.copyUriToScanFile
 import com.tomasz.brickscanner.ui.screens.AboutScreen
 import com.tomasz.brickscanner.ui.screens.FavoritesScreen
@@ -99,6 +103,8 @@ fun AppRoot(
     val favoritesViewModel: FavoritesViewModel = viewModel(factory = factory)
     val settingsViewModel: SettingsViewModel = viewModel(factory = factory)
     val minifigScanViewModel: MinifigScanViewModel = viewModel(factory = factory)
+    val instructionLinkViewModel: InstructionLinkViewModel = viewModel(factory = factory)
+    val instructionLinks by instructionLinkViewModel.links.collectAsState()
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: ROUTE_SCAN
@@ -184,10 +190,15 @@ fun AppRoot(
                                     context.getString(R.string.webview_instructions_title, title)
                                 fun openInstructions(instructionsUrl: String) {
                                     showInstructionsMenu = false
+                                    // Keep the real setId (not "none") on the destination page too —
+                                    // that's the page the star/save button and this same source
+                                    // picker need to keep working on, once the user is actually
+                                    // looking at an instructions page and can judge if it's good.
                                     navController.navigate(
-                                        "web/${Uri.encode(instructionsTitle)}/${Uri.encode(instructionsUrl)}/none"
+                                        "web/${Uri.encode(instructionsTitle)}/${Uri.encode(instructionsUrl)}/${Uri.encode(setId)}"
                                     )
                                 }
+                                val savedSourceName = instructionLinks[setId]?.sourceName
                                 Box {
                                     IconButton(onClick = { showInstructionsMenu = true }) {
                                         Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = stringResource(R.string.webview_find_instructions))
@@ -196,24 +207,42 @@ fun AppRoot(
                                         expanded = showInstructionsMenu,
                                         onDismissRequest = { showInstructionsMenu = false }
                                     ) {
-                                        DropdownMenuItem(
-                                            text = { Text("Rebrickable") },
-                                            onClick = { openInstructions("https://rebrickable.com/instructions/${Uri.encode(setId)}/") }
+                                        // This site keys pages by the bare set number, no
+                                        // "-1"/"-2" variant suffix (unlike BrickLink/Rebrickable).
+                                        val bareSetNumber = setId.substringBefore("-")
+                                        val sources = listOf(
+                                            "LEGO" to "https://www.lego.com/en-us/service/building-instructions/${Uri.encode(bareSetNumber)}",
+                                            "Rebrickable" to "https://rebrickable.com/instructions/${Uri.encode(setId)}/",
+                                            "BrickInstructions" to "https://lego.brickinstructions.com/lego_instructions/set/${Uri.encode(bareSetNumber)}/",
+                                            "Brickset" to "https://brickset.com/sets/${Uri.encode(setId)}",
+                                            "ToysPeriod" to "https://www.toysperiod.com/lego-set-reference/search-results/?keywords=${Uri.encode(bareSetNumber)}#sets_list",
+                                            "Let's Build It Again" to "https://letsbuilditagain.com/lego-instructions-search.php?q=${Uri.encode(bareSetNumber)}"
                                         )
-                                        DropdownMenuItem(
-                                            text = { Text("BrickInstructions") },
-                                            onClick = {
-                                                // This site keys pages by the bare set number, no
-                                                // "-1"/"-2" variant suffix (unlike BrickLink/Rebrickable).
-                                                val bareSetNumber = setId.substringBefore("-")
-                                                openInstructions("https://lego.brickinstructions.com/lego_instructions/set/${Uri.encode(bareSetNumber)}/")
-                                            }
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text("Brickset") },
-                                            onClick = { openInstructions("https://brickset.com/sets/${Uri.encode(setId)}") }
-                                        )
+                                        sources.forEach { (sourceName, sourceUrl) ->
+                                            DropdownMenuItem(
+                                                text = { Text(sourceName) },
+                                                onClick = { openInstructions(sourceUrl) },
+                                                trailingIcon = if (sourceName == savedSourceName) {
+                                                    { Icon(Icons.Filled.Check, contentDescription = null) }
+                                                } else null
+                                            )
+                                        }
                                     }
+                                }
+                                val isSaved = instructionLinks[setId]?.url == url
+                                IconButton(onClick = {
+                                    if (isSaved) {
+                                        instructionLinkViewModel.remove(setId)
+                                    } else {
+                                        instructionLinkViewModel.save(setId, url, sourceLabelFor(url), title)
+                                    }
+                                }) {
+                                    Icon(
+                                        if (isSaved) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                                        contentDescription = stringResource(
+                                            if (isSaved) R.string.webview_instructions_unsave else R.string.webview_instructions_save
+                                        )
+                                    )
                                 }
                             }
                             IconButton(onClick = {
@@ -296,6 +325,7 @@ fun AppRoot(
                     viewModel = scanViewModel,
                     favoritesViewModel = favoritesViewModel,
                     settingsViewModel = settingsViewModel,
+                    instructionLinks = instructionLinks,
                     onOpenLink = openLink
                 )
             }
@@ -316,12 +346,17 @@ fun AppRoot(
                     favoritesViewModel = favoritesViewModel,
                     scanViewModel = scanViewModel,
                     settingsViewModel = settingsViewModel,
+                    instructionLinks = instructionLinks,
                     onOpenLink = openLink,
                     onRescan = { navController.navigate(ROUTE_RESULTS) }
                 )
             }
             composable(ROUTE_FAVORITES) {
-                FavoritesScreen(viewModel = favoritesViewModel, onOpenLink = openLink)
+                FavoritesScreen(
+                    viewModel = favoritesViewModel,
+                    instructionLinks = instructionLinks,
+                    onOpenLink = openLink
+                )
             }
             composable(ROUTE_ABOUT) {
                 AboutScreen(onOpenLink = openLink)
@@ -348,6 +383,23 @@ fun AppRoot(
                 WebViewScreen(url = Uri.decode(encodedUrl))
             }
         }
+    }
+}
+
+// Short display name for the "saved instructions" star/checkmark — derived
+// from the host so it stays in sync automatically as sources get opened,
+// without threading a separate source-name string through every call site.
+private fun sourceLabelFor(url: String): String {
+    val host = Uri.parse(url).host.orEmpty().removePrefix("www.")
+    return when {
+        host == "rebrickable.com" -> "Rebrickable"
+        host == "brickset.com" -> "Brickset"
+        host.endsWith("brickinstructions.com") -> "BrickInstructions"
+        host == "lego.com" -> "LEGO"
+        host == "toysperiod.com" -> "ToysPeriod"
+        host == "letsbuilditagain.com" -> "Let's Build It Again"
+        host == "bricklink.com" -> "BrickLink"
+        else -> host
     }
 }
 

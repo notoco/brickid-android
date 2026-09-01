@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.tomasz.brickscanner.R
+import com.tomasz.brickscanner.data.InstructionLinkEntity
 import com.tomasz.brickscanner.data.favoriteKey
 import com.tomasz.brickscanner.ui.components.BoundingBoxImage
 import com.tomasz.brickscanner.ui.components.CandidateItemRow
@@ -53,6 +54,7 @@ fun ResultsScreen(
     viewModel: ScanViewModel,
     favoritesViewModel: FavoritesViewModel,
     settingsViewModel: SettingsViewModel,
+    instructionLinks: Map<String, InstructionLinkEntity> = emptyMap(),
     onOpenLink: (title: String, url: String, setId: String?) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -169,6 +171,7 @@ fun ResultsScreen(
             }
 
             items(state.response.items) { item ->
+                val savedLink = if (item.type == "set") instructionLinks[item.id] else null
                 CandidateItemRow(
                     item = item,
                     onOpenLink = onOpenLink,
@@ -179,7 +182,11 @@ fun ResultsScreen(
                     },
                     feedbackGiven = feedbackGiven[item.id],
                     isFavorite = favoriteKeys.contains(favoriteKey(item)),
-                    onToggleFavorite = { favoritesViewModel.toggleFavorite(item) }
+                    onToggleFavorite = { favoritesViewModel.toggleFavorite(item) },
+                    savedInstructionSource = savedLink?.sourceName,
+                    onOpenSavedInstructions = savedLink?.let { link ->
+                        { onOpenLink(link.title, link.url, item.id) }
+                    }
                 )
                 HorizontalDivider()
             }

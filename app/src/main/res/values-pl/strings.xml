@@ -35,6 +35,7 @@
     <string name="results_id_copied">Skopiowano ID</string>
     <string name="results_share">Udostępnij</string>
     <string name="results_favorite">Ulubione</string>
+    <string name="results_saved_instructions">Instrukcja: %1$s</string>
     <string name="results_colors_title">Prawdopodobny kolor</string>
     <string name="results_low_confidence">Nie jestem pewien, czy na zdjęciu jest wyraźnie widoczny klocek — spróbuj ponownie z lepszym oświetleniem i bliższym, wyśrodkowanym kadrem.</string>
     <string name="results_feedback_correct">Trafne</string>
@@ -77,6 +78,8 @@
     <string name="webview_share">Udostępnij link</string>
     <string name="webview_find_instructions">Znajdź instrukcję budowy</string>
     <string name="webview_instructions_title">Instrukcja – %1$s</string>
+    <string name="webview_instructions_save">Zapisz jako instrukcję dla tego zestawu</string>
+    <string name="webview_instructions_unsave">Usuń zapisaną instrukcję</string>
     <string name="webview_download_started">Pobieranie:</string>
 
     <string name="back">Wstecz</string>

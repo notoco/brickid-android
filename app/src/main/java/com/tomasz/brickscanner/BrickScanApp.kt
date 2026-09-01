@@ -21,9 +21,9 @@ class BrickScanApp : Application() {
     override fun onCreate() {
         super.onCreate()
         val db = AppDatabase.getInstance(this)
-        repository = ScanRepository(db.scanDao(), db.favoriteDao(), NetworkModule.api)
+        repository = ScanRepository(db.scanDao(), db.favoriteDao(), db.instructionLinkDao(), NetworkModule.api)
         settingsRepository = SettingsRepository(this)
-        backupManager = BackupManager(this, db.scanDao(), db.favoriteDao())
+        backupManager = BackupManager(this, db.scanDao(), db.favoriteDao(), db.instructionLinkDao())
         minifigCatalogRepository = MinifigCatalogRepository(this)
     }
 }
