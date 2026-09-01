@@ -63,7 +63,7 @@ import com.tomasz.brickscanner.ui.viewmodel.MinifigScanViewModel
 fun MinifigScanScreen(
     viewModel: MinifigScanViewModel,
     favoritesViewModel: FavoritesViewModel,
-    onOpenLink: (title: String, url: String) -> Unit
+    onOpenLink: (title: String, url: String, setId: String?) -> Unit
 ) {
     val context = LocalContext.current
     var hasCameraPermission by remember {
@@ -144,7 +144,7 @@ private fun MinifigResultCard(
     item: CandidateItem,
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
-    onOpenLink: (title: String, url: String) -> Unit,
+    onOpenLink: (title: String, url: String, setId: String?) -> Unit,
     onScanNext: () -> Unit
 ) {
     val context = LocalContext.current
@@ -217,7 +217,7 @@ private fun MinifigResultCard(
         if (primarySite != null) {
             Spacer(Modifier.height(12.dp))
             OutlinedButton(
-                onClick = { onOpenLink(item.name, primarySite.url) },
+                onClick = { onOpenLink(item.name, primarySite.url, null) },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(stringResource(R.string.minifig_scan_open_bricklink))

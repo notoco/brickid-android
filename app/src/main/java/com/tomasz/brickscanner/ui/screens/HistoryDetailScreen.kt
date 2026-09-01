@@ -55,7 +55,7 @@ fun HistoryDetailScreen(
     favoritesViewModel: FavoritesViewModel,
     scanViewModel: ScanViewModel,
     settingsViewModel: SettingsViewModel,
-    onOpenLink: (title: String, url: String) -> Unit,
+    onOpenLink: (title: String, url: String, setId: String?) -> Unit,
     onRescan: () -> Unit
 ) {
     val history by viewModel.history.collectAsState()

@@ -59,7 +59,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun FavoritesScreen(
     viewModel: FavoritesViewModel,
-    onOpenLink: (title: String, url: String) -> Unit
+    onOpenLink: (title: String, url: String, setId: String?) -> Unit
 ) {
     val favorites by viewModel.favorites.collectAsState()
     var query by remember { mutableStateOf("") }
@@ -149,7 +149,11 @@ fun FavoritesScreen(
                 items(filtered, key = { it.key }) { favorite ->
                     FavoriteRow(
                         favorite = favorite,
-                        onClick = { favorite.url?.let { onOpenLink(favorite.name, it) } },
+                        onClick = {
+                            favorite.url?.let {
+                                onOpenLink(favorite.name, it, if (favorite.type == "set") favorite.itemId else null)
+                            }
+                        },
                         onRemove = { viewModel.remove(favorite) }
                     )
                     HorizontalDivider()

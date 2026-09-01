@@ -2,6 +2,7 @@ package com.tomasz.brickscanner.ui
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -11,10 +12,13 @@ import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -73,7 +77,7 @@ private const val ROUTE_FAVORITES = "favorites"
 private const val ROUTE_ABOUT = "about"
 private const val ROUTE_SETTINGS = "settings"
 private const val ROUTE_MINIFIG_SCAN = "minifig_scan"
-private const val ROUTE_WEB = "web/{title}/{url}"
+private const val ROUTE_WEB = "web/{title}/{url}/{setId}"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -99,8 +103,14 @@ fun AppRoot(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: ROUTE_SCAN
     val isTopLevel = currentRoute == ROUTE_SCAN || currentRoute == ROUTE_HISTORY || currentRoute == ROUTE_FAVORITES
-    val openLink: (String, String) -> Unit = { title, url ->
-        navController.navigate("web/${Uri.encode(title)}/${Uri.encode(url)}")
+    // setId is the brickognize/BrickLink set number (e.g. "42143-1") when the
+    // linked page is a set's BrickLink catalog page — lets the WebView top
+    // bar offer a "find instructions" shortcut. Null for parts/figs/anything
+    // else that was never a set in the first place.
+    val openLink: (String, String, String?) -> Unit = { title, url, setId ->
+        navController.navigate(
+            "web/${Uri.encode(title)}/${Uri.encode(url)}/${Uri.encode(setId ?: "none")}"
+        )
     }
     var showClearHistoryDialog by remember { mutableStateOf(false) }
 
@@ -165,6 +175,47 @@ fun AppRoot(
                         if (currentRoute.startsWith("web/")) {
                             val title = backStackEntry?.arguments?.getString("title")?.let { Uri.decode(it) }.orEmpty()
                             val url = backStackEntry?.arguments?.getString("url")?.let { Uri.decode(it) }.orEmpty()
+                            val setId = backStackEntry?.arguments?.getString("setId")
+                                ?.let { Uri.decode(it) }
+                                ?.takeIf { it != "none" }
+                            if (setId != null) {
+                                var showInstructionsMenu by remember { mutableStateOf(false) }
+                                val instructionsTitle =
+                                    context.getString(R.string.webview_instructions_title, title)
+                                fun openInstructions(instructionsUrl: String) {
+                                    showInstructionsMenu = false
+                                    navController.navigate(
+                                        "web/${Uri.encode(instructionsTitle)}/${Uri.encode(instructionsUrl)}/none"
+                                    )
+                                }
+                                Box {
+                                    IconButton(onClick = { showInstructionsMenu = true }) {
+                                        Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = stringResource(R.string.webview_find_instructions))
+                                    }
+                                    DropdownMenu(
+                                        expanded = showInstructionsMenu,
+                                        onDismissRequest = { showInstructionsMenu = false }
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = { Text("Rebrickable") },
+                                            onClick = { openInstructions("https://rebrickable.com/instructions/${Uri.encode(setId)}/") }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("BrickInstructions") },
+                                            onClick = {
+                                                // This site keys pages by the bare set number, no
+                                                // "-1"/"-2" variant suffix (unlike BrickLink/Rebrickable).
+                                                val bareSetNumber = setId.substringBefore("-")
+                                                openInstructions("https://lego.brickinstructions.com/lego_instructions/set/${Uri.encode(bareSetNumber)}/")
+                                            }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("Brickset") },
+                                            onClick = { openInstructions("https://brickset.com/sets/${Uri.encode(setId)}") }
+                                        )
+                                    }
+                                }
+                            }
                             IconButton(onClick = {
                                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                     type = "text/plain"
@@ -289,7 +340,8 @@ fun AppRoot(
                 route = ROUTE_WEB,
                 arguments = listOf(
                     navArgument("title") { type = NavType.StringType },
-                    navArgument("url") { type = NavType.StringType }
+                    navArgument("url") { type = NavType.StringType },
+                    navArgument("setId") { type = NavType.StringType }
                 )
             ) { entry ->
                 val encodedUrl = entry.arguments?.getString("url") ?: ""

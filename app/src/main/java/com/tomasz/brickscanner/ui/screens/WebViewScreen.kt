@@ -1,16 +1,26 @@
 package com.tomasz.brickscanner.ui.screens
 
 import android.annotation.SuppressLint
+import android.app.DownloadManager
+import android.net.Uri
+import android.os.Environment
+import android.webkit.URLUtil
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Toast
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.getSystemService
+import com.tomasz.brickscanner.R
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun WebViewScreen(url: String) {
+    val downloadStartedLabel = stringResource(R.string.webview_download_started)
     AndroidView(
         modifier = Modifier.fillMaxSize(),
         factory = { context ->
@@ -27,6 +37,23 @@ fun WebViewScreen(url: String) {
                 settings.setSupportZoom(true)
                 settings.builtInZoomControls = true
                 settings.displayZoomControls = false
+                // WebView doesn't handle file links (e.g. instruction PDFs on
+                // Rebrickable) on its own — without this, tapping one just does
+                // nothing. Hand it to the system download manager instead.
+                setDownloadListener { downloadUrl, userAgent, contentDisposition, mimeType, _ ->
+                    val fileName = URLUtil.guessFileName(downloadUrl, contentDisposition, mimeType)
+                    val request = DownloadManager.Request(Uri.parse(downloadUrl)).apply {
+                        setMimeType(mimeType)
+                        addRequestHeader("User-Agent", userAgent)
+                        setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+                        setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                        setTitle(fileName)
+                    }
+                    runCatching {
+                        context.getSystemService<DownloadManager>()?.enqueue(request)
+                        Toast.makeText(context, "$downloadStartedLabel $fileName", Toast.LENGTH_SHORT).show()
+                    }
+                }
                 loadUrl(url)
             }
         }

@@ -46,7 +46,7 @@ import kotlin.math.roundToInt
 @Composable
 fun CandidateItemRow(
     item: CandidateItem,
-    onOpenLink: (title: String, url: String) -> Unit,
+    onOpenLink: (title: String, url: String, setId: String?) -> Unit,
     onFeedback: ((Boolean) -> Unit)? = null,
     feedbackGiven: Boolean? = null,
     isFavorite: Boolean = false,
@@ -62,7 +62,9 @@ fun CandidateItemRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(enabled = primarySite != null) {
-                    primarySite?.let { onOpenLink(item.name, it.url) }
+                    primarySite?.let {
+                        onOpenLink(item.name, it.url, if (item.type == "set") item.id else null)
+                    }
                 },
             verticalAlignment = Alignment.CenterVertically
         ) {

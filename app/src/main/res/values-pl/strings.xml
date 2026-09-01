@@ -75,6 +75,9 @@
     <string name="review_use_photo">Użyj zdjęcia</string>
 
     <string name="webview_share">Udostępnij link</string>
+    <string name="webview_find_instructions">Znajdź instrukcję budowy</string>
+    <string name="webview_instructions_title">Instrukcja – %1$s</string>
+    <string name="webview_download_started">Pobieranie:</string>
 
     <string name="back">Wstecz</string>
 

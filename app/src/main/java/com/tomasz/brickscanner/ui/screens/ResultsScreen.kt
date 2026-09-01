@@ -53,7 +53,7 @@ fun ResultsScreen(
     viewModel: ScanViewModel,
     favoritesViewModel: FavoritesViewModel,
     settingsViewModel: SettingsViewModel,
-    onOpenLink: (title: String, url: String) -> Unit
+    onOpenLink: (title: String, url: String, setId: String?) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val state = uiState as? ScanUiState.Success
