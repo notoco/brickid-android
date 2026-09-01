@@ -14,6 +14,8 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
+import com.google.android.gms.common.moduleinstall.ModuleInstall
+import com.google.android.gms.common.moduleinstall.ModuleInstallRequest
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
@@ -48,6 +50,13 @@ fun BarcodeCameraPreview(
     }
 
     LaunchedEffect(Unit) {
+        // Play Services delivers the barcode-detection model on demand
+        // instead of bundling it in the APK — kick off (or confirm) the
+        // install as soon as this screen opens, so it's ready well before
+        // the user points the camera at an actual code.
+        ModuleInstall.getClient(context)
+            .installModules(ModuleInstallRequest.newBuilder().addApi(scanner).build())
+
         val cameraProvider = context.getCameraProvider()
         val preview = Preview.Builder().build().also {
             it.setSurfaceProvider(previewView.surfaceProvider)

@@ -91,9 +91,9 @@
     <string name="about_author">Author: %1$s</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_credit_title">Recognition</string>
-    <string name="about_credit_body">Part, set and minifigure recognition is powered by the (unofficial, beta) API of brickognize.com. This app is not affiliated with or endorsed by Brickognize.</string>
+    <string name="about_credit_body">Part, set and minifigure recognition is powered by the (unofficial, beta) API of brickognize.com. Blind-bag minifigure codes are matched against the open-source catalog from github.com/le0pard/lego-scanner (MIT license). This app is not affiliated with or endorsed by either.</string>
     <string name="about_disclaimer_title">Disclaimer</string>
-    <string name="about_disclaimer_body">This is a private, non-commercial app for personal use. It is not affiliated with, associated with, authorized by, or in any way officially connected to BrickLink, BrickOwl, Rebrickable, Brickset, Brickognize, or the LEGO Group, or any of their subsidiaries or affiliates.</string>
+    <string name="about_disclaimer_body">This is a private, non-commercial app for personal use. It is not affiliated with, associated with, authorized by, or in any way officially connected to BrickLink, BrickOwl, Rebrickable, Brickset, BrickInstructions, ToysPeriod, Let\'s Build It Again, Brickognize, or the LEGO Group, or any of their subsidiaries or affiliates.</string>
     <string name="about_lego_disclaimer">LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize, or endorse this app.</string>
     <string name="about_links_title">Related sites</string>
 

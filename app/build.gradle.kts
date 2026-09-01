@@ -23,8 +23,8 @@ android {
         applicationId = "com.tomasz.brickscanner"
         minSdk = 26
         targetSdk = 35
-        versionCode = 15
-        versionName = "1.10.2"
+        versionCode = 16
+        versionName = "1.10.3"
         resourceConfigurations += listOf("en", "pl")
         // ML Kit's barcode-scanning native lib (libbarhopper_v3.so) ships
         // ~20MB across 4 ABIs — x86/x86_64 are emulator-only, no real phone
@@ -112,8 +112,12 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:$cameraxVersion")
     implementation("androidx.camera:camera-view:$cameraxVersion")
 
-    // Barcode scanning (Data Matrix codes on blind-bag minifigure boxes)
-    implementation("com.google.mlkit:barcode-scanning:17.3.0")
+    // Barcode scanning (Data Matrix codes on blind-bag minifigure boxes) —
+    // the Play Services-delivered variant, not com.google.mlkit:barcode-scanning:
+    // that one bundles ~8MB of native model straight into the APK, this one
+    // downloads it through Play Services on first use instead (device-wide
+    // shared cache, not per-app).
+    implementation("com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1")
 
     // Networking
     implementation("com.squareup.retrofit2:retrofit:2.11.0")

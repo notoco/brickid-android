@@ -26,8 +26,12 @@ private val ABOUT_LINKS = listOf(
     AboutLink("Brickognize", "https://brickognize.com"),
     AboutLink("BrickLink", "https://www.bricklink.com"),
     AboutLink("BrickOwl", "https://www.brickowl.com"),
+    AboutLink("LEGO", "https://www.lego.com"),
     AboutLink("Rebrickable", "https://rebrickable.com"),
-    AboutLink("Brickset", "https://brickset.com")
+    AboutLink("BrickInstructions", "https://lego.brickinstructions.com"),
+    AboutLink("Brickset", "https://brickset.com"),
+    AboutLink("ToysPeriod", "https://www.toysperiod.com"),
+    AboutLink("Let's Build It Again", "https://letsbuilditagain.com")
 )
 
 @Composable
