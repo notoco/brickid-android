@@ -35,7 +35,7 @@
     <string name="results_id_copied">Skopiowano ID</string>
     <string name="results_share">Udostępnij</string>
     <string name="results_favorite">Ulubione</string>
-    <string name="results_saved_instructions">Instrukcja: %1$s</string>
+    <string name="results_saved_instructions">%1$s</string>
     <string name="results_colors_title">Prawdopodobny kolor</string>
     <string name="results_low_confidence">Nie jestem pewien, czy na zdjęciu jest wyraźnie widoczny klocek — spróbuj ponownie z lepszym oświetleniem i bliższym, wyśrodkowanym kadrem.</string>
     <string name="results_feedback_correct">Trafne</string>

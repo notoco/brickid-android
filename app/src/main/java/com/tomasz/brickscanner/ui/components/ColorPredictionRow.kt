@@ -37,6 +37,12 @@ fun ColorPredictionRow(
     Column {
         Text(stringResource(R.string.results_colors_title), style = MaterialTheme.typography.titleSmall)
         Spacer(Modifier.height(8.dp))
+        // Feedback only for the top color guess — asking per chip would be
+        // overkill, and the top guess is what actually matters. Kept in the
+        // same FlowRow as the color chips so it wraps together with them
+        // instead of always starting its own line.
+        val topColor = colors.firstOrNull()
+        val given = topColor?.let { feedbackGiven[it.id] }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             colors.take(3).forEach { color ->
                 SuggestionChip(
@@ -50,15 +56,7 @@ fun ColorPredictionRow(
                     }
                 )
             }
-        }
-
-        // Feedback only for the top color guess — asking per chip would be
-        // overkill, and the top guess is what actually matters.
-        val topColor = colors.firstOrNull()
-        if (onFeedback != null && topColor != null) {
-            Spacer(Modifier.height(8.dp))
-            val given = feedbackGiven[topColor.id]
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (onFeedback != null && topColor != null) {
                 when (given) {
                     null -> {
                         AssistChip(

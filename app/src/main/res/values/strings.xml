@@ -35,7 +35,7 @@
     <string name="results_id_copied">ID copied</string>
     <string name="results_share">Share</string>
     <string name="results_favorite">Favorite</string>
-    <string name="results_saved_instructions">Instructions: %1$s</string>
+    <string name="results_saved_instructions">%1$s</string>
     <string name="results_colors_title">Likely color</string>
     <string name="results_low_confidence">Not sure there\'s a brick clearly in frame — try again with better lighting and a closer, centered shot.</string>
     <string name="results_feedback_correct">Correct</string>

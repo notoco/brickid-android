@@ -196,63 +196,68 @@ fun CandidateItemRow(
             }
         }
 
-        if (savedInstructionSource != null && onOpenSavedInstructions != null) {
-            AssistChip(
-                onClick = onOpenSavedInstructions,
-                modifier = Modifier.padding(start = 76.dp, top = 4.dp),
-                label = {
-                    Text(
-                        stringResource(R.string.results_saved_instructions, savedInstructionSource),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
-                leadingIcon = {
-                    Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp))
-                }
-            )
-        }
-
-        if (onFeedback != null) {
+        val onOpenSaved = onOpenSavedInstructions
+        if ((savedInstructionSource != null && onOpenSaved != null) || onFeedback != null) {
             FlowRow(
-                modifier = Modifier.padding(start = 76.dp, top = 4.dp),
+                // Not indented under the name (like it used to be) — with the
+                // saved-instructions chip now sharing this row, it needs the
+                // full row width to have a chance of fitting 3 chips on one
+                // line instead of wrapping.
+                modifier = Modifier.padding(top = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                when (feedbackGiven) {
-                    null -> {
-                        AssistChip(
-                            onClick = { onFeedback(true) },
-                            label = { Text(stringResource(R.string.results_feedback_correct), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            leadingIcon = { Icon(Icons.Filled.ThumbUp, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                if (savedInstructionSource != null && onOpenSaved != null) {
+                    AssistChip(
+                        onClick = onOpenSaved,
+                        label = {
+                            Text(
+                                stringResource(R.string.results_saved_instructions, savedInstructionSource),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp))
+                        }
+                    )
+                }
+                if (onFeedback != null) {
+                    when (feedbackGiven) {
+                        null -> {
+                            AssistChip(
+                                onClick = { onFeedback(true) },
+                                label = { Text(stringResource(R.string.results_feedback_correct), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                leadingIcon = { Icon(Icons.Filled.ThumbUp, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                            )
+                            AssistChip(
+                                onClick = { onFeedback(false) },
+                                label = { Text(stringResource(R.string.results_feedback_incorrect), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                leadingIcon = { Icon(Icons.Filled.ThumbDown, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                            )
+                        }
+                        true -> AssistChip(
+                            onClick = {},
+                            enabled = false,
+                            label = { Text(stringResource(R.string.results_feedback_correct)) },
+                            leadingIcon = { Icon(Icons.Filled.ThumbUp, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                            colors = AssistChipDefaults.assistChipColors(
+                                disabledContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                disabledLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                disabledLeadingIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
                         )
-                        AssistChip(
-                            onClick = { onFeedback(false) },
-                            label = { Text(stringResource(R.string.results_feedback_incorrect), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            leadingIcon = { Icon(Icons.Filled.ThumbDown, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                        false -> AssistChip(
+                            onClick = {},
+                            enabled = false,
+                            label = { Text(stringResource(R.string.results_feedback_incorrect)) },
+                            leadingIcon = { Icon(Icons.Filled.ThumbDown, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                            colors = AssistChipDefaults.assistChipColors(
+                                disabledContainerColor = MaterialTheme.colorScheme.errorContainer,
+                                disabledLabelColor = MaterialTheme.colorScheme.onErrorContainer,
+                                disabledLeadingIconContentColor = MaterialTheme.colorScheme.onErrorContainer
+                            )
                         )
                     }
-                    true -> AssistChip(
-                        onClick = {},
-                        enabled = false,
-                        label = { Text(stringResource(R.string.results_feedback_correct)) },
-                        leadingIcon = { Icon(Icons.Filled.ThumbUp, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                        colors = AssistChipDefaults.assistChipColors(
-                            disabledContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            disabledLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            disabledLeadingIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    )
-                    false -> AssistChip(
-                        onClick = {},
-                        enabled = false,
-                        label = { Text(stringResource(R.string.results_feedback_incorrect)) },
-                        leadingIcon = { Icon(Icons.Filled.ThumbDown, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                        colors = AssistChipDefaults.assistChipColors(
-                            disabledContainerColor = MaterialTheme.colorScheme.errorContainer,
-                            disabledLabelColor = MaterialTheme.colorScheme.onErrorContainer,
-                            disabledLeadingIconContentColor = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                    )
                 }
             }
         }
