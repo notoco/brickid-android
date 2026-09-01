@@ -30,8 +30,15 @@ private val DarkColors = darkColorScheme(
     onPrimaryContainer = Color(0xFFD6E4F5)
 )
 
+// [themeOverride] is Settings > Appearance's raw stored value:
+// "system" (follow the OS), "light", or "dark".
 @Composable
-fun BrickScanTheme(content: @Composable () -> Unit) {
-    val colors = if (isSystemInDarkTheme()) DarkColors else LightColors
+fun BrickScanTheme(themeOverride: String = "system", content: @Composable () -> Unit) {
+    val useDark = when (themeOverride) {
+        "light" -> false
+        "dark" -> true
+        else -> isSystemInDarkTheme()
+    }
+    val colors = if (useDark) DarkColors else LightColors
     MaterialTheme(colorScheme = colors, content = content)
 }

@@ -4,18 +4,34 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tomasz.brickscanner.data.FavoriteEntity
 import com.tomasz.brickscanner.data.ScanRepository
+import com.tomasz.brickscanner.data.SettingsRepository
+import com.tomasz.brickscanner.data.SortOrder
 import com.tomasz.brickscanner.data.favoriteKey
 import com.tomasz.brickscanner.network.CandidateItem
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class FavoritesViewModel(private val repository: ScanRepository) : ViewModel() {
+class FavoritesViewModel(
+    private val repository: ScanRepository,
+    settingsRepository: SettingsRepository
+) : ViewModel() {
 
-    val favorites: StateFlow<List<FavoriteEntity>> = repository.observeFavorites()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val favorites: StateFlow<List<FavoriteEntity>> = combine(
+        repository.observeFavorites(),
+        settingsRepository.favoritesSort
+    ) { favorites, sort ->
+        when (sort) {
+            SortOrder.DATE_DESC -> favorites.sortedByDescending { it.addedAt }
+            SortOrder.DATE_ASC -> favorites.sortedBy { it.addedAt }
+            SortOrder.NAME_ASC -> favorites.sortedBy { it.name.lowercase() }
+            // Favorites don't carry a match score — falls back to newest first.
+            SortOrder.SCORE_DESC -> favorites.sortedByDescending { it.addedAt }
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val favoriteKeys: StateFlow<Set<String>> = favorites
         .map { list -> list.map { it.key }.toSet() }

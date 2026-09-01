@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.tomasz.brickscanner.R
+import com.tomasz.brickscanner.data.ALL_INSTRUCTION_SOURCES
 import com.tomasz.brickscanner.data.InstructionLinkEntity
 import com.tomasz.brickscanner.data.favoriteKey
 import com.tomasz.brickscanner.ui.components.BoundingBoxImage
@@ -55,6 +56,7 @@ fun ResultsScreen(
     favoritesViewModel: FavoritesViewModel,
     settingsViewModel: SettingsViewModel,
     instructionLinks: Map<String, InstructionLinkEntity> = emptyMap(),
+    instructionSourceOrder: List<String> = ALL_INSTRUCTION_SOURCES,
     onOpenLink: (title: String, url: String, setId: String?) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -186,7 +188,8 @@ fun ResultsScreen(
                     savedInstructionSource = savedLink?.sourceName,
                     onOpenSavedInstructions = savedLink?.let { link ->
                         { onOpenLink(link.title, link.url, item.id) }
-                    }
+                    },
+                    instructionSourceOrder = instructionSourceOrder
                 )
                 HorizontalDivider()
             }

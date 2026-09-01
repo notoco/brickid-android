@@ -4,6 +4,7 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.ThumbDown
@@ -23,11 +25,17 @@ import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,7 +48,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.tomasz.brickscanner.R
+import com.tomasz.brickscanner.data.ALL_INSTRUCTION_SOURCES
 import com.tomasz.brickscanner.network.CandidateItem
+import com.tomasz.brickscanner.ui.instructionSources
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -53,14 +63,15 @@ fun CandidateItemRow(
     isFavorite: Boolean = false,
     onToggleFavorite: (() -> Unit)? = null,
     savedInstructionSource: String? = null,
-    onOpenSavedInstructions: (() -> Unit)? = null
+    onOpenSavedInstructions: (() -> Unit)? = null,
+    instructionSourceOrder: List<String> = ALL_INSTRUCTION_SOURCES
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val idCopiedLabel = stringResource(R.string.results_id_copied)
     val primarySite = item.external_sites.firstOrNull()
 
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -71,14 +82,25 @@ fun CandidateItemRow(
                 },
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AsyncImage(
-                model = item.img_url,
-                contentDescription = item.name,
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(RoundedCornerShape(8.dp)),
-                contentScale = ContentScale.Fit
-            )
+            // Score sits under the thumbnail (not its own column) and the
+            // action buttons run in a row instead of stacked — stacking 3
+            // 44dp touch targets made this row much taller than its actual
+            // content (image/name/id), leaving a stretched-looking gap.
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                AsyncImage(
+                    model = item.img_url,
+                    contentDescription = item.name,
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(RoundedCornerShape(8.dp)),
+                    contentScale = ContentScale.Fit
+                )
+                Text(
+                    "${(item.score * 100).roundToInt()}%",
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(item.name, style = MaterialTheme.typography.bodyLarge)
@@ -96,23 +118,59 @@ fun CandidateItemRow(
                     }
                 )
             }
-            Text(
-                "${(item.score * 100).roundToInt()}%",
-                style = MaterialTheme.typography.titleMedium
-            )
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            // Capped to 2 icons wide so a 3rd (favorite+instructions+share, on
+            // a set) wraps to a second row instead of squeezing the name
+            // column further — the name is what actually needs the space.
+            // IconButton enforces a minimum 48dp touch target regardless of
+            // the size() passed below, so the cap here has to fit 2×48dp
+            // (with a little slack) — 88dp (2×44dp) was too tight and only
+            // fit 1 per row.
+            FlowRow(modifier = Modifier.width(100.dp)) {
                 if (onToggleFavorite != null) {
-                    IconButton(onClick = onToggleFavorite, modifier = Modifier.size(32.dp)) {
+                    IconButton(onClick = onToggleFavorite, modifier = Modifier.size(48.dp)) {
                         Icon(
                             if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
                             contentDescription = stringResource(R.string.results_favorite),
                             tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(24.dp)
                         )
                     }
                 }
+                if (item.type == "set") {
+                    var showInstructionsMenu by remember { mutableStateOf(false) }
+                    val instructionsTitle = stringResource(R.string.webview_instructions_title, item.name)
+                    Box {
+                        IconButton(
+                            modifier = Modifier.size(48.dp),
+                            onClick = { showInstructionsMenu = true }
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.MenuBook,
+                                contentDescription = stringResource(R.string.webview_find_instructions),
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showInstructionsMenu,
+                            onDismissRequest = { showInstructionsMenu = false }
+                        ) {
+                            instructionSources(item.id, instructionSourceOrder).forEach { (sourceName, sourceUrl) ->
+                                DropdownMenuItem(
+                                    text = { Text(sourceName) },
+                                    onClick = {
+                                        showInstructionsMenu = false
+                                        onOpenLink(instructionsTitle, sourceUrl, item.id)
+                                    },
+                                    trailingIcon = if (sourceName == savedInstructionSource) {
+                                        { Icon(Icons.Filled.Check, contentDescription = null) }
+                                    } else null
+                                )
+                            }
+                        }
+                    }
+                }
                 IconButton(
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(48.dp),
                     onClick = {
                         val shareText = buildString {
                             append(item.name)
@@ -132,7 +190,7 @@ fun CandidateItemRow(
                     Icon(
                         Icons.Filled.Share,
                         contentDescription = stringResource(R.string.results_share),
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
             }

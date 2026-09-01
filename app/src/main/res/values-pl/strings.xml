@@ -80,6 +80,9 @@
     <string name="webview_instructions_title">Instrukcja – %1$s</string>
     <string name="webview_instructions_save">Zapisz jako instrukcję dla tego zestawu</string>
     <string name="webview_instructions_unsave">Usuń zapisaną instrukcję</string>
+    <string name="saved_instructions_title">Zapisane instrukcje</string>
+    <string name="saved_instructions_empty">Nie masz jeszcze zapisanych instrukcji — otwórz stronę z instrukcją zestawu i dotknij gwiazdki, żeby ją tu zapisać.</string>
+    <string name="saved_instructions_remove">Usuń</string>
     <string name="webview_download_started">Pobieranie:</string>
 
     <string name="back">Wstecz</string>
@@ -100,6 +103,43 @@
     <string name="settings_hide_feedback_desc">Ukrywa przyciski trafne/nietrafne przy wynikach</string>
     <string name="settings_hide_colors">Ukryj przewidywany kolor</string>
     <string name="settings_hide_colors_desc">Ukrywa przewidywany kolor klocka w wynikach</string>
+
+    <string name="settings_language_title">Język</string>
+    <string name="settings_language_system">Automatycznie (systemowy)</string>
+    <string name="settings_language_pl">Polski</string>
+    <string name="settings_language_en">English</string>
+
+    <string name="settings_theme_title">Wygląd</string>
+    <string name="settings_theme_system">Automatycznie (systemowy)</string>
+    <string name="settings_theme_light">Jasny</string>
+    <string name="settings_theme_dark">Ciemny</string>
+
+    <string name="settings_scan_title">Skanowanie</string>
+    <string name="settings_default_category">Domyślna kategoria przy starcie</string>
+    <string name="settings_shutter_sound">Dźwięk migawki</string>
+    <string name="settings_shutter_sound_desc">Odtwarza dźwięk migawki aparatu przy robieniu zdjęcia</string>
+    <string name="settings_shutter_vibration">Wibracja migawki</string>
+    <string name="settings_shutter_vibration_desc">Krótka wibracja przy robieniu zdjęcia</string>
+
+    <string name="settings_instruction_sources_title">Źródła instrukcji</string>
+    <string name="settings_instruction_sources_desc">Wybierz, które strony pojawiają się w menu wyboru instrukcji i w jakiej kolejności</string>
+    <string name="settings_move_up">Przenieś w górę</string>
+    <string name="settings_move_down">Przenieś w dół</string>
+
+    <string name="settings_sort_title">Sortowanie</string>
+    <string name="settings_sort_history">Historia</string>
+    <string name="settings_sort_favorites">Ulubione</string>
+    <string name="settings_sort_date_desc">Najnowsze najpierw</string>
+    <string name="settings_sort_date_asc">Najstarsze najpierw</string>
+    <string name="settings_sort_name">Nazwa (A–Z)</string>
+    <string name="settings_sort_score">Najlepsze dopasowanie najpierw</string>
+
+    <string name="settings_cache_title">Baza figurek</string>
+    <string name="settings_cache_desc">Baza kodów blind-bagów odświeża się automatycznie raz dziennie — tu możesz wymusić odświeżenie od razu</string>
+    <string name="settings_cache_refresh">Odśwież teraz</string>
+    <string name="settings_cache_refresh_success">Baza zaktualizowana</string>
+    <string name="settings_cache_refresh_failed">Odświeżenie nie powiodło się — sprawdź połączenie</string>
+
     <string name="settings_backup_title">Kopia zapasowa</string>
     <string name="settings_backup_desc">Kopia zapasowa historii skanów i ulubionych</string>
     <string name="settings_backup_export">Eksportuj kopię zapasową</string>

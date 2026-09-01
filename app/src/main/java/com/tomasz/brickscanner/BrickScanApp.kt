@@ -1,6 +1,8 @@
 package com.tomasz.brickscanner
 
 import android.app.Application
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import com.tomasz.brickscanner.data.AppDatabase
 import com.tomasz.brickscanner.data.BackupManager
 import com.tomasz.brickscanner.data.MinifigCatalogRepository
@@ -25,5 +27,22 @@ class BrickScanApp : Application() {
         settingsRepository = SettingsRepository(this)
         backupManager = BackupManager(this, db.scanDao(), db.favoriteDao(), db.instructionLinkDao())
         minifigCatalogRepository = MinifigCatalogRepository(this)
+
+        // Applied here (process start, before any Activity/Compose content is
+        // built) rather than in MainActivity so the very first frame is
+        // already in the right language instead of flashing the system
+        // default and then recreating. A one-time blocking DataStore read
+        // is an acceptable cost at cold start; runtime changes from Settings
+        // go through AppCompatDelegate directly + an Activity recreate.
+        applyLanguagePreference(settingsRepository.readLanguageBlocking())
+    }
+
+    private fun applyLanguagePreference(languageTag: String) {
+        val locales = if (languageTag == "system") {
+            LocaleListCompat.getEmptyLocaleList()
+        } else {
+            LocaleListCompat.forLanguageTags(languageTag)
+        }
+        AppCompatDelegate.setApplicationLocales(locales)
     }
 }

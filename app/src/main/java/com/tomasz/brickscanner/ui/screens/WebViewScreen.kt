@@ -19,13 +19,25 @@ import com.tomasz.brickscanner.R
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun WebViewScreen(url: String) {
+fun WebViewScreen(url: String, onPageChanged: (title: String, url: String) -> Unit = { _, _ -> }) {
     val downloadStartedLabel = stringResource(R.string.webview_download_started)
     AndroidView(
         modifier = Modifier.fillMaxSize(),
         factory = { context ->
             WebView(context).apply {
-                webViewClient = WebViewClient()
+                // Reports the page actually on screen (not just the link that
+                // was first opened) — a source's search page navigates on to
+                // the real instructions page from a tap inside the WebView
+                // itself, which this WebViewClient still follows by default,
+                // but nothing outside the WebView would otherwise know the
+                // address changed. The star/share actions in the top bar
+                // need that live address, not the original one.
+                webViewClient = object : WebViewClient() {
+                    override fun onPageFinished(view: WebView?, finishedUrl: String?) {
+                        super.onPageFinished(view, finishedUrl)
+                        if (finishedUrl != null) onPageChanged(view?.title ?: finishedUrl, finishedUrl)
+                    }
+                }
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 // Deliberately NOT using useWideViewPort/loadWithOverviewMode: on

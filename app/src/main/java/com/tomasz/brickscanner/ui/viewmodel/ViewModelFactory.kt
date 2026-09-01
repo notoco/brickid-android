@@ -16,11 +16,11 @@ class ViewModelFactory(
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         return when {
-            modelClass.isAssignableFrom(ScanViewModel::class.java) -> ScanViewModel(repository) as T
-            modelClass.isAssignableFrom(HistoryViewModel::class.java) -> HistoryViewModel(repository) as T
-            modelClass.isAssignableFrom(FavoritesViewModel::class.java) -> FavoritesViewModel(repository) as T
+            modelClass.isAssignableFrom(ScanViewModel::class.java) -> ScanViewModel(repository, settingsRepository) as T
+            modelClass.isAssignableFrom(HistoryViewModel::class.java) -> HistoryViewModel(repository, settingsRepository) as T
+            modelClass.isAssignableFrom(FavoritesViewModel::class.java) -> FavoritesViewModel(repository, settingsRepository) as T
             modelClass.isAssignableFrom(SettingsViewModel::class.java) ->
-                SettingsViewModel(repository, settingsRepository, backupManager) as T
+                SettingsViewModel(repository, settingsRepository, backupManager, minifigCatalogRepository) as T
             modelClass.isAssignableFrom(MinifigScanViewModel::class.java) ->
                 MinifigScanViewModel(minifigCatalogRepository) as T
             modelClass.isAssignableFrom(InstructionLinkViewModel::class.java) ->

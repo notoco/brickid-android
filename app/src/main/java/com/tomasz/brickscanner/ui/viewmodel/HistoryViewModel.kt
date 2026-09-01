@@ -5,15 +5,30 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tomasz.brickscanner.data.ScanEntity
 import com.tomasz.brickscanner.data.ScanRepository
+import com.tomasz.brickscanner.data.SettingsRepository
+import com.tomasz.brickscanner.data.SortOrder
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class HistoryViewModel(private val repository: ScanRepository) : ViewModel() {
+class HistoryViewModel(
+    private val repository: ScanRepository,
+    settingsRepository: SettingsRepository
+) : ViewModel() {
 
-    val history: StateFlow<List<ScanEntity>> = repository.observeHistory()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val history: StateFlow<List<ScanEntity>> = combine(
+        repository.observeHistory(),
+        settingsRepository.historySort
+    ) { scans, sort ->
+        when (sort) {
+            SortOrder.DATE_DESC -> scans.sortedByDescending { it.timestamp }
+            SortOrder.DATE_ASC -> scans.sortedBy { it.timestamp }
+            SortOrder.NAME_ASC -> scans.sortedBy { it.topResultName?.lowercase() ?: "" }
+            SortOrder.SCORE_DESC -> scans.sortedByDescending { it.topResultScore ?: 0.0 }
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun delete(scan: ScanEntity) {
         viewModelScope.launch { repository.deleteScan(scan) }

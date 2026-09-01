@@ -4,9 +4,13 @@ import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tomasz.brickscanner.data.ALL_INSTRUCTION_SOURCES
 import com.tomasz.brickscanner.data.BackupManager
+import com.tomasz.brickscanner.data.MinifigCatalogRepository
+import com.tomasz.brickscanner.data.ScanCategory
 import com.tomasz.brickscanner.data.ScanRepository
 import com.tomasz.brickscanner.data.SettingsRepository
+import com.tomasz.brickscanner.data.SortOrder
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -23,7 +27,8 @@ data class HistoryStats(
 class SettingsViewModel(
     private val repository: ScanRepository,
     private val settingsRepository: SettingsRepository,
-    private val backupManager: BackupManager
+    private val backupManager: BackupManager,
+    private val minifigCatalogRepository: MinifigCatalogRepository
 ) : ViewModel() {
 
     val hideFeedback: StateFlow<Boolean> = settingsRepository.hideFeedback
@@ -31,6 +36,30 @@ class SettingsViewModel(
 
     val hideColors: StateFlow<Boolean> = settingsRepository.hideColors
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val language: StateFlow<String> = settingsRepository.language
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "system")
+
+    val theme: StateFlow<String> = settingsRepository.theme
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "system")
+
+    val defaultScanCategory: StateFlow<ScanCategory> = settingsRepository.defaultScanCategory
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ScanCategory.AUTO)
+
+    val shutterSound: StateFlow<Boolean> = settingsRepository.shutterSound
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    val shutterVibration: StateFlow<Boolean> = settingsRepository.shutterVibration
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    val instructionSourceOrder: StateFlow<List<String>> = settingsRepository.instructionSourceOrder
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ALL_INSTRUCTION_SOURCES)
+
+    val historySort: StateFlow<SortOrder> = settingsRepository.historySort
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SortOrder.DATE_DESC)
+
+    val favoritesSort: StateFlow<SortOrder> = settingsRepository.favoritesSort
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SortOrder.DATE_DESC)
 
     val stats: StateFlow<HistoryStats> = combine(
         repository.observeHistory(),
@@ -51,6 +80,73 @@ class SettingsViewModel(
 
     fun setHideColors(hide: Boolean) {
         viewModelScope.launch { settingsRepository.setHideColors(hide) }
+    }
+
+    // Applying the language takes effect via AppCompatDelegate at the call
+    // site (needs an Activity to recreate) — this just persists the choice.
+    fun setLanguage(languageTag: String) {
+        viewModelScope.launch { settingsRepository.setLanguage(languageTag) }
+    }
+
+    fun setTheme(theme: String) {
+        viewModelScope.launch { settingsRepository.setTheme(theme) }
+    }
+
+    fun setDefaultScanCategory(category: ScanCategory) {
+        viewModelScope.launch { settingsRepository.setDefaultScanCategory(category) }
+    }
+
+    fun setShutterSound(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setShutterSound(enabled) }
+    }
+
+    fun setShutterVibration(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setShutterVibration(enabled) }
+    }
+
+    fun setInstructionSourceEnabled(name: String, enabled: Boolean) {
+        viewModelScope.launch {
+            val current = instructionSourceOrder.value
+            val updated = if (enabled) {
+                if (name in current) current else current + name
+            } else {
+                current - name
+            }
+            settingsRepository.setInstructionSourceOrder(updated)
+        }
+    }
+
+    fun moveInstructionSource(name: String, delta: Int) {
+        viewModelScope.launch {
+            val current = instructionSourceOrder.value.toMutableList()
+            val index = current.indexOf(name)
+            if (index < 0) return@launch
+            val newIndex = (index + delta).coerceIn(0, current.size - 1)
+            if (newIndex == index) return@launch
+            current.removeAt(index)
+            current.add(newIndex, name)
+            settingsRepository.setInstructionSourceOrder(current)
+        }
+    }
+
+    fun setHistorySort(order: SortOrder) {
+        viewModelScope.launch { settingsRepository.setHistorySort(order) }
+    }
+
+    fun setFavoritesSort(order: SortOrder) {
+        viewModelScope.launch { settingsRepository.setFavoritesSort(order) }
+    }
+
+    fun refreshMinifigCatalog(onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            try {
+                minifigCatalogRepository.getIndex(forceRefresh = true)
+                onResult(true)
+            } catch (e: Exception) {
+                Log.e("SettingsViewModel", "Minifig catalog refresh failed", e)
+                onResult(false)
+            }
+        }
     }
 
     fun exportBackup(destination: Uri, onResult: (Boolean) -> Unit) {

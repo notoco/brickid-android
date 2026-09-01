@@ -21,9 +21,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -50,11 +53,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.tomasz.brickscanner.R
+import com.tomasz.brickscanner.data.ALL_INSTRUCTION_SOURCES
 import com.tomasz.brickscanner.data.FavoriteEntity
 import com.tomasz.brickscanner.data.InstructionLinkEntity
 import com.tomasz.brickscanner.data.ScanCategory
 import com.tomasz.brickscanner.data.buildWantedListXml
 import com.tomasz.brickscanner.data.itemTypeToCategory
+import com.tomasz.brickscanner.ui.instructionSources
 import com.tomasz.brickscanner.ui.label
 import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
 import kotlinx.coroutines.launch
@@ -64,6 +69,7 @@ import kotlinx.coroutines.launch
 fun FavoritesScreen(
     viewModel: FavoritesViewModel,
     instructionLinks: Map<String, InstructionLinkEntity> = emptyMap(),
+    instructionSourceOrder: List<String> = ALL_INSTRUCTION_SOURCES,
     onOpenLink: (title: String, url: String, setId: String?) -> Unit
 ) {
     val favorites by viewModel.favorites.collectAsState()
@@ -161,10 +167,12 @@ fun FavoritesScreen(
                             }
                         },
                         onRemove = { viewModel.remove(favorite) },
+                        onOpenLink = onOpenLink,
                         savedInstructionSource = savedLink?.sourceName,
                         onOpenSavedInstructions = savedLink?.let { link ->
                             { onOpenLink(link.title, link.url, favorite.itemId) }
-                        }
+                        },
+                        instructionSourceOrder = instructionSourceOrder
                     )
                     HorizontalDivider()
                 }
@@ -178,8 +186,10 @@ private fun FavoriteRow(
     favorite: FavoriteEntity,
     onClick: () -> Unit,
     onRemove: () -> Unit,
+    onOpenLink: (title: String, url: String, setId: String?) -> Unit,
     savedInstructionSource: String? = null,
-    onOpenSavedInstructions: (() -> Unit)? = null
+    onOpenSavedInstructions: (() -> Unit)? = null,
+    instructionSourceOrder: List<String> = ALL_INSTRUCTION_SOURCES
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -206,6 +216,35 @@ private fun FavoriteRow(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+            if (favorite.type == "set") {
+                var showInstructionsMenu by remember { mutableStateOf(false) }
+                val instructionsTitle = stringResource(R.string.webview_instructions_title, favorite.name)
+                Box {
+                    IconButton(onClick = { showInstructionsMenu = true }) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.MenuBook,
+                            contentDescription = stringResource(R.string.webview_find_instructions)
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = showInstructionsMenu,
+                        onDismissRequest = { showInstructionsMenu = false }
+                    ) {
+                        instructionSources(favorite.itemId, instructionSourceOrder).forEach { (sourceName, sourceUrl) ->
+                            DropdownMenuItem(
+                                text = { Text(sourceName) },
+                                onClick = {
+                                    showInstructionsMenu = false
+                                    onOpenLink(instructionsTitle, sourceUrl, favorite.itemId)
+                                },
+                                trailingIcon = if (sourceName == savedInstructionSource) {
+                                    { Icon(Icons.Filled.Check, contentDescription = null) }
+                                } else null
+                            )
+                        }
+                    }
+                }
             }
             IconButton(onClick = onRemove) {
                 Icon(

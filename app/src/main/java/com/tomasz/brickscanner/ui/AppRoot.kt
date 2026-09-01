@@ -63,6 +63,7 @@ import com.tomasz.brickscanner.ui.screens.MinifigScanScreen
 import com.tomasz.brickscanner.ui.screens.ResultsScreen
 import com.tomasz.brickscanner.ui.screens.ReviewScreen
 import com.tomasz.brickscanner.ui.screens.ScanScreen
+import com.tomasz.brickscanner.ui.screens.SavedInstructionsScreen
 import com.tomasz.brickscanner.ui.screens.SettingsScreen
 import com.tomasz.brickscanner.ui.screens.WebViewScreen
 import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
@@ -81,6 +82,7 @@ private const val ROUTE_FAVORITES = "favorites"
 private const val ROUTE_ABOUT = "about"
 private const val ROUTE_SETTINGS = "settings"
 private const val ROUTE_MINIFIG_SCAN = "minifig_scan"
+private const val ROUTE_SAVED_INSTRUCTIONS = "saved_instructions"
 private const val ROUTE_WEB = "web/{title}/{url}/{setId}"
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -105,10 +107,20 @@ fun AppRoot(
     val minifigScanViewModel: MinifigScanViewModel = viewModel(factory = factory)
     val instructionLinkViewModel: InstructionLinkViewModel = viewModel(factory = factory)
     val instructionLinks by instructionLinkViewModel.links.collectAsState()
+    val instructionSourceOrder by settingsViewModel.instructionSourceOrder.collectAsState()
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: ROUTE_SCAN
     val isTopLevel = currentRoute == ROUTE_SCAN || currentRoute == ROUTE_HISTORY || currentRoute == ROUTE_FAVORITES
+    // The page actually on screen in the WebView right now — a source's
+    // search page (e.g. ToysPeriod) navigates on to the real instructions
+    // page from a tap inside the WebView itself, so the nav-arg url/title
+    // (fixed at the moment `openLink` was called) would otherwise let the
+    // star/share actions save or share the search page instead of the
+    // specific instructions the user actually found. Keyed on the
+    // back-stack entry's id so it resets for every new "web/" visit.
+    var webViewLiveUrl by remember(backStackEntry?.id) { mutableStateOf<String?>(null) }
+    var webViewLiveTitle by remember(backStackEntry?.id) { mutableStateOf<String?>(null) }
     // setId is the brickognize/BrickLink set number (e.g. "42143-1") when the
     // linked page is a set's BrickLink catalog page — lets the WebView top
     // bar offer a "find instructions" shortcut. Null for parts/figs/anything
@@ -171,6 +183,9 @@ fun AppRoot(
                             }
                         }
                         if (currentRoute == ROUTE_HISTORY || currentRoute == ROUTE_FAVORITES) {
+                            IconButton(onClick = { navController.navigate(ROUTE_SAVED_INSTRUCTIONS) }) {
+                                Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = stringResource(R.string.saved_instructions_title))
+                            }
                             IconButton(onClick = { navController.navigate(ROUTE_SETTINGS) }) {
                                 Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title))
                             }
@@ -184,6 +199,10 @@ fun AppRoot(
                             val setId = backStackEntry?.arguments?.getString("setId")
                                 ?.let { Uri.decode(it) }
                                 ?.takeIf { it != "none" }
+                            // Falls back to the nav-arg title/url only until the WebView's
+                            // own onPageChanged fires — see the webViewLiveUrl comment above.
+                            val liveTitle = webViewLiveTitle ?: title
+                            val liveUrl = webViewLiveUrl ?: url
                             if (setId != null) {
                                 var showInstructionsMenu by remember { mutableStateOf(false) }
                                 val instructionsTitle =
@@ -207,18 +226,7 @@ fun AppRoot(
                                         expanded = showInstructionsMenu,
                                         onDismissRequest = { showInstructionsMenu = false }
                                     ) {
-                                        // This site keys pages by the bare set number, no
-                                        // "-1"/"-2" variant suffix (unlike BrickLink/Rebrickable).
-                                        val bareSetNumber = setId.substringBefore("-")
-                                        val sources = listOf(
-                                            "LEGO" to "https://www.lego.com/en-us/service/building-instructions/${Uri.encode(bareSetNumber)}",
-                                            "Rebrickable" to "https://rebrickable.com/instructions/${Uri.encode(setId)}/",
-                                            "BrickInstructions" to "https://lego.brickinstructions.com/lego_instructions/set/${Uri.encode(bareSetNumber)}/",
-                                            "Brickset" to "https://brickset.com/sets/${Uri.encode(setId)}",
-                                            "ToysPeriod" to "https://www.toysperiod.com/lego-set-reference/search-results/?keywords=${Uri.encode(bareSetNumber)}#sets_list",
-                                            "Let's Build It Again" to "https://letsbuilditagain.com/lego-instructions-search.php?q=${Uri.encode(bareSetNumber)}"
-                                        )
-                                        sources.forEach { (sourceName, sourceUrl) ->
+                                        instructionSources(setId, instructionSourceOrder).forEach { (sourceName, sourceUrl) ->
                                             DropdownMenuItem(
                                                 text = { Text(sourceName) },
                                                 onClick = { openInstructions(sourceUrl) },
@@ -229,12 +237,12 @@ fun AppRoot(
                                         }
                                     }
                                 }
-                                val isSaved = instructionLinks[setId]?.url == url
+                                val isSaved = instructionLinks[setId]?.url == liveUrl
                                 IconButton(onClick = {
                                     if (isSaved) {
                                         instructionLinkViewModel.remove(setId)
                                     } else {
-                                        instructionLinkViewModel.save(setId, url, sourceLabelFor(url), title)
+                                        instructionLinkViewModel.save(setId, liveUrl, sourceLabelFor(liveUrl), liveTitle)
                                     }
                                 }) {
                                     Icon(
@@ -248,7 +256,7 @@ fun AppRoot(
                             IconButton(onClick = {
                                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                     type = "text/plain"
-                                    putExtra(Intent.EXTRA_TEXT, "$title\n$url")
+                                    putExtra(Intent.EXTRA_TEXT, "$liveTitle\n$liveUrl")
                                 }
                                 context.startActivity(Intent.createChooser(shareIntent, null))
                             }) {
@@ -306,6 +314,7 @@ fun AppRoot(
             composable(ROUTE_SCAN) {
                 ScanScreen(
                     viewModel = scanViewModel,
+                    settingsViewModel = settingsViewModel,
                     onReview = { navController.navigate(ROUTE_REVIEW) },
                     onScanMinifigBox = { navController.navigate(ROUTE_MINIFIG_SCAN) }
                 )
@@ -326,6 +335,7 @@ fun AppRoot(
                     favoritesViewModel = favoritesViewModel,
                     settingsViewModel = settingsViewModel,
                     instructionLinks = instructionLinks,
+                    instructionSourceOrder = instructionSourceOrder,
                     onOpenLink = openLink
                 )
             }
@@ -347,6 +357,7 @@ fun AppRoot(
                     scanViewModel = scanViewModel,
                     settingsViewModel = settingsViewModel,
                     instructionLinks = instructionLinks,
+                    instructionSourceOrder = instructionSourceOrder,
                     onOpenLink = openLink,
                     onRescan = { navController.navigate(ROUTE_RESULTS) }
                 )
@@ -355,6 +366,7 @@ fun AppRoot(
                 FavoritesScreen(
                     viewModel = favoritesViewModel,
                     instructionLinks = instructionLinks,
+                    instructionSourceOrder = instructionSourceOrder,
                     onOpenLink = openLink
                 )
             }
@@ -363,6 +375,9 @@ fun AppRoot(
             }
             composable(ROUTE_SETTINGS) {
                 SettingsScreen(viewModel = settingsViewModel)
+            }
+            composable(ROUTE_SAVED_INSTRUCTIONS) {
+                SavedInstructionsScreen(viewModel = instructionLinkViewModel, onOpenLink = openLink)
             }
             composable(ROUTE_MINIFIG_SCAN) {
                 MinifigScanScreen(
@@ -380,26 +395,15 @@ fun AppRoot(
                 )
             ) { entry ->
                 val encodedUrl = entry.arguments?.getString("url") ?: ""
-                WebViewScreen(url = Uri.decode(encodedUrl))
+                WebViewScreen(
+                    url = Uri.decode(encodedUrl),
+                    onPageChanged = { pageTitle, pageUrl ->
+                        webViewLiveTitle = pageTitle
+                        webViewLiveUrl = pageUrl
+                    }
+                )
             }
         }
-    }
-}
-
-// Short display name for the "saved instructions" star/checkmark — derived
-// from the host so it stays in sync automatically as sources get opened,
-// without threading a separate source-name string through every call site.
-private fun sourceLabelFor(url: String): String {
-    val host = Uri.parse(url).host.orEmpty().removePrefix("www.")
-    return when {
-        host == "rebrickable.com" -> "Rebrickable"
-        host == "brickset.com" -> "Brickset"
-        host.endsWith("brickinstructions.com") -> "BrickInstructions"
-        host == "lego.com" -> "LEGO"
-        host == "toysperiod.com" -> "ToysPeriod"
-        host == "letsbuilditagain.com" -> "Let's Build It Again"
-        host == "bricklink.com" -> "BrickLink"
-        else -> host
     }
 }
 
@@ -413,6 +417,7 @@ private fun screenTitle(route: String, backStackEntry: NavBackStackEntry?): Stri
     route == ROUTE_FAVORITES -> stringResource(R.string.favorites_title)
     route == ROUTE_ABOUT -> stringResource(R.string.about_title)
     route == ROUTE_SETTINGS -> stringResource(R.string.settings_title)
+    route == ROUTE_SAVED_INSTRUCTIONS -> stringResource(R.string.saved_instructions_title)
     route == ROUTE_MINIFIG_SCAN -> stringResource(R.string.minifig_scan_title)
     route.startsWith("web/") ->
         backStackEntry?.arguments?.getString("title")?.let { Uri.decode(it) } ?: stringResource(R.string.app_name)

@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tomasz.brickscanner.data.ScanCategory
 import com.tomasz.brickscanner.data.ScanRepository
+import com.tomasz.brickscanner.data.SettingsRepository
 import com.tomasz.brickscanner.network.CandidateColor
 import com.tomasz.brickscanner.network.CandidateItem
 import com.tomasz.brickscanner.network.PredictResponse
@@ -16,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -28,10 +30,24 @@ sealed interface ScanUiState {
     data class Error(val technicalMessage: String?) : ScanUiState
 }
 
-class ScanViewModel(private val repository: ScanRepository) : ViewModel() {
+class ScanViewModel(
+    private val repository: ScanRepository,
+    settingsRepository: SettingsRepository
+) : ViewModel() {
 
     var category by mutableStateOf(ScanCategory.AUTO)
         private set
+
+    // True once the user has picked a category tab themselves — guards the
+    // async default-category load below from clobbering a quick manual pick.
+    private var userChangedCategory = false
+
+    init {
+        viewModelScope.launch {
+            val default = settingsRepository.defaultScanCategory.first()
+            if (!userChangedCategory) category = default
+        }
+    }
 
     // Holds the captured/picked/shared photo awaiting user review (and
     // optional crop) before it's actually sent to the API.
@@ -53,6 +69,7 @@ class ScanViewModel(private val repository: ScanRepository) : ViewModel() {
     val isBroadening: StateFlow<Boolean> = _isBroadening.asStateFlow()
 
     fun selectCategory(newCategory: ScanCategory) {
+        userChangedCategory = true
         category = newCategory
     }
 

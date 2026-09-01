@@ -80,6 +80,9 @@
     <string name="webview_instructions_title">Instructions – %1$s</string>
     <string name="webview_instructions_save">Save this as the instructions for this set</string>
     <string name="webview_instructions_unsave">Remove saved instructions</string>
+    <string name="saved_instructions_title">Saved instructions</string>
+    <string name="saved_instructions_empty">No saved instructions yet — open a set\'s instructions page and tap the star to save it here.</string>
+    <string name="saved_instructions_remove">Remove</string>
     <string name="webview_download_started">Downloading:</string>
 
     <string name="back">Back</string>
@@ -100,6 +103,43 @@
     <string name="settings_hide_feedback_desc">Hides the correct/wrong buttons on results</string>
     <string name="settings_hide_colors">Hide color prediction</string>
     <string name="settings_hide_colors_desc">Hides the predicted brick color on results</string>
+
+    <string name="settings_language_title">Language</string>
+    <string name="settings_language_system">Automatic (system)</string>
+    <string name="settings_language_pl">Polski</string>
+    <string name="settings_language_en">English</string>
+
+    <string name="settings_theme_title">Appearance</string>
+    <string name="settings_theme_system">Automatic (system)</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+
+    <string name="settings_scan_title">Scanning</string>
+    <string name="settings_default_category">Default category on start</string>
+    <string name="settings_shutter_sound">Shutter sound</string>
+    <string name="settings_shutter_sound_desc">Plays a camera click when capturing a photo</string>
+    <string name="settings_shutter_vibration">Shutter vibration</string>
+    <string name="settings_shutter_vibration_desc">Vibrates briefly when capturing a photo</string>
+
+    <string name="settings_instruction_sources_title">Instruction sources</string>
+    <string name="settings_instruction_sources_desc">Choose which sites show up in the instructions picker, and in what order</string>
+    <string name="settings_move_up">Move up</string>
+    <string name="settings_move_down">Move down</string>
+
+    <string name="settings_sort_title">Sorting</string>
+    <string name="settings_sort_history">History</string>
+    <string name="settings_sort_favorites">Favorites</string>
+    <string name="settings_sort_date_desc">Newest first</string>
+    <string name="settings_sort_date_asc">Oldest first</string>
+    <string name="settings_sort_name">Name (A–Z)</string>
+    <string name="settings_sort_score">Best match first</string>
+
+    <string name="settings_cache_title">Minifigure catalog</string>
+    <string name="settings_cache_desc">The blind-bag code catalog refreshes automatically once a day — use this to force an update now</string>
+    <string name="settings_cache_refresh">Refresh now</string>
+    <string name="settings_cache_refresh_success">Catalog updated</string>
+    <string name="settings_cache_refresh_failed">Refresh failed — check your connection</string>
+
     <string name="settings_backup_title">Backup</string>
     <string name="settings_backup_desc">Backup of scan history and favorites</string>
     <string name="settings_backup_export">Export backup</string>

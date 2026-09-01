@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.tomasz.brickscanner.R
+import com.tomasz.brickscanner.data.ALL_INSTRUCTION_SOURCES
 import com.tomasz.brickscanner.data.InstructionLinkEntity
 import com.tomasz.brickscanner.data.ScanCategory
 import com.tomasz.brickscanner.data.favoriteKey
@@ -57,6 +58,7 @@ fun HistoryDetailScreen(
     scanViewModel: ScanViewModel,
     settingsViewModel: SettingsViewModel,
     instructionLinks: Map<String, InstructionLinkEntity> = emptyMap(),
+    instructionSourceOrder: List<String> = ALL_INSTRUCTION_SOURCES,
     onOpenLink: (title: String, url: String, setId: String?) -> Unit,
     onRescan: () -> Unit
 ) {
@@ -165,7 +167,8 @@ fun HistoryDetailScreen(
                     savedInstructionSource = savedLink?.sourceName,
                     onOpenSavedInstructions = savedLink?.let { link ->
                         { onOpenLink(link.title, link.url, item.id) }
-                    }
+                    },
+                    instructionSourceOrder = instructionSourceOrder
                 )
                 HorizontalDivider()
             }

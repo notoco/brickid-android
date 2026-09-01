@@ -40,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,15 +63,19 @@ import com.tomasz.brickscanner.ui.camera.captureImage
 import com.tomasz.brickscanner.ui.camera.copyUriToScanFile
 import com.tomasz.brickscanner.ui.label
 import com.tomasz.brickscanner.ui.viewmodel.ScanViewModel
+import com.tomasz.brickscanner.ui.viewmodel.SettingsViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScanScreen(
     viewModel: ScanViewModel,
+    settingsViewModel: SettingsViewModel,
     onReview: () -> Unit,
     onScanMinifigBox: () -> Unit
 ) {
     val context = LocalContext.current
+    val shutterSoundEnabled by settingsViewModel.shutterSound.collectAsState()
+    val shutterVibrationEnabled by settingsViewModel.shutterVibration.collectAsState()
     var hasCameraPermission by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
@@ -192,8 +197,8 @@ fun ScanScreen(
                 modifier = Modifier.size(72.dp),
                 onClick = {
                     val capture = imageCapture ?: return@FilledIconButton
-                    hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                    shutterSound.play(MediaActionSound.SHUTTER_CLICK)
+                    if (shutterVibrationEnabled) hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                    if (shutterSoundEnabled) shutterSound.play(MediaActionSound.SHUTTER_CLICK)
                     captureImage(
                         context = context,
                         imageCapture = capture,

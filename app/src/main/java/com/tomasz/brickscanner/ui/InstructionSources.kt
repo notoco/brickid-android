@@ -1,0 +1,46 @@
+package com.tomasz.brickscanner.ui
+
+import android.net.Uri
+import com.tomasz.brickscanner.data.ALL_INSTRUCTION_SOURCES
+
+// Every source keys its pages off nothing but the set number, so the whole
+// picker can be built straight from a setId — no need to first land on
+// BrickLink (or any other page) just to get a jumping-off point.
+//
+// Keyed by source display name (matching data.ALL_INSTRUCTION_SOURCES) so
+// Settings can store a user-chosen order/visibility list (just the names)
+// without duplicating URL logic.
+private val SOURCE_URL_BUILDERS: Map<String, (bareSetNumber: String, setId: String) -> String> = mapOf(
+    "LEGO" to { bare, _ -> "https://www.lego.com/en-us/service/building-instructions/${Uri.encode(bare)}" },
+    "Rebrickable" to { _, setId -> "https://rebrickable.com/instructions/${Uri.encode(setId)}/" },
+    // This site keys pages by the bare set number, no "-1"/"-2" variant
+    // suffix (unlike BrickLink/Rebrickable).
+    "BrickInstructions" to { bare, _ -> "https://lego.brickinstructions.com/lego_instructions/set/${Uri.encode(bare)}/" },
+    "Brickset" to { _, setId -> "https://brickset.com/sets/${Uri.encode(setId)}" },
+    "ToysPeriod" to { bare, _ -> "https://www.toysperiod.com/lego-set-reference/search-results/?keywords=${Uri.encode(bare)}#sets_list" },
+    "Let's Build It Again" to { bare, _ -> "https://letsbuilditagain.com/lego-instructions-search.php?q=${Uri.encode(bare)}" }
+)
+
+// [order] is the user's chosen, filtered subset+priority (from Settings);
+// defaults to every source, unfiltered.
+fun instructionSources(setId: String, order: List<String> = ALL_INSTRUCTION_SOURCES): List<Pair<String, String>> {
+    val bareSetNumber = setId.substringBefore("-")
+    return order.mapNotNull { name -> SOURCE_URL_BUILDERS[name]?.let { name to it(bareSetNumber, setId) } }
+}
+
+// Short display name for the "saved instructions" star/checkmark — derived
+// from the host so it stays in sync automatically as sources get opened,
+// without threading a separate source-name string through every call site.
+fun sourceLabelFor(url: String): String {
+    val host = Uri.parse(url).host.orEmpty().removePrefix("www.")
+    return when {
+        host == "rebrickable.com" -> "Rebrickable"
+        host == "brickset.com" -> "Brickset"
+        host.endsWith("brickinstructions.com") -> "BrickInstructions"
+        host == "lego.com" -> "LEGO"
+        host == "toysperiod.com" -> "ToysPeriod"
+        host == "letsbuilditagain.com" -> "Let's Build It Again"
+        host == "bricklink.com" -> "BrickLink"
+        else -> host
+    }
+}

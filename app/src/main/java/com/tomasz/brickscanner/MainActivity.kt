@@ -9,6 +9,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.core.content.IntentCompat
@@ -24,7 +26,8 @@ class MainActivity : ComponentActivity() {
         handleIntent(intent)
         val app = application as BrickScanApp
         setContent {
-            BrickScanTheme {
+            val themeOverride by app.settingsRepository.theme.collectAsState(initial = "system")
+            BrickScanTheme(themeOverride = themeOverride) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     AppRoot(
                         repository = app.repository,
