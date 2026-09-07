@@ -23,11 +23,8 @@
     <string name="scan_capture_error">Nie udało się zrobić zdjęcia — spróbuj ponownie</string>
 
     <string name="minifig_scan_title">Kod pudełka figurki</string>
-    <string name="minifig_scan_hint">Wyceluj w kod na spodzie pudełka</string>
-    <string name="minifig_scan_next">Skanuj kolejną</string>
+    <string name="minifig_scan_hint">Wyceluj w kody — figurki pojawią się w trakcie przejazdu</string>
     <string name="minifig_scan_open_bricklink">Szukaj na BrickLink</string>
-    <string name="minifig_scan_not_found">Kodu %1$s nie ma jeszcze w katalogu</string>
-    <string name="minifig_scan_retry">Spróbuj ponownie</string>
 
     <string name="error_prefix">Błąd: %1$s</string>
     <string name="error_unknown">Nie udało się rozpoznać zdjęcia</string>

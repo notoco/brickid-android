@@ -32,7 +32,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -51,7 +50,10 @@ fun CameraPreview(
     onCameraReady: (Camera) -> Unit = {}
 ) {
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
+    // Bind to the Activity lifecycle, not this destination's NavBackStackEntry
+    // (see CameraLifecycle.kt) so navigation never tears our camera binding
+    // down underneath a screen that just took over.
+    val lifecycleOwner = rememberCameraLifecycleOwner()
     val previewView = remember { PreviewView(context) }
     var camera by remember { mutableStateOf<Camera?>(null) }
     var focusPoint by remember { mutableStateOf<Offset?>(null) }
@@ -61,6 +63,11 @@ fun CameraPreview(
     // unbind it would keep running (streaming frames, holding the flashlight
     // open) while Review/Results are on screen.
     var cameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
+    // The specific use cases we bound — on dispose we release exactly these,
+    // never a global unbindAll() which could kill the other camera screen's
+    // freshly bound preview during a navigation transition.
+    var previewUseCase by remember { mutableStateOf<Preview?>(null) }
+    var imageCaptureUseCase by remember { mutableStateOf<ImageCapture?>(null) }
 
     Box(modifier = modifier) {
         AndroidView(
@@ -101,6 +108,8 @@ fun CameraPreview(
                 .build()
 
             provider.unbindAll()
+            previewUseCase = preview
+            imageCaptureUseCase = imageCapture
             camera = provider.bindToLifecycle(
                 lifecycleOwner,
                 CameraSelector.DEFAULT_BACK_CAMERA,
@@ -116,10 +125,13 @@ fun CameraPreview(
 
     DisposableEffect(Unit) {
         onDispose {
-            // Release the camera when this screen leaves composition (even if
-            // it's still on the back stack) so the preview/flash don't keep
-            // running behind Review/Results/etc.
-            cameraProvider?.unbindAll()
+            // Release only the cases we bound, so a navigation transition
+            // overlapping two camera screens can't unbind the other screen's
+            // preview (a global unbindAll() here would freeze that camera).
+            cameraProvider?.let { provider ->
+                previewUseCase?.let { provider.unbind(it) }
+                imageCaptureUseCase?.let { provider.unbind(it) }
+            }
         }
     }
 }
