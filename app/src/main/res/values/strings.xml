@@ -18,7 +18,7 @@
     <string name="scan_minifig_barcode">Scan a sealed minifigure box code</string>
     <string name="scan_set_search">Search by set number</string>
     <string name="scan_set_search_dialog_title">Enter set number</string>
-    <string name="scan_set_search_dialog_hint">e.g. 42143</string>
+    <string name="scan_set_search_dialog_hint">e.g. 6689</string>
     <string name="scan_set_search_dialog_confirm">Open</string>
     <string name="scan_capture_error">Couldn\'t capture the photo — try again</string>
 
@@ -85,6 +85,8 @@
     <string name="webview_instructions_title">Instructions – %1$s</string>
     <string name="webview_favorite_set">Add this set to favorites</string>
     <string name="webview_unfavorite_set">Remove this set from favorites</string>
+    <string name="results_buy">Search to buy</string>
+    <string name="webview_buy_title">Buy – %1$s</string>
     <string name="saved_instructions_title">Saved instructions</string>
     <string name="saved_instructions_empty">No saved instructions yet.</string>
     <string name="saved_instructions_remove">Remove</string>

@@ -18,7 +18,7 @@
     <string name="scan_minifig_barcode">Skanuj kod zapakowanej figurki</string>
     <string name="scan_set_search">Szukaj po numerze zestawu</string>
     <string name="scan_set_search_dialog_title">Wpisz numer zestawu</string>
-    <string name="scan_set_search_dialog_hint">np. 42143</string>
+    <string name="scan_set_search_dialog_hint">np. 6689</string>
     <string name="scan_set_search_dialog_confirm">Otwórz</string>
     <string name="scan_capture_error">Nie udało się zrobić zdjęcia — spróbuj ponownie</string>
 
@@ -85,6 +85,8 @@
     <string name="webview_instructions_title">Instrukcja – %1$s</string>
     <string name="webview_favorite_set">Dodaj zestaw do ulubionych</string>
     <string name="webview_unfavorite_set">Usuń zestaw z ulubionych</string>
+    <string name="results_buy">Szukaj do zakupu</string>
+    <string name="webview_buy_title">Zakup – %1$s</string>
     <string name="saved_instructions_title">Zapisane instrukcje</string>
     <string name="saved_instructions_empty">Nie masz jeszcze zapisanych instrukcji.</string>
     <string name="saved_instructions_remove">Usuń</string>

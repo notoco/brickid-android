@@ -8,7 +8,8 @@ Built with Kotlin, Jetpack Compose, and CameraX. Photo recognition is powered by
 
 - Live camera preview with tap-to-focus, or pick a photo from your gallery
 - Recognize parts, sets, or minifigures (separate API endpoints per category)
-- **Search a set by number** (e.g. `6698`) straight from the Scan screen — the set lands directly in your scan history (with its BrickLink photo and real name) and opens in the in-app WebView, where you can find building instructions or star it as a Favorite
+- **Search a set by number** (e.g. `6689`) straight from the Scan screen — the set lands directly in your scan history (with its BrickLink photo and real name) and opens in the in-app WebView, where you can find building instructions or star it as a Favorite
+- On any set result: one-tap share, building-instruction lookup, and a "buy" menu with Allegro/OLX/eBay/Google Shopping offers — same buttons everywhere (scan results, scan details, favorites)
 - Blind-bag collectible minifigure identification by scanning the Data Matrix box code
 - Local scan history (Room database) with thumbnails, full result lists, and per-item instruction lookup
 - Favorites with BrickLink-style XML export, plus full backup/restore (import too)

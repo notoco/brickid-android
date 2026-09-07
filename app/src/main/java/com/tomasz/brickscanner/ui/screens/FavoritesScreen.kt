@@ -22,17 +22,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -60,7 +55,7 @@ import com.tomasz.brickscanner.data.InstructionLinkEntity
 import com.tomasz.brickscanner.data.ScanCategory
 import com.tomasz.brickscanner.data.buildWantedListXml
 import com.tomasz.brickscanner.data.itemTypeToCategory
-import com.tomasz.brickscanner.ui.instructionSources
+import com.tomasz.brickscanner.ui.components.ItemActionButtons
 import com.tomasz.brickscanner.ui.label
 import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
 import kotlinx.coroutines.Dispatchers
@@ -240,42 +235,18 @@ private fun FavoriteRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            if (favorite.type == "set") {
-                var showInstructionsMenu by remember { mutableStateOf(false) }
-                val instructionsTitle = stringResource(R.string.webview_instructions_title, favorite.name)
-                Box {
-                    IconButton(onClick = { showInstructionsMenu = true }) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.MenuBook,
-                            contentDescription = stringResource(R.string.webview_find_instructions)
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = showInstructionsMenu,
-                        onDismissRequest = { showInstructionsMenu = false }
-                    ) {
-                        instructionSources(favorite.itemId, instructionSourceOrder).forEach { (sourceName, sourceUrl) ->
-                            DropdownMenuItem(
-                                text = { Text(sourceName) },
-                                onClick = {
-                                    showInstructionsMenu = false
-                                    onOpenLink(instructionsTitle, sourceUrl, favorite.itemId)
-                                },
-                                trailingIcon = if (sourceName == savedInstructionSource) {
-                                    { Icon(Icons.Filled.Check, contentDescription = null) }
-                                } else null
-                            )
-                        }
-                    }
-                }
-            }
-            IconButton(onClick = onRemove) {
-                Icon(
-                    Icons.Filled.Star,
-                    contentDescription = stringResource(R.string.results_favorite),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            }
+            // Same cluster as scan results/details — one shared component.
+            ItemActionButtons(
+                isSet = favorite.type == "set",
+                name = favorite.name,
+                id = favorite.itemId,
+                shareUrl = favorite.url,
+                onOpenLink = onOpenLink,
+                isFavorite = true,
+                onToggleFavorite = onRemove,
+                savedInstructionSource = savedInstructionSource,
+                instructionSourceOrder = instructionSourceOrder
+            )
         }
         if (savedInstructionSource != null && onOpenSavedInstructions != null) {
             AssistChip(
