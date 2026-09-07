@@ -42,8 +42,12 @@ class HistoryViewModel(
         viewModelScope.launch { scans.forEach { repository.restoreScan(it) } }
     }
 
-    fun clearAll() {
-        viewModelScope.launch { repository.clearHistory() }
+    fun clearAll(cleanup: (List<String>) -> Unit = {}) {
+        viewModelScope.launch {
+            val paths = repository.getAllImagePaths()
+            repository.clearHistory()
+            cleanup(paths)
+        }
     }
 
     fun sendFeedback(

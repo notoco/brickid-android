@@ -26,6 +26,9 @@ interface ScanDao {
     @Query("DELETE FROM scans WHERE id IN (:ids)")
     suspend fun deleteByIds(ids: Set<Long>)
 
+    @Query("SELECT imagePath FROM scans")
+    suspend fun getAllImagePaths(): List<String>
+
     @Query("DELETE FROM scans")
     suspend fun clearAll()
 }

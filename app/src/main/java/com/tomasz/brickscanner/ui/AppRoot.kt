@@ -55,6 +55,8 @@ import com.tomasz.brickscanner.data.ScanRepository
 import com.tomasz.brickscanner.data.SettingsRepository
 import com.tomasz.brickscanner.ui.viewmodel.InstructionLinkViewModel
 import com.tomasz.brickscanner.ui.camera.copyUriToScanFile
+import com.tomasz.brickscanner.ui.camera.deleteCropFiles
+import com.tomasz.brickscanner.ui.camera.deleteScanFiles
 import com.tomasz.brickscanner.ui.screens.AboutScreen
 import com.tomasz.brickscanner.ui.screens.FavoritesScreen
 import com.tomasz.brickscanner.ui.screens.HistoryDetailScreen
@@ -104,8 +106,11 @@ fun AppRoot(
     val historyViewModel: HistoryViewModel = viewModel(factory = factory)
     val favoritesViewModel: FavoritesViewModel = viewModel(factory = factory)
     val settingsViewModel: SettingsViewModel = viewModel(factory = factory)
-    val minifigScanViewModel: MinifigScanViewModel = viewModel(factory = factory)
     val instructionLinkViewModel: InstructionLinkViewModel = viewModel(factory = factory)
+    // NOTE: MinifigScanViewModel is intentionally NOT created here — its init
+    // block prefetches the minifig catalog from GitHub, which shouldn't run
+    // at app start (or ever) unless the user actually opens that screen.
+    // It's scoped to the minifig_scan destination instead.
     val instructionLinks by instructionLinkViewModel.links.collectAsState()
     val instructionSourceOrder by settingsViewModel.instructionSourceOrder.collectAsState()
 
@@ -148,7 +153,12 @@ fun AppRoot(
             text = { Text(stringResource(R.string.history_clear_confirm_body)) },
             confirmButton = {
                 TextButton(onClick = {
-                    historyViewModel.clearAll()
+                    historyViewModel.clearAll { paths ->
+                        // "Clear history" has no undo — also remove the photo
+                        // files the cleared history pointed at, plus crop leftovers.
+                        deleteScanFiles(paths)
+                        deleteCropFiles(context)
+                    }
                     showClearHistoryDialog = false
                 }) { Text(stringResource(R.string.dialog_confirm)) }
             },
@@ -204,7 +214,10 @@ fun AppRoot(
                             val liveTitle = webViewLiveTitle ?: title
                             val liveUrl = webViewLiveUrl ?: url
                             if (setId != null) {
-                                var showInstructionsMenu by remember { mutableStateOf(false) }
+                                // Keyed on the back-stack entry so navigating
+                                // from one "web/" set to another starts with a
+                                // closed menu instead of a stale open one.
+                                var showInstructionsMenu by remember(backStackEntry?.id) { mutableStateOf(false) }
                                 val instructionsTitle =
                                     context.getString(R.string.webview_instructions_title, title)
                                 fun openInstructions(instructionsUrl: String) {
@@ -316,7 +329,13 @@ fun AppRoot(
                     viewModel = scanViewModel,
                     settingsViewModel = settingsViewModel,
                     onReview = { navController.navigate(ROUTE_REVIEW) },
-                    onScanMinifigBox = { navController.navigate(ROUTE_MINIFIG_SCAN) }
+                    onScanMinifigBox = { navController.navigate(ROUTE_MINIFIG_SCAN) },
+                    onSetSearch = { setNumber ->
+                        val bricklinkUrl = "https://www.bricklink.com/v2/catalog/catalogitem.page?S=${Uri.encode(setNumber)}"
+                        navController.navigate(
+                            "web/${Uri.encode("BrickLink – $setNumber")}/${Uri.encode(bricklinkUrl)}/${Uri.encode(setNumber)}"
+                        )
+                    }
                 )
             }
             composable(ROUTE_REVIEW) {
@@ -380,6 +399,7 @@ fun AppRoot(
                 SavedInstructionsScreen(viewModel = instructionLinkViewModel, onOpenLink = openLink)
             }
             composable(ROUTE_MINIFIG_SCAN) {
+                val minifigScanViewModel: MinifigScanViewModel = viewModel(factory = factory)
                 MinifigScanScreen(
                     viewModel = minifigScanViewModel,
                     favoritesViewModel = favoritesViewModel,

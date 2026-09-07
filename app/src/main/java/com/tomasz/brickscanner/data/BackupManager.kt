@@ -2,6 +2,7 @@ package com.tomasz.brickscanner.data
 
 import android.content.Context
 import android.net.Uri
+import androidx.room.withTransaction
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -63,7 +64,8 @@ class BackupManager(
     private val context: Context,
     private val scanDao: ScanDao,
     private val favoriteDao: FavoriteDao,
-    private val instructionLinkDao: InstructionLinkDao
+    private val instructionLinkDao: InstructionLinkDao,
+    private val database: AppDatabase
 ) {
     suspend fun export(destination: Uri) {
         val scans = scanDao.getAll()
@@ -144,35 +146,41 @@ class BackupManager(
         val manifest = manifestBytes?.let { Json.decodeFromString<BackupManifest>(it.toString(Charsets.UTF_8)) }
             ?: error("Backup file is missing manifest.json")
 
-        scanDao.clearAll()
-        favoriteDao.clearAll()
-        instructionLinkDao.clearAll()
+        // The whole clear+insert runs in one transaction: if any row fails
+        // mid-restore (constraint violation, disk full), it rolls all the way
+        // back instead of leaving the user with their history already wiped
+        // and only partially restored.
+        database.withTransaction {
+            scanDao.clearAll()
+            favoriteDao.clearAll()
+            instructionLinkDao.clearAll()
 
-        scanDao.insertAll(
-            manifest.scans.map { scan ->
-                ScanEntity(
-                    timestamp = scan.timestamp,
-                    category = scan.category,
-                    imagePath = scan.imageFileName?.let { restoredPaths[it] } ?: "",
-                    topResultId = scan.topResultId,
-                    topResultName = scan.topResultName,
-                    topResultScore = scan.topResultScore,
-                    resultsJson = scan.resultsJson,
-                    colorsJson = scan.colorsJson,
-                    boundingBoxScore = scan.boundingBoxScore,
-                    listingId = scan.listingId
-                )
-            }
-        )
-        favoriteDao.insertAll(
-            manifest.favorites.map {
-                FavoriteEntity(it.key, it.itemId, it.name, it.imgUrl, it.category, it.type, it.url, it.addedAt)
-            }
-        )
-        instructionLinkDao.insertAll(
-            manifest.instructionLinks.map {
-                InstructionLinkEntity(it.setId, it.url, it.sourceName, it.title, it.savedAt)
-            }
-        )
+            scanDao.insertAll(
+                manifest.scans.map { scan ->
+                    ScanEntity(
+                        timestamp = scan.timestamp,
+                        category = scan.category,
+                        imagePath = scan.imageFileName?.let { restoredPaths[it] } ?: "",
+                        topResultId = scan.topResultId,
+                        topResultName = scan.topResultName,
+                        topResultScore = scan.topResultScore,
+                        resultsJson = scan.resultsJson,
+                        colorsJson = scan.colorsJson,
+                        boundingBoxScore = scan.boundingBoxScore,
+                        listingId = scan.listingId
+                    )
+                }
+            )
+            favoriteDao.insertAll(
+                manifest.favorites.map {
+                    FavoriteEntity(it.key, it.itemId, it.name, it.imgUrl, it.category, it.type, it.url, it.addedAt)
+                }
+            )
+            instructionLinkDao.insertAll(
+                manifest.instructionLinks.map {
+                    InstructionLinkEntity(it.setId, it.url, it.sourceName, it.title, it.savedAt)
+                }
+            )
+        }
     }
 }

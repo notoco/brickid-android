@@ -62,7 +62,9 @@ import com.tomasz.brickscanner.data.itemTypeToCategory
 import com.tomasz.brickscanner.ui.instructionSources
 import com.tomasz.brickscanner.ui.label
 import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -103,11 +105,15 @@ fun FavoritesScreen(
         if (uri != null) {
             scope.launch {
                 val toExport = filtered
-                val message = runCatching {
-                    val xml = buildWantedListXml(toExport)
-                    context.contentResolver.openOutputStream(uri)?.use { it.write(xml.toByteArray()) }
-                        ?: error("Cannot open destination")
-                }.fold(onSuccess = { exportedLabel }, onFailure = { exportFailedLabel })
+                // XML building + file I/O off the main thread — bricklists can
+                // be large and this used to freeze the UI for a moment.
+                val message = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                    runCatching {
+                        val xml = buildWantedListXml(toExport)
+                        context.contentResolver.openOutputStream(uri)?.use { it.write(xml.toByteArray()) }
+                            ?: error("Cannot open destination")
+                    }.fold(onSuccess = { exportedLabel }, onFailure = { exportFailedLabel })
+                }
                 Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             }
         }

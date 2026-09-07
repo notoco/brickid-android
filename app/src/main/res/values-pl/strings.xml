@@ -16,6 +16,11 @@
     <string name="scan_take_photo">Zrób zdjęcie</string>
     <string name="scan_toggle_flash">Włącz/wyłącz latarkę</string>
     <string name="scan_minifig_barcode">Skanuj kod zapakowanej figurki</string>
+    <string name="scan_set_search">Szukaj po numerze zestawu</string>
+    <string name="scan_set_search_dialog_title">Wpisz numer zestawu</string>
+    <string name="scan_set_search_dialog_hint">np. 42143</string>
+    <string name="scan_set_search_dialog_confirm">Otwórz</string>
+    <string name="scan_capture_error">Nie udało się zrobić zdjęcia — spróbuj ponownie</string>
 
     <string name="minifig_scan_title">Kod pudełka figurki</string>
     <string name="minifig_scan_hint">Wyceluj w kod na spodzie pudełka</string>

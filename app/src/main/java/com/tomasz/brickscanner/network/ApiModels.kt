@@ -1,7 +1,11 @@
 package com.tomasz.brickscanner.network
 
+import androidx.compose.runtime.Stable
 import kotlinx.serialization.Serializable
 
+// @Stable so Compose can skip recomposing result lists when a candidate's
+// data hasn't actually changed (e.g. just a feedback toggle on one row).
+@Stable
 @Serializable
 data class PredictResponse(
     val listing_id: String,
@@ -10,6 +14,7 @@ data class PredictResponse(
     val colors: List<CandidateColor> = emptyList()
 )
 
+@Stable
 @Serializable
 data class BoundingBox(
     val left: Double,
@@ -21,6 +26,7 @@ data class BoundingBox(
     val score: Double
 )
 
+@Stable
 @Serializable
 data class CandidateItem(
     val id: String,
@@ -32,12 +38,14 @@ data class CandidateItem(
     val score: Double
 )
 
+@Stable
 @Serializable
 data class ExternalSite(
     val name: String,
     val url: String
 )
 
+@Stable
 @Serializable
 data class CandidateColor(
     val id: String,

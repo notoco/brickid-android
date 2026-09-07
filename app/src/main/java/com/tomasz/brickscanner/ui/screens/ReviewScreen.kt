@@ -24,6 +24,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,7 +49,7 @@ fun ReviewScreen(
         return
     }
 
-    var isCropping by remember { mutableStateOf(false) }
+    var isCropping by rememberSaveable { mutableStateOf(false) }
     val uiState by viewModel.uiState.collectAsState()
 
     LaunchedEffect(uiState) {
@@ -83,11 +84,12 @@ fun ReviewScreen(
         }
 
         if (uiState is ScanUiState.Error) {
-            val technicalMessage = (uiState as ScanUiState.Error).technicalMessage
-            val message = technicalMessage?.let { stringResource(R.string.error_prefix, it) }
-                ?: stringResource(R.string.error_unknown)
+            // Deliberately NOT showing the raw exception message — technical
+            // details (URLs, serializers, file paths) mean nothing to the
+            // user. The technical detail is only kept on the state object if
+            // anything ever wants to log it.
             Text(
-                text = message,
+                text = stringResource(R.string.error_unknown),
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )

@@ -58,8 +58,9 @@ import kotlinx.coroutines.delay
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -285,7 +286,12 @@ private fun matchesCategory(scan: ScanEntity, filter: ScanCategory): Boolean {
     return itemTypeToCategory(topType) == filter
 }
 
-private fun formatTimestamp(ts: Long): String {
-    val sdf = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault())
-    return sdf.format(Date(ts))
-}
+// One shared formatter (java.time's is thread-safe) instead of allocating a
+// SimpleDateFormat per row per recomposition. minSdk 26 -> java.time is
+// available natively, no desugaring needed.
+private val TIMESTAMP_FORMATTER = DateTimeFormatter
+    .ofPattern("dd.MM.yyyy HH:mm", Locale.getDefault())
+    .withZone(ZoneId.systemDefault())
+
+private fun formatTimestamp(ts: Long): String =
+    TIMESTAMP_FORMATTER.format(Instant.ofEpochMilli(ts))

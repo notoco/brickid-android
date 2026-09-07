@@ -18,14 +18,13 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +34,7 @@ import com.tomasz.brickscanner.R
 import com.tomasz.brickscanner.data.ALL_INSTRUCTION_SOURCES
 import com.tomasz.brickscanner.data.InstructionLinkEntity
 import com.tomasz.brickscanner.data.favoriteKey
+import com.tomasz.brickscanner.ui.components.AutoDismissMessage
 import com.tomasz.brickscanner.ui.components.BoundingBoxImage
 import com.tomasz.brickscanner.ui.components.CandidateItemRow
 import com.tomasz.brickscanner.ui.components.ColorPredictionRow
@@ -44,7 +44,6 @@ import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
 import com.tomasz.brickscanner.ui.viewmodel.ScanUiState
 import com.tomasz.brickscanner.ui.viewmodel.ScanViewModel
 import com.tomasz.brickscanner.ui.viewmodel.SettingsViewModel
-import kotlinx.coroutines.delay
 import java.io.File
 
 private const val LOW_CONFIDENCE_THRESHOLD = 0.5
@@ -70,13 +69,30 @@ fun ResultsScreen(
     val isBroadening by viewModel.isBroadening.collectAsState()
 
     if (state == null) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
+        // A failed prediction must not strand the user on an indefinite
+        // spinner — show an error and let them go back via the top bar.
+        if (uiState is ScanUiState.Error) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = stringResource(R.string.error_unknown),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        } else {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
         }
         return
     }
 
-    var isCropping by remember { mutableStateOf(false) }
+    var isCropping by rememberSaveable { mutableStateOf(false) }
     if (isCropping) {
         PhotoCropper(
             imageFile = File(state.imagePath),
@@ -172,7 +188,7 @@ fun ResultsScreen(
                 }
             }
 
-            items(state.response.items) { item ->
+            items(state.response.items, key = { it.id }) { item ->
                 val savedLink = if (item.type == "set") instructionLinks[item.id] else null
                 CandidateItemRow(
                     item = item,
@@ -195,24 +211,6 @@ fun ResultsScreen(
             }
         }
 
-        feedbackMessage?.let { message ->
-            LaunchedEffect(message) {
-                delay(2000)
-                feedbackMessage = null
-            }
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(16.dp),
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.primaryContainer
-            ) {
-                Text(
-                    message,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
-        }
+        AutoDismissMessage(message = feedbackMessage) { feedbackMessage = null }
     }
 }

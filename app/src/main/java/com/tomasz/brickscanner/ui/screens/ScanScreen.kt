@@ -27,6 +27,8 @@ import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
@@ -36,7 +38,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -71,7 +76,8 @@ fun ScanScreen(
     viewModel: ScanViewModel,
     settingsViewModel: SettingsViewModel,
     onReview: () -> Unit,
-    onScanMinifigBox: () -> Unit
+    onScanMinifigBox: () -> Unit,
+    onSetSearch: (setNumber: String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val shutterSoundEnabled by settingsViewModel.shutterSound.collectAsState()
@@ -107,6 +113,10 @@ fun ScanScreen(
             onReview()
         }
     }
+
+    var showSetSearchDialog by remember { mutableStateOf(false) }
+    var setSearchInput by remember { mutableStateOf("") }
+    var captureError by remember { mutableStateOf<String?>(null) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         if (hasCameraPermission) {
@@ -203,11 +213,14 @@ fun ScanScreen(
                         context = context,
                         imageCapture = capture,
                         onImageSaved = { file ->
+                            captureError = null
                             viewModel.reset()
                             viewModel.pendingImageFile = file
                             onReview()
                         },
-                        onError = { }
+                        onError = {
+                            captureError = context.getString(R.string.scan_capture_error)
+                        }
                     )
                 }
             ) {
@@ -246,6 +259,68 @@ fun ScanScreen(
                 Icons.Filled.QrCodeScanner,
                 contentDescription = stringResource(R.string.scan_minifig_barcode)
             )
+        }
+
+        // Search by set number — opens a BrickLink catalog page in the WebView.
+        FilledIconButton(
+            onClick = { showSetSearchDialog = true },
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(top = 104.dp, start = 12.dp)
+        ) {
+            Icon(
+                Icons.Filled.Search,
+                contentDescription = stringResource(R.string.scan_set_search)
+            )
+        }
+
+        if (showSetSearchDialog) {
+            AlertDialog(
+                onDismissRequest = { showSetSearchDialog = false },
+                title = { Text(stringResource(R.string.scan_set_search_dialog_title)) },
+                text = {
+                    TextField(
+                        value = setSearchInput,
+                        onValueChange = { setSearchInput = it },
+                        placeholder = { Text(stringResource(R.string.scan_set_search_dialog_hint)) },
+                        singleLine = true
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            val number = setSearchInput.trim()
+                            if (number.isNotBlank()) {
+                                showSetSearchDialog = false
+                                setSearchInput = ""
+                                onSetSearch(number)
+                            }
+                        }
+                    ) { Text(stringResource(R.string.scan_set_search_dialog_confirm)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showSetSearchDialog = false }) {
+                        Text(stringResource(R.string.dialog_cancel))
+                    }
+                }
+            )
+        }
+
+        captureError?.let { message ->
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 112.dp, start = 24.dp, end = 24.dp),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.errorContainer
+            ) {
+                Text(
+                    message,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
         }
     }
 }

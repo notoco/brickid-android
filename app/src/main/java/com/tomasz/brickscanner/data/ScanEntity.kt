@@ -1,9 +1,16 @@
 package com.tomasz.brickscanner.data
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "scans")
+@Entity(
+    tableName = "scans",
+    indices = [
+        Index(value = ["timestamp"]),
+        Index(value = ["category"])
+    ]
+)
 data class ScanEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val timestamp: Long,

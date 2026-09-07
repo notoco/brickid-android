@@ -66,6 +66,8 @@ class ScanRepository(
 
     suspend fun clearHistory() = dao.clearAll()
 
+    suspend fun getAllImagePaths(): List<String> = dao.getAllImagePaths()
+
     suspend fun sendFeedback(
         listingId: String,
         itemId: String,

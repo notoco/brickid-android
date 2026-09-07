@@ -24,6 +24,9 @@ class MinifigScanViewModel(private val catalogRepository: MinifigCatalogReposito
 
     // Barcode analysis fires repeatedly on the same frame/code while the
     // camera holds still — ignore repeats of whatever we already resolved.
+    // Written from the ML Kit analyzer's background thread and read/reset
+    // from the main thread — needs @Volatile for cross-thread visibility.
+    @Volatile
     private var lastHandledCode: String? = null
 
     init {

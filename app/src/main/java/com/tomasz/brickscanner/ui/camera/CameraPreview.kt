@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -38,6 +39,7 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.delay
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import kotlin.coroutines.suspendCoroutine
 
 private const val TAG = "CameraPreview"
@@ -54,6 +56,11 @@ fun CameraPreview(
     var camera by remember { mutableStateOf<Camera?>(null) }
     var focusPoint by remember { mutableStateOf<Offset?>(null) }
     var focusKey by remember { mutableIntStateOf(0) }
+    // Held so the camera can be released on dispose — it's bound to the
+    // Activity lifecycle, not the composable's, so without this explicit
+    // unbind it would keep running (streaming frames, holding the flashlight
+    // open) while Review/Results are on screen.
+    var cameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
 
     Box(modifier = modifier) {
         AndroidView(
@@ -84,7 +91,8 @@ fun CameraPreview(
 
     LaunchedEffect(Unit) {
         try {
-            val cameraProvider = context.getCameraProvider()
+            val provider = context.getCameraProvider()
+            cameraProvider = provider
             val preview = Preview.Builder().build().also {
                 it.setSurfaceProvider(previewView.surfaceProvider)
             }
@@ -92,8 +100,8 @@ fun CameraPreview(
                 .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
                 .build()
 
-            cameraProvider.unbindAll()
-            camera = cameraProvider.bindToLifecycle(
+            provider.unbindAll()
+            camera = provider.bindToLifecycle(
                 lifecycleOwner,
                 CameraSelector.DEFAULT_BACK_CAMERA,
                 preview,
@@ -103,6 +111,15 @@ fun CameraPreview(
             camera?.let(onCameraReady)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start camera", e)
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            // Release the camera when this screen leaves composition (even if
+            // it's still on the back stack) so the preview/flash don't keep
+            // running behind Review/Results/etc.
+            cameraProvider?.unbindAll()
         }
     }
 }
@@ -137,7 +154,13 @@ private fun FocusIndicator(point: Offset, key: Int) {
 internal suspend fun Context.getCameraProvider(): ProcessCameraProvider = suspendCoroutine { continuation ->
     val future = ProcessCameraProvider.getInstance(this)
     future.addListener(
-        { continuation.resume(future.get()) },
+        {
+            try {
+                continuation.resume(future.get())
+            } catch (e: Exception) {
+                continuation.resumeWithException(e)
+            }
+        },
         ContextCompat.getMainExecutor(this)
     )
 }

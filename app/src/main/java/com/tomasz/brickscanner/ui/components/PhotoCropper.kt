@@ -15,15 +15,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -37,10 +41,15 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.tomasz.brickscanner.R
 import com.tomasz.brickscanner.util.decodeSampledBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.min
 import kotlin.math.roundToInt
+import android.util.Log
+
+private const val TAG = "PhotoCropper"
 
 /**
  * Minimal in-app crop UI: pinch to zoom, drag to pan the photo behind a
@@ -56,14 +65,49 @@ fun PhotoCropper(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val bitmap = remember(imageFile) { decodeSampledBitmap(imageFile, maxDimension = 2048) }
-    if (bitmap == null) {
-        onCancel()
+    var bitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var loadFailed by remember { mutableStateOf(false) }
+
+    fun recycle() {
+        bitmap?.recycle()
+        bitmap = null
+    }
+    DisposableEffect(imageFile) {
+        onDispose { recycle() }
+    }
+    LaunchedEffect(imageFile) {
+        // Decoding up to a 2048px bitmap blocks for tens of ms — never on
+        // the main/UI thread.
+        val decoded = withContext(Dispatchers.Default) {
+            try {
+                decodeSampledBitmap(imageFile, maxDimension = 2048)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to decode image", e)
+                null
+            }
+        }
+        if (decoded == null) {
+            loadFailed = true
+        } else {
+            bitmap = decoded
+        }
+    }
+
+    if (loadFailed) {
+        LaunchedEffect(Unit) { onCancel() }
+        return
+    }
+    val currentBitmap = bitmap
+    if (currentBitmap == null) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
         return
     }
 
-    var userScale by remember { mutableFloatStateOf(1f) }
-    var offset by remember { mutableStateOf(Offset.Zero) }
+    var userScale by rememberSaveable { mutableStateOf(1f) }
+    var offsetX by rememberSaveable { mutableStateOf(0f) }
+    var offsetY by rememberSaveable { mutableStateOf(0f) }
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -76,12 +120,13 @@ fun PhotoCropper(
                 .pointerInput(Unit) {
                     detectTransformGestures { _, pan, zoom, _ ->
                         userScale = (userScale * zoom).coerceIn(1f, 6f)
-                        offset += pan
+                        offsetX += pan.x
+                        offsetY += pan.y
                     }
                 }
         ) {
             Image(
-                bitmap = bitmap.asImageBitmap(),
+                bitmap = currentBitmap.asImageBitmap(),
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
@@ -89,8 +134,8 @@ fun PhotoCropper(
                     .graphicsLayer {
                         scaleX = userScale
                         scaleY = userScale
-                        translationX = offset.x
-                        translationY = offset.y
+                        translationX = offsetX
+                        translationY = offsetY
                     }
             )
         }
@@ -104,11 +149,13 @@ fun PhotoCropper(
             }
             FilledIconButton(
                 onClick = {
-                    val cropped = cropToViewport(bitmap, containerSize, userScale, offset)
+                    val cropped = cropToViewport(currentBitmap, containerSize, userScale, Offset(offsetX, offsetY))
                     val destFile = File(imageFile.parentFile, "crop_${System.currentTimeMillis()}.jpg")
                     FileOutputStream(destFile).use { out ->
                         cropped.compress(Bitmap.CompressFormat.JPEG, 92, out)
                     }
+                    cropped.recycle()
+                    recycle()
                     onConfirm(destFile)
                 },
                 modifier = Modifier.size(56.dp)

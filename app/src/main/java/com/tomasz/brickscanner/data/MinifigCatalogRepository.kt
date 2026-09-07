@@ -2,6 +2,8 @@ package com.tomasz.brickscanner.data
 
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
@@ -37,29 +39,40 @@ class MinifigCatalogRepository(context: Context) {
     private val json = Json { ignoreUnknownKeys = true }
     private val cacheFile = File(context.filesDir, "minifig_catalog.json")
 
-    // Data Matrix code -> (matched figure, series/theme label)
+    // Data Matrix code -> (matched figure, series/theme label).
+    // Written from Dispatchers.IO, read from the main thread (and from the
+    // ML Kit analyzer threads) — @Volatile keeps concurrent readers from
+    // seeing a stale value.
+    @Volatile
     private var index: Map<String, Pair<MinifigCatalogEntry, String>>? = null
+
+    private val lock = Mutex()
 
     suspend fun getIndex(forceRefresh: Boolean = false): Map<String, Pair<MinifigCatalogEntry, String>> {
         index?.let { if (!forceRefresh) return it }
-        return withContext(Dispatchers.IO) {
-            val cached = if (!forceRefresh && isCacheFresh()) {
-                runCatching { json.decodeFromString<CacheFile>(cacheFile.readText()) }
-                    .getOrNull()
-                    ?.takeIf { it.version == CACHE_VERSION }
-                    ?.entries
-            } else {
-                null
+        // Double-checked: two concurrent callers must not both fetch the
+        // catalog (wasteful network) or write the in-memory index twice.
+        return lock.withLock {
+            index?.let { if (!forceRefresh) return it }
+            withContext(Dispatchers.IO) {
+                val cached = if (!forceRefresh && isCacheFresh()) {
+                    runCatching { json.decodeFromString<CacheFile>(cacheFile.readText()) }
+                        .getOrNull()
+                        ?.takeIf { it.version == CACHE_VERSION }
+                        ?.entries
+                } else {
+                    null
+                }
+                val entries = cached ?: fetchAll().also { fresh ->
+                    runCatching { cacheFile.writeText(json.encodeToString(CacheFile(CACHE_VERSION, fresh))) }
+                }
+                val map = mutableMapOf<String, Pair<MinifigCatalogEntry, String>>()
+                entries.forEach { cached ->
+                    cached.entry.identifiers.forEach { id -> map[id.code] = cached.entry to cached.series }
+                }
+                index = map
+                map
             }
-            val entries = cached ?: fetchAll().also { fresh ->
-                runCatching { cacheFile.writeText(json.encodeToString(CacheFile(CACHE_VERSION, fresh))) }
-            }
-            val map = mutableMapOf<String, Pair<MinifigCatalogEntry, String>>()
-            entries.forEach { cached ->
-                cached.entry.identifiers.forEach { id -> map[id.code] = cached.entry to cached.series }
-            }
-            index = map
-            map
         }
     }
 

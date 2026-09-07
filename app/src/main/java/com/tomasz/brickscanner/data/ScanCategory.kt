@@ -1,10 +1,10 @@
 package com.tomasz.brickscanner.data
 
-enum class ScanCategory(val endpoint: String) {
-    AUTO("auto"),
-    PARTS("parts"),
-    SETS("sets"),
-    FIGS("figs")
+enum class ScanCategory {
+    AUTO,
+    PARTS,
+    SETS,
+    FIGS
 }
 
 // Maps the brickognize API's per-item "type" field ("part"/"set"/"fig"/...)

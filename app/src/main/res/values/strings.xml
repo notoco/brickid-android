@@ -16,6 +16,11 @@
     <string name="scan_take_photo">Take photo</string>
     <string name="scan_toggle_flash">Toggle flashlight</string>
     <string name="scan_minifig_barcode">Scan a sealed minifigure box code</string>
+    <string name="scan_set_search">Search by set number</string>
+    <string name="scan_set_search_dialog_title">Enter set number</string>
+    <string name="scan_set_search_dialog_hint">e.g. 42143</string>
+    <string name="scan_set_search_dialog_confirm">Open</string>
+    <string name="scan_capture_error">Couldn\'t capture the photo — try again</string>
 
     <string name="minifig_scan_title">Minifigure box code</string>
     <string name="minifig_scan_hint">Point the camera at the code on the box bottom</string>
