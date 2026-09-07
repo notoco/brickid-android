@@ -3,6 +3,7 @@ package com.tomasz.brickscanner.data
 import com.tomasz.brickscanner.network.BrickognizeApi
 import com.tomasz.brickscanner.network.CandidateItem
 import com.tomasz.brickscanner.network.ColorFeedbackRequest
+import com.tomasz.brickscanner.network.ExternalSite
 import com.tomasz.brickscanner.network.FeedbackRequest
 import com.tomasz.brickscanner.network.PredictResponse
 import kotlinx.coroutines.flow.Flow
@@ -57,6 +58,35 @@ class ScanRepository(
     }
 
     suspend fun deleteScan(scan: ScanEntity) = dao.delete(scan)
+
+    /**
+     * Records a manual "search by set number" lookup as a photo-less history
+     * entry — same category as a scanned set, one candidate item pointing at
+     * the BrickLink page the search opened.
+     */
+    suspend fun recordSetSearch(setNumber: String, bricklinkUrl: String): Long {
+        val item = CandidateItem(
+            id = setNumber,
+            name = setNumber,
+            img_url = "",
+            external_sites = listOf(ExternalSite("BrickLink", bricklinkUrl)),
+            type = "set",
+            score = 0.0
+        )
+        return dao.insert(
+            ScanEntity(
+                timestamp = System.currentTimeMillis(),
+                category = ScanCategory.SETS.name,
+                imagePath = "",
+                topResultId = setNumber,
+                topResultName = setNumber,
+                topResultScore = null,
+                resultsJson = Json.encodeToString(listOf(item)),
+                colorsJson = "[]",
+                listingId = null
+            )
+        )
+    }
 
     // Re-inserts as a new row (fresh id) — used for "undo delete", not a
     // general restore/import path.
@@ -122,6 +152,31 @@ class ScanRepository(
     suspend fun removeFavorite(item: CandidateItem) = favoriteDao.deleteByKey(favoriteKey(item))
 
     suspend fun removeFavorite(favorite: FavoriteEntity) = favoriteDao.delete(favorite)
+
+    suspend fun addSetFavorite(setNumber: String, name: String, url: String, imgUrl: String = "") {
+        favoriteDao.insert(
+            FavoriteEntity(
+                key = "set:$setNumber",
+                itemId = setNumber,
+                name = name.ifBlank { setNumber },
+                imgUrl = imgUrl,
+                category = null,
+                type = "set",
+                url = url,
+                addedAt = System.currentTimeMillis()
+            )
+        )
+    }
+
+    suspend fun removeSetFavorite(setNumber: String) = favoriteDao.deleteByKey("set:$setNumber")
+
+    /**
+     * Fills in the searched-set history entry once its BrickLink page loaded
+     * and we can read the set image + page title off it.
+     */
+    suspend fun stampSetSearch(setNumber: String, imageUrl: String?, name: String?) {
+        dao.stampSetSearch(setNumber, imageUrl?.takeIf { it.isNotBlank() }, name?.takeIf { it.isNotBlank() })
+    }
 
     fun observeInstructionLinks(): Flow<List<InstructionLinkEntity>> = instructionLinkDao.observeAll()
 

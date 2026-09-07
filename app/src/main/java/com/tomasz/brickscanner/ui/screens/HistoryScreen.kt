@@ -1,6 +1,7 @@
 package com.tomasz.brickscanner.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -243,14 +244,32 @@ private fun HistoryRow(
             Checkbox(checked = selected, onCheckedChange = { onClick() })
             Spacer(modifier = Modifier.width(4.dp))
         }
-        AsyncImage(
-            model = File(scan.imagePath),
-            contentDescription = null,
-            modifier = Modifier
-                .size(56.dp)
-                .clip(RoundedCornerShape(8.dp)),
-            contentScale = ContentScale.Crop
-        )
+        if (scan.imagePath.isBlank()) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Filled.Search,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else {
+            AsyncImage(
+                // Searched sets carry a remote image URL (img.bricklink.com);
+                // scanned photos are local files.
+                model = if (scan.imagePath.startsWith("http")) scan.imagePath else File(scan.imagePath),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(8.dp)),
+                contentScale = ContentScale.Crop
+            )
+        }
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(scan.topResultName ?: stringResource(R.string.history_no_match), style = MaterialTheme.typography.bodyLarge)

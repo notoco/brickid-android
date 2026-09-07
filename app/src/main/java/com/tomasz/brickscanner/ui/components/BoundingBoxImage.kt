@@ -39,7 +39,10 @@ fun BoundingBoxImage(imagePath: String, boundingBox: BoundingBox?, modifier: Mod
             .clip(RoundedCornerShape(12.dp))
     ) {
         AsyncImage(
-            model = File(imagePath),
+            // Searched sets carry a remote image URL; scanned photos are
+            // local files — BoundingBoxImage is only called with the latter,
+            // but accept both so it can't crash on a bare URL either.
+            model = if (imagePath.startsWith("http")) imagePath else File(imagePath),
             contentDescription = null,
             modifier = Modifier
                 .fillMaxWidth()

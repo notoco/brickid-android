@@ -16,10 +16,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.getSystemService
 import com.tomasz.brickscanner.R
+import kotlinx.serialization.json.Json
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun WebViewScreen(url: String, onPageChanged: (title: String, url: String) -> Unit = { _, _ -> }) {
+fun WebViewScreen(
+    url: String,
+    onPageChanged: (title: String, url: String) -> Unit = { _, _ -> },
+    onSetImageFound: (String) -> Unit = {}
+) {
     val downloadStartedLabel = stringResource(R.string.webview_download_started)
     AndroidView(
         modifier = Modifier.fillMaxSize(),
@@ -35,7 +40,27 @@ fun WebViewScreen(url: String, onPageChanged: (title: String, url: String) -> Un
                 webViewClient = object : WebViewClient() {
                     override fun onPageFinished(view: WebView?, finishedUrl: String?) {
                         super.onPageFinished(view, finishedUrl)
-                        if (finishedUrl != null) onPageChanged(view?.title ?: finishedUrl, finishedUrl)
+                        if (finishedUrl != null) {
+                            onPageChanged(view?.title ?: finishedUrl, finishedUrl)
+                            // BrickLink set pages serve the catalog image from
+                            // img.bricklink.com/ItemImage/... — read its URL off
+                            // the DOM so searched sets can carry a thumbnail in
+                            // history/favorites without an extra photo step.
+                            evaluateJavascript(
+                                """(function(){
+                                    var imgs = document.querySelectorAll('img');
+                                    for (var i = 0; i < imgs.length; i++) {
+                                        var s = imgs[i].src || '';
+                                        if (s.indexOf('/ItemImage/') !== -1) return s;
+                                    }
+                                    return '';
+                                })()"""
+                            ) { result ->
+                                val decoded = runCatching { Json.decodeFromString<String>(result) }
+                                    .getOrNull().orEmpty()
+                                if (decoded.isNotBlank()) onSetImageFound(decoded)
+                            }
+                        }
                     }
                 }
                 settings.javaScriptEnabled = true

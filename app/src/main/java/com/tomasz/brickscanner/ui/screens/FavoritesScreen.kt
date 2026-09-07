@@ -3,6 +3,7 @@ package com.tomasz.brickscanner.ui.screens
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -205,6 +206,21 @@ private fun FavoriteRow(
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (favorite.imgUrl.isBlank()) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Filled.Search,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else {
             AsyncImage(
                 model = favorite.imgUrl,
                 contentDescription = favorite.name,
@@ -213,7 +229,8 @@ private fun FavoriteRow(
                     .clip(RoundedCornerShape(8.dp)),
                 contentScale = ContentScale.Fit
             )
-            Spacer(modifier = Modifier.width(12.dp))
+        }
+        Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(favorite.name, style = MaterialTheme.typography.bodyLarge)
                 val idAndCategory = listOfNotNull("ID: ${favorite.itemId}", favorite.category).joinToString(" · ")

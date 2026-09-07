@@ -107,26 +107,30 @@ fun HistoryDetailScreen(
             contentPadding = PaddingValues(12.dp)
         ) {
             item {
-                Box {
-                    // Only the bounding box's confidence score is persisted to
-                    // history, not its coordinates, so no overlay rectangle here.
-                    BoundingBoxImage(imagePath = scan.imagePath, boundingBox = null)
-                    Box(
-                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
-                    ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilledTonalIconButton(onClick = {
-                                rescan(scanViewModel, scan.category, File(scan.imagePath), onRescan)
-                            }) {
-                                Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.history_rescan))
-                            }
-                            FilledTonalIconButton(onClick = { isCropping = true }) {
-                                Icon(Icons.Filled.Crop, contentDescription = stringResource(R.string.review_crop))
+                // Searched-set entries have no local photo — the remote image
+                // URL is only a thumbnail, so there's nothing to crop/rescan.
+                if (scan.imagePath.isNotBlank() && !scan.imagePath.startsWith("http")) {
+                    Box {
+                        // Only the bounding box's confidence score is persisted to
+                        // history, not its coordinates, so no overlay rectangle here.
+                        BoundingBoxImage(imagePath = scan.imagePath, boundingBox = null)
+                        Box(
+                            modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
+                        ) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilledTonalIconButton(onClick = {
+                                    rescan(scanViewModel, scan.category, File(scan.imagePath), onRescan)
+                                }) {
+                                    Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.history_rescan))
+                                }
+                                FilledTonalIconButton(onClick = { isCropping = true }) {
+                                    Icon(Icons.Filled.Crop, contentDescription = stringResource(R.string.review_crop))
+                                }
                             }
                         }
                     }
+                    Spacer(Modifier.height(16.dp))
                 }
-                Spacer(Modifier.height(16.dp))
 
                 if (colors.isNotEmpty() && !hideColors) {
                     ColorPredictionRow(

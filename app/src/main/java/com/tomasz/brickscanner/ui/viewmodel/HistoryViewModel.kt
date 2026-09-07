@@ -34,6 +34,16 @@ class HistoryViewModel(
         viewModelScope.launch { repository.deleteScan(scan) }
     }
 
+    /** Logs a manual "search by set number" lookup into the scan history. */
+    fun recordSetSearch(setNumber: String, bricklinkUrl: String) {
+        viewModelScope.launch { repository.recordSetSearch(setNumber, bricklinkUrl) }
+    }
+
+    /** Stamps the searched-set history entry with its BrickLink image/title once loaded. */
+    fun stampSetSearch(setNumber: String, imageUrl: String?, title: String?) {
+        viewModelScope.launch { repository.stampSetSearch(setNumber, imageUrl, title) }
+    }
+
     fun deleteSelected(ids: Set<Long>) {
         viewModelScope.launch { repository.deleteScans(ids) }
     }

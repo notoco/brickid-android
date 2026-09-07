@@ -83,10 +83,10 @@
     <string name="webview_share">Udostępnij link</string>
     <string name="webview_find_instructions">Znajdź instrukcję budowy</string>
     <string name="webview_instructions_title">Instrukcja – %1$s</string>
-    <string name="webview_instructions_save">Zapisz jako instrukcję dla tego zestawu</string>
-    <string name="webview_instructions_unsave">Usuń zapisaną instrukcję</string>
+    <string name="webview_favorite_set">Dodaj zestaw do ulubionych</string>
+    <string name="webview_unfavorite_set">Usuń zestaw z ulubionych</string>
     <string name="saved_instructions_title">Zapisane instrukcje</string>
-    <string name="saved_instructions_empty">Nie masz jeszcze zapisanych instrukcji — otwórz stronę z instrukcją zestawu i dotknij gwiazdki, żeby ją tu zapisać.</string>
+    <string name="saved_instructions_empty">Nie masz jeszcze zapisanych instrukcji.</string>
     <string name="saved_instructions_remove">Usuń</string>
     <string name="webview_download_started">Pobieranie:</string>
 

@@ -52,4 +52,17 @@ class FavoritesViewModel(
     fun remove(favorite: FavoriteEntity) {
         viewModelScope.launch { repository.removeFavorite(favorite) }
     }
+
+    fun isSetFavorite(setNumber: String): Boolean = favoriteKeys.value.contains("set:$setNumber")
+
+    /** Toggles a manually searched set (no photo upload, opens on BrickLink) as a favorite. */
+    fun toggleSetFavorite(setNumber: String, name: String, url: String, imgUrl: String = "") {
+        viewModelScope.launch {
+            if (isSetFavorite(setNumber)) {
+                repository.removeSetFavorite(setNumber)
+            } else {
+                repository.addSetFavorite(setNumber, name, url, imgUrl)
+            }
+        }
+    }
 }

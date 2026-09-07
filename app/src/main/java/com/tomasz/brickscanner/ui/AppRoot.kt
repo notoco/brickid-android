@@ -113,6 +113,7 @@ fun AppRoot(
     // It's scoped to the minifig_scan destination instead.
     val instructionLinks by instructionLinkViewModel.links.collectAsState()
     val instructionSourceOrder by settingsViewModel.instructionSourceOrder.collectAsState()
+    val favoriteKeys by favoritesViewModel.favoriteKeys.collectAsState()
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: ROUTE_SCAN
@@ -126,6 +127,9 @@ fun AppRoot(
     // back-stack entry's id so it resets for every new "web/" visit.
     var webViewLiveUrl by remember(backStackEntry?.id) { mutableStateOf<String?>(null) }
     var webViewLiveTitle by remember(backStackEntry?.id) { mutableStateOf<String?>(null) }
+    // BrickLink set image discovered on the page once it finished loading —
+    // used for the searched-set favorite thumbnail and the history entry.
+    var webViewLiveImageUrl by remember(backStackEntry?.id) { mutableStateOf<String?>(null) }
     // setId is the brickognize/BrickLink set number (e.g. "42143-1") when the
     // linked page is a set's BrickLink catalog page — lets the WebView top
     // bar offer a "find instructions" shortcut. Null for parts/figs/anything
@@ -250,18 +254,14 @@ fun AppRoot(
                                         }
                                     }
                                 }
-                                val isSaved = instructionLinks[setId]?.url == liveUrl
+                                val isSetFavorite = favoriteKeys.contains("set:$setId")
                                 IconButton(onClick = {
-                                    if (isSaved) {
-                                        instructionLinkViewModel.remove(setId)
-                                    } else {
-                                        instructionLinkViewModel.save(setId, liveUrl, sourceLabelFor(liveUrl), liveTitle)
-                                    }
+                                    favoritesViewModel.toggleSetFavorite(setId, liveTitle, liveUrl, webViewLiveImageUrl.orEmpty())
                                 }) {
                                     Icon(
-                                        if (isSaved) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                                        if (isSetFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
                                         contentDescription = stringResource(
-                                            if (isSaved) R.string.webview_instructions_unsave else R.string.webview_instructions_save
+                                            if (isSetFavorite) R.string.webview_unfavorite_set else R.string.webview_favorite_set
                                         )
                                     )
                                 }
@@ -332,6 +332,9 @@ fun AppRoot(
                     onScanMinifigBox = { navController.navigate(ROUTE_MINIFIG_SCAN) },
                     onSetSearch = { setNumber ->
                         val bricklinkUrl = "https://www.bricklink.com/v2/catalog/catalogitem.page?S=${Uri.encode(setNumber)}"
+                        // Recorded straight into the normal scan history so a
+                        // looked-up set shows up there just like any scan.
+                        historyViewModel.recordSetSearch(setNumber, bricklinkUrl)
                         navController.navigate(
                             "web/${Uri.encode("BrickLink – $setNumber")}/${Uri.encode(bricklinkUrl)}/${Uri.encode(setNumber)}"
                         )
@@ -415,11 +418,20 @@ fun AppRoot(
                 )
             ) { entry ->
                 val encodedUrl = entry.arguments?.getString("url") ?: ""
+                val routeSetId = entry.arguments?.getString("setId")
+                    ?.let { Uri.decode(it) }
+                    ?.takeIf { it != "none" }
                 WebViewScreen(
                     url = Uri.decode(encodedUrl),
                     onPageChanged = { pageTitle, pageUrl ->
                         webViewLiveTitle = pageTitle
                         webViewLiveUrl = pageUrl
+                    },
+                    onSetImageFound = { imageUrl ->
+                        webViewLiveImageUrl = imageUrl
+                        if (routeSetId != null) {
+                            historyViewModel.stampSetSearch(routeSetId, imageUrl, webViewLiveTitle)
+                        }
                     }
                 )
             }

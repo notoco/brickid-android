@@ -1,15 +1,18 @@
 # BrickID
 
-An Android app to identify LEGO® bricks, sets, and minifigures by photo — point your camera at a piece and get matching catalog items with confidence scores.
+An Android app to identify LEGO® bricks, sets, and minifigures by photo — point your camera at a piece and get matching catalog items with confidence scores. It also scans blind-bag box codes and lets you look up any set by its number on BrickLink.
 
-Built with Kotlin, Jetpack Compose, and CameraX. Recognition is powered by the public (unofficial) [brickognize.com](https://brickognize.com) API.
+Built with Kotlin, Jetpack Compose, and CameraX. Photo recognition is powered by the public (unofficial) [brickognize.com](https://brickognize.com) API; blind-bag code recognition uses Google ML Kit.
 
 ## Features
 
 - Live camera preview with tap-to-focus, or pick a photo from your gallery
 - Recognize parts, sets, or minifigures (separate API endpoints per category)
-- Local scan history (Room database) with thumbnails and full result lists
-- Result links (e.g. BrickLink) open in an in-app WebView, not an external browser
+- **Search a set by number** (e.g. `6698`) straight from the Scan screen — the set lands directly in your scan history (with its BrickLink photo and real name) and opens in the in-app WebView, where you can find building instructions or star it as a Favorite
+- Blind-bag collectible minifigure identification by scanning the Data Matrix box code
+- Local scan history (Room database) with thumbnails, full result lists, and per-item instruction lookup
+- Favorites with BrickLink-style XML export, plus full backup/restore (import too)
+- Result links (e.g. BrickLink, BrickOwl, Rebrickable, Brickset) open in an in-app WebView, not an external browser; building-instruction PDFs can be downloaded there
 - Share a match via the Android share sheet
 - Fully localized: English (default) and Polish, following the system language
 - Client-side image downscaling before upload for faster recognition
