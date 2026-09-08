@@ -56,9 +56,12 @@ import com.tomasz.brickscanner.R
 import com.tomasz.brickscanner.data.CollectedMinifig
 import com.tomasz.brickscanner.data.CollectedPart
 import com.tomasz.brickscanner.data.FavoriteEntity
+import com.tomasz.brickscanner.data.ScanCategory
 import com.tomasz.brickscanner.data.buildWantedListXml
 import com.tomasz.brickscanner.data.favoriteKey
+import com.tomasz.brickscanner.data.itemTypeToCategory
 import com.tomasz.brickscanner.network.CandidateItem
+import com.tomasz.brickscanner.ui.components.CategoryBadge
 import com.tomasz.brickscanner.ui.components.ItemActionButtons
 import com.tomasz.brickscanner.ui.components.ItemCard
 import com.tomasz.brickscanner.ui.viewmodel.CatalogFigure
@@ -250,16 +253,22 @@ private fun CollectedFigureRow(
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(figure.name, style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    buildString {
-                        append("ID: ${figure.slug} · ${figure.series}")
-                        if (figure.qty > 1) append(" · ×${figure.qty}")
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CategoryBadge(itemTypeToCategory(figure.type))
+                    if (itemTypeToCategory(figure.type) != null) {
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text(
+                        buildString {
+                            append("ID: ${figure.slug} · ${figure.series}")
+                            if (figure.qty > 1) append(" · ×${figure.qty}")
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
             ItemActionButtons(
                 isSet = figure.type == "set",
@@ -448,11 +457,17 @@ private fun PartRow(
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(part.name, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                part.id,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CategoryBadge(ScanCategory.PARTS)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    part.id,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
         ItemActionButtons(
             isSet = false,

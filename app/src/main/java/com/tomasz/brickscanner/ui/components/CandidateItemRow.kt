@@ -44,7 +44,9 @@ import coil.compose.AsyncImage
 import com.tomasz.brickscanner.R
 import com.tomasz.brickscanner.data.ALL_BUY_SOURCES
 import com.tomasz.brickscanner.data.ALL_INSTRUCTION_SOURCES
+import com.tomasz.brickscanner.data.itemTypeToCategory
 import com.tomasz.brickscanner.network.CandidateItem
+import com.tomasz.brickscanner.ui.components.CategoryBadge
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -123,19 +125,29 @@ fun CandidateItemRow(
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(item.name, style = MaterialTheme.typography.bodyLarge)
-                val idAndCategory = listOfNotNull(
-                    stringResource(R.string.results_item_id, item.id),
-                    item.category
-                ).joinToString(" · ")
-                Text(
-                    idAndCategory,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.clickable {
-                        clipboard.setText(AnnotatedString(item.id))
-                        Toast.makeText(context, idCopiedLabel, Toast.LENGTH_SHORT).show()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val category = itemTypeToCategory(item.type)
+                    if (category != null) {
+                        CategoryBadge(category)
+                        Spacer(modifier = Modifier.width(6.dp))
                     }
-                )
+                    Text(
+                        if (category != null) {
+                            stringResource(R.string.results_item_id, item.id)
+                        } else {
+                            listOfNotNull(
+                                stringResource(R.string.results_item_id, item.id),
+                                item.category
+                            ).joinToString(" · ")
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.clickable {
+                            clipboard.setText(AnnotatedString(item.id))
+                            Toast.makeText(context, idCopiedLabel, Toast.LENGTH_SHORT).show()
+                        }
+                    )
+                }
             }
             // Capped to three 48dp icons per line (see ItemActionButtons), so
             // the cluster wraps to a couple of tidy lines instead of squeezing

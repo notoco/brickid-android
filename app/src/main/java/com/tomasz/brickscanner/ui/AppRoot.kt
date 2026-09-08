@@ -26,6 +26,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -123,6 +124,7 @@ fun AppRoot(
     val instructionSourceOrder by settingsViewModel.instructionSourceOrder.collectAsState()
     val buySourceOrder by settingsViewModel.buySourceOrder.collectAsState()
     val favoriteKeys by favoritesViewModel.favoriteKeys.collectAsState()
+    val minifigIds by collectionViewModel.minifigIds.collectAsState()
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: ROUTE_SCAN
@@ -283,6 +285,30 @@ fun AppRoot(
                                         )
                                     )
                                 }
+                                val isCollectedSet = minifigIds.contains(setId)
+                                val setSeriesLabel = stringResource(R.string.category_sets)
+                                IconButton(onClick = {
+                                    // A set found by number can be collected
+                                    // straight from its page, like any scan result.
+                                    collectionViewModel.toggleCollectedItem(
+                                        id = setId,
+                                        name = liveTitle,
+                                        imgUrl = webViewLiveImageUrl.orEmpty(),
+                                        series = setSeriesLabel,
+                                        type = "set",
+                                        url = liveUrl
+                                    )
+                                }) {
+                                    Icon(
+                                        Icons.Filled.Inventory2,
+                                        contentDescription = stringResource(R.string.collection_add_figure),
+                                        tint = if (isCollectedSet) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        }
+                                    )
+                                }
                             }
                             IconButton(onClick = {
                                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -392,6 +418,11 @@ fun AppRoot(
             composable(ROUTE_HISTORY) {
                 HistoryScreen(
                     viewModel = historyViewModel,
+                    favoritesViewModel = favoritesViewModel,
+                    collectionViewModel = collectionViewModel,
+                    instructionSourceOrder = instructionSourceOrder,
+                    buySourceOrder = buySourceOrder,
+                    onOpenLink = openLink,
                     onOpenDetail = { id -> navController.navigate("history_detail/$id") }
                 )
             }

@@ -118,7 +118,7 @@ class MinifigScanViewModel(
                 // UI (sound/haptics) and record it in the collection.
                 if (seenSlugs.add(entry.slug)) {
                     viewModelScope.launch {
-                        collectionRepository.upsertMinifig(entry.slug, entry.name, imageUrl, series)
+                        collectionRepository.upsertMinifig(entry.slug, entry.name, imageUrl, series, "fig")
                     }
                     _matchEvents.tryEmit(entry.slug)
                 }

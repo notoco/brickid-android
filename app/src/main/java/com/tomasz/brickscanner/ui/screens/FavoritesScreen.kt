@@ -54,6 +54,7 @@ import com.tomasz.brickscanner.data.InstructionLinkEntity
 import com.tomasz.brickscanner.data.ScanCategory
 import com.tomasz.brickscanner.data.buildWantedListXml
 import com.tomasz.brickscanner.data.itemTypeToCategory
+import com.tomasz.brickscanner.ui.components.CategoryBadge
 import com.tomasz.brickscanner.ui.components.ItemActionButtons
 import com.tomasz.brickscanner.ui.components.ItemCard
 import com.tomasz.brickscanner.ui.label
@@ -256,14 +257,19 @@ private fun FavoriteRow(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(favorite.name, style = MaterialTheme.typography.bodyLarge)
-                    val idAndCategory = listOfNotNull("ID: ${favorite.itemId}", favorite.category).joinToString(" · ")
-                    Text(
-                        idAndCategory,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CategoryBadge(itemTypeToCategory(favorite.type))
+                        if (itemTypeToCategory(favorite.type) != null) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
+                        Text(
+                            "ID: ${favorite.itemId}" + if (favorite.category != null) " · ${favorite.category}" else "",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
                 // Same cluster as scan results/details — one shared component.
                 ItemActionButtons(

@@ -50,10 +50,15 @@ import coil.compose.AsyncImage
 import com.tomasz.brickscanner.R
 import com.tomasz.brickscanner.data.ScanCategory
 import com.tomasz.brickscanner.data.ScanEntity
+import com.tomasz.brickscanner.data.favoriteKey
 import com.tomasz.brickscanner.data.itemTypeToCategory
 import com.tomasz.brickscanner.network.CandidateItem
+import com.tomasz.brickscanner.ui.components.CategoryBadge
+import com.tomasz.brickscanner.ui.components.ItemActionButtons
 import com.tomasz.brickscanner.ui.components.ItemCard
 import com.tomasz.brickscanner.ui.label
+import com.tomasz.brickscanner.ui.viewmodel.CollectionViewModel
+import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
 import com.tomasz.brickscanner.ui.viewmodel.HistoryViewModel
 import kotlinx.coroutines.delay
 import kotlinx.serialization.decodeFromString
@@ -63,12 +68,23 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlin.math.roundToInt
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
-fun HistoryScreen(viewModel: HistoryViewModel, onOpenDetail: (Long) -> Unit) {
+fun HistoryScreen(
+    viewModel: HistoryViewModel,
+    favoritesViewModel: FavoritesViewModel,
+    collectionViewModel: CollectionViewModel,
+    instructionSourceOrder: List<String>,
+    buySourceOrder: List<String>,
+    onOpenLink: (title: String, url: String, setId: String?) -> Unit,
+    onOpenDetail: (Long) -> Unit
+) {
     val history by viewModel.history.collectAsState()
+    val favoriteKeys by favoritesViewModel.favoriteKeys.collectAsState()
+    val collectionParts by collectionViewModel.parts.collectAsState()
+    val partsIds = remember(collectionParts) { collectionParts.map { it.id }.toSet() }
+    val minifigIds by collectionViewModel.minifigIds.collectAsState()
     var query by remember { mutableStateOf("") }
     var categoryFilter by remember { mutableStateOf<ScanCategory?>(null) }
     var selectedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
@@ -170,6 +186,14 @@ fun HistoryScreen(viewModel: HistoryViewModel, onOpenDetail: (Long) -> Unit) {
                         scan = scan,
                         selected = scan.id in selectedIds,
                         selectionMode = selectedIds.isNotEmpty(),
+                        favoriteKeys = favoriteKeys,
+                        partsIds = partsIds,
+                        minifigIds = minifigIds,
+                        favoritesViewModel = favoritesViewModel,
+                        collectionViewModel = collectionViewModel,
+                        instructionSourceOrder = instructionSourceOrder,
+                        buySourceOrder = buySourceOrder,
+                        onOpenLink = onOpenLink,
                         onClick = {
                             if (selectedIds.isNotEmpty()) {
                                 selectedIds = if (scan.id in selectedIds) selectedIds - scan.id else selectedIds + scan.id
@@ -227,10 +251,28 @@ private fun HistoryRow(
     scan: ScanEntity,
     selected: Boolean,
     selectionMode: Boolean,
+    favoriteKeys: Set<String>,
+    partsIds: Set<String>,
+    minifigIds: Set<String>,
+    favoritesViewModel: FavoritesViewModel,
+    collectionViewModel: CollectionViewModel,
+    instructionSourceOrder: List<String>,
+    buySourceOrder: List<String>,
+    onOpenLink: (title: String, url: String, setId: String?) -> Unit,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onDelete: () -> Unit
 ) {
+    // The scan's top match, decoded the same way the detail screen shows it —
+    // gives the row its category badge and the identical action toggles
+    // (favorite / add-to-collection / add-to-parts) as Favorites & Collection.
+    val top = remember(scan) {
+        runCatching { Json.decodeFromString<List<CandidateItem>>(scan.resultsJson).firstOrNull() }.getOrNull()
+    }
+    val category = top?.let { itemTypeToCategory(it.type) }
+        ?: runCatching { ScanCategory.valueOf(scan.category) }.getOrNull()
+    val seriesLabel = if (top != null) itemTypeToCategory(top.type)?.label() ?: "" else ""
+
     ItemCard(
         onClick = onClick,
         onLongClick = onLongClick,
@@ -267,19 +309,56 @@ private fun HistoryRow(
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(scan.topResultName ?: stringResource(R.string.history_no_match), style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    "${categoryLabel(scan.category)} • ${formatTimestamp(scan.timestamp)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    scan.topResultName ?: stringResource(R.string.history_no_match),
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (category != null) {
+                        CategoryBadge(category)
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text(
+                        formatTimestamp(scan.timestamp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
-            scan.topResultScore?.let {
-                Text("${(it * 100).roundToInt()}%")
-            }
-            if (!selectionMode) {
+            if (top != null && !selectionMode) {
+                ItemActionButtons(
+                    isSet = top.type == "set",
+                    name = top.name,
+                    id = top.id,
+                    shareUrl = top.external_sites.firstOrNull()?.url,
+                    onOpenLink = onOpenLink,
+                    isFavorite = favoriteKeys.contains(favoriteKey(top)),
+                    onToggleFavorite = { favoritesViewModel.toggleFavorite(top) },
+                    instructionSourceOrder = instructionSourceOrder,
+                    buySourceOrder = buySourceOrder,
+                    onAddToCollection = {
+                        if (top.id in partsIds) collectionViewModel.removePart(top.id)
+                        else collectionViewModel.addPart(top.id, top.name, top.img_url)
+                    },
+                    inCollection = top.id in partsIds,
+                    onToggleCollected = if (top.type == "set" || top.type == "fig") {
+                        {
+                            collectionViewModel.toggleCollectedItem(
+                                id = top.id,
+                                name = top.name,
+                                imgUrl = top.img_url,
+                                series = seriesLabel,
+                                type = top.type,
+                                url = top.external_sites.firstOrNull()?.url
+                            )
+                        }
+                    } else null,
+                    collected = top.id in minifigIds,
+                    onRemove = onDelete
+                )
+            } else if (!selectionMode) {
                 IconButton(onClick = onDelete) {
                     Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.history_delete))
                 }
@@ -287,10 +366,6 @@ private fun HistoryRow(
         }
     )
 }
-
-@Composable
-private fun categoryLabel(raw: String): String =
-    runCatching { ScanCategory.valueOf(raw) }.getOrNull()?.label() ?: raw
 
 // Auto-mode scans store category="AUTO" regardless of what was actually
 // found, so filtering by scan mode alone misses e.g. a part found while
