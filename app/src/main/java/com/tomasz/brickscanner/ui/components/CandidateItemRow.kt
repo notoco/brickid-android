@@ -60,7 +60,8 @@ fun CandidateItemRow(
     onOpenSavedInstructions: (() -> Unit)? = null,
     instructionSourceOrder: List<String> = ALL_INSTRUCTION_SOURCES,
     buySourceOrder: List<String> = ALL_BUY_SOURCES,
-    onAddToCollection: (() -> Unit)? = null
+    onAddToCollection: (() -> Unit)? = null,
+    inCollection: Boolean = false
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -148,7 +149,8 @@ fun CandidateItemRow(
                 savedInstructionSource = savedInstructionSource,
                 instructionSourceOrder = instructionSourceOrder,
                 buySourceOrder = buySourceOrder,
-                onAddToCollection = onAddToCollection
+                onAddToCollection = onAddToCollection,
+                inCollection = inCollection
             )
         }
 

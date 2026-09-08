@@ -71,6 +71,8 @@ fun ResultsScreen(
     val hideFeedback by settingsViewModel.hideFeedback.collectAsState()
     val hideColors by settingsViewModel.hideColors.collectAsState()
     val isBroadening by viewModel.isBroadening.collectAsState()
+    val collectionParts by collectionViewModel.parts.collectAsState()
+    val partsIds = remember(collectionParts) { collectionParts.map { it.id }.toSet() }
 
     if (state == null) {
         // A failed prediction must not strand the user on an indefinite
@@ -212,8 +214,10 @@ fun ResultsScreen(
                     instructionSourceOrder = instructionSourceOrder,
                     buySourceOrder = buySourceOrder,
                     onAddToCollection = {
-                        collectionViewModel.addPart(item.id, item.name, item.img_url)
-                    }
+                        if (item.id in partsIds) collectionViewModel.removePart(item.id)
+                        else collectionViewModel.addPart(item.id, item.name, item.img_url)
+                    },
+                    inCollection = item.id in partsIds
                 )
                 HorizontalDivider()
             }

@@ -77,6 +77,8 @@ fun FavoritesScreen(
     val favorites by viewModel.favorites.collectAsState()
     var query by remember { mutableStateOf("") }
     var categoryFilter by remember { mutableStateOf<ScanCategory?>(null) }
+    val collectionParts by collectionViewModel.parts.collectAsState()
+    val partsIds = remember(collectionParts) { collectionParts.map { it.id }.toSet() }
 
     if (favorites.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -181,8 +183,10 @@ fun FavoritesScreen(
                         instructionSourceOrder = instructionSourceOrder,
                         buySourceOrder = buySourceOrder,
                         onAddToCollection = {
-                            collectionViewModel.addPart(favorite.itemId, favorite.name, favorite.imgUrl)
-                        }
+                            if (favorite.itemId in partsIds) collectionViewModel.removePart(favorite.itemId)
+                            else collectionViewModel.addPart(favorite.itemId, favorite.name, favorite.imgUrl)
+                        },
+                        inCollection = favorite.itemId in partsIds
                     )
                     HorizontalDivider()
                 }
@@ -201,7 +205,8 @@ private fun FavoriteRow(
     onOpenSavedInstructions: (() -> Unit)? = null,
     instructionSourceOrder: List<String> = ALL_INSTRUCTION_SOURCES,
     buySourceOrder: List<String> = ALL_BUY_SOURCES,
-    onAddToCollection: (() -> Unit)? = null
+    onAddToCollection: (() -> Unit)? = null,
+    inCollection: Boolean = false
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -257,7 +262,8 @@ private fun FavoriteRow(
                 savedInstructionSource = savedInstructionSource,
                 instructionSourceOrder = instructionSourceOrder,
                 buySourceOrder = buySourceOrder,
-                onAddToCollection = onAddToCollection
+                onAddToCollection = onAddToCollection,
+                inCollection = inCollection
             )
         }
         if (savedInstructionSource != null && onOpenSavedInstructions != null) {

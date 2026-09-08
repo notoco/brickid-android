@@ -52,7 +52,8 @@ fun ItemActionButtons(
     savedInstructionSource: String? = null,
     instructionSourceOrder: List<String> = ALL_INSTRUCTION_SOURCES,
     buySourceOrder: List<String> = ALL_BUY_SOURCES,
-    onAddToCollection: (() -> Unit)? = null
+    onAddToCollection: (() -> Unit)? = null,
+    inCollection: Boolean = false
 ) {
     val context = LocalContext.current
     val instructionsTitle = stringResource(R.string.webview_instructions_title, name)
@@ -138,6 +139,7 @@ fun ItemActionButtons(
                 Icon(
                     Icons.Filled.Checklist,
                     contentDescription = stringResource(R.string.collection_add_part),
+                    tint = if (inCollection) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(24.dp)
                 )
             }

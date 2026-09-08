@@ -70,6 +70,8 @@ fun HistoryDetailScreen(
     val favoriteKeys by favoritesViewModel.favoriteKeys.collectAsState()
     val hideFeedback by settingsViewModel.hideFeedback.collectAsState()
     val hideColors by settingsViewModel.hideColors.collectAsState()
+    val collectionParts by collectionViewModel.parts.collectAsState()
+    val partsIds = remember(collectionParts) { collectionParts.map { it.id }.toSet() }
     var feedbackGiven by remember(scanId) { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
     var colorFeedbackGiven by remember(scanId) { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
     var feedbackMessage by remember { mutableStateOf<String?>(null) }
@@ -178,8 +180,10 @@ fun HistoryDetailScreen(
                     instructionSourceOrder = instructionSourceOrder,
                     buySourceOrder = buySourceOrder,
                     onAddToCollection = {
-                        collectionViewModel.addPart(item.id, item.name, item.img_url)
-                    }
+                        if (item.id in partsIds) collectionViewModel.removePart(item.id)
+                        else collectionViewModel.addPart(item.id, item.name, item.img_url)
+                    },
+                    inCollection = item.id in partsIds
                 )
                 HorizontalDivider()
             }
