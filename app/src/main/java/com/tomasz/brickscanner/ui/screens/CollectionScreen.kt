@@ -56,6 +56,7 @@ import com.tomasz.brickscanner.data.CollectedPart
 import com.tomasz.brickscanner.data.FavoriteEntity
 import com.tomasz.brickscanner.data.ScanCategory
 import com.tomasz.brickscanner.data.buildWantedListXml
+import com.tomasz.brickscanner.data.bricklinkItemImageUrl
 import com.tomasz.brickscanner.data.favoriteKey
 import com.tomasz.brickscanner.data.itemTypeToCategory
 import com.tomasz.brickscanner.network.CandidateItem
@@ -342,6 +343,11 @@ private fun CollectedFigureRow(
         )
     }
     val isFavorite = favoriteKeys.contains(favoriteKey(candidate))
+    // Sets searched by number have no photo of their own — fall back to the
+    // deterministic BrickLink CDN thumbnail.
+    val imgUrl = remember(figure) {
+        figure.imgUrl.ifBlank { bricklinkItemImageUrl(figure.type, figure.slug) }
+    }
     // Row tap opens the item where it lives (only scan-added collection items
     // carry a link); the action buttons below always work. The item is already
     // in the collection, so the cluster shows the rest of the actions only —
@@ -349,7 +355,7 @@ private fun CollectedFigureRow(
     ItemListRow(
         onClick = figure.url?.let { url -> { onOpenLink(figure.name, url, null) } },
         content = {
-            FigureThumbnail(imgUrl = figure.imgUrl, description = figure.name)
+            FigureThumbnail(imgUrl = imgUrl, description = figure.name)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(figure.name, style = MaterialTheme.typography.bodyLarge)

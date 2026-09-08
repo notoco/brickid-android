@@ -57,6 +57,7 @@ import com.tomasz.brickscanner.data.CollectionRepository
 import com.tomasz.brickscanner.data.MinifigCatalogRepository
 import com.tomasz.brickscanner.data.ScanRepository
 import com.tomasz.brickscanner.data.SettingsRepository
+import com.tomasz.brickscanner.data.bricklinkItemImageUrl
 import com.tomasz.brickscanner.ui.viewmodel.InstructionLinkViewModel
 import com.tomasz.brickscanner.ui.camera.copyUriToScanFile
 import com.tomasz.brickscanner.ui.camera.deleteCropFiles
@@ -275,8 +276,10 @@ fun AppRoot(
                                     }
                                 }
                                 val isSetFavorite = favoriteKeys.contains("set:$setId")
+                                val setImageUrl = webViewLiveImageUrl.orEmpty()
+                                    .ifBlank { bricklinkItemImageUrl("set", setId) }
                                 IconButton(onClick = {
-                                    favoritesViewModel.toggleSetFavorite(setId, liveTitle, liveUrl, webViewLiveImageUrl.orEmpty())
+                                    favoritesViewModel.toggleSetFavorite(setId, liveTitle, liveUrl, setImageUrl)
                                 }) {
                                     Icon(
                                         if (isSetFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
@@ -290,10 +293,13 @@ fun AppRoot(
                                 IconButton(onClick = {
                                     // A set found by number can be collected
                                     // straight from its page, like any scan result.
+                                    // Its catalog thumbnail comes from the page
+                                    // image (or the deterministic BrickLink CDN
+                                    // URL when the page image wasn't scraped).
                                     collectionViewModel.toggleCollectedItem(
                                         id = setId,
                                         name = liveTitle,
-                                        imgUrl = webViewLiveImageUrl.orEmpty(),
+                                        imgUrl = setImageUrl,
                                         series = setSeriesLabel,
                                         type = "set",
                                         url = liveUrl

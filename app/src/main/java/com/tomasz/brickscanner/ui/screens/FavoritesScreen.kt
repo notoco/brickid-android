@@ -53,6 +53,7 @@ import com.tomasz.brickscanner.data.FavoriteEntity
 import com.tomasz.brickscanner.data.InstructionLinkEntity
 import com.tomasz.brickscanner.data.ScanCategory
 import com.tomasz.brickscanner.data.buildWantedListXml
+import com.tomasz.brickscanner.data.bricklinkItemImageUrl
 import com.tomasz.brickscanner.data.itemTypeToCategory
 import com.tomasz.brickscanner.ui.components.CategoryBadge
 import com.tomasz.brickscanner.ui.components.ItemActionButtons
@@ -222,12 +223,17 @@ private fun FavoriteRow(
     onToggleCollected: (() -> Unit)? = null,
     collected: Boolean = false
 ) {
+    // Sets searched by number have no photo of their own — fall back to the
+    // deterministic BrickLink CDN thumbnail.
+    val imgUrl = remember(favorite) {
+        favorite.imgUrl.ifBlank { bricklinkItemImageUrl(favorite.type, favorite.itemId) }
+    }
     Column(modifier = Modifier.fillMaxWidth()) {
         ItemListRow(
             onClick = onClick,
             enabled = favorite.url != null,
             content = {
-                if (favorite.imgUrl.isBlank()) {
+                if (imgUrl.isBlank()) {
                     Box(
                         modifier = Modifier
                             .size(56.dp)
@@ -243,7 +249,7 @@ private fun FavoriteRow(
                     }
                 } else {
                     AsyncImage(
-                        model = favorite.imgUrl,
+                        model = imgUrl,
                         contentDescription = favorite.name,
                         modifier = Modifier
                             .size(56.dp)

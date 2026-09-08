@@ -16,3 +16,14 @@ fun itemTypeToCategory(type: String?): ScanCategory? = when (type) {
     "fig" -> ScanCategory.FIGS
     else -> null
 }
+
+// A set searched by number carries no photo of its own, but the BrickLink
+// catalog image is deterministic — fall back to the CDN thumbnail when we
+// only have the set number ("76217-1", or a bare "76217" which BrickLink
+// serves as the -1 variant). Returns "" for anything that isn't a set, so
+// callers can keep on showing their placeholder.
+fun bricklinkItemImageUrl(itemType: String?, itemId: String): String {
+    if (itemType != "set") return ""
+    val fullId = if (itemId.matches(Regex("""\d+-\d+"""))) itemId else "$itemId-1"
+    return "https://img.bricklink.com/ItemImage/SN/0/$fullId.jpg"
+}
