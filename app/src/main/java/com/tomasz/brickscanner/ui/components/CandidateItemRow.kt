@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.tomasz.brickscanner.R
+import com.tomasz.brickscanner.data.ALL_BUY_SOURCES
 import com.tomasz.brickscanner.data.ALL_INSTRUCTION_SOURCES
 import com.tomasz.brickscanner.network.CandidateItem
 import kotlin.math.roundToInt
@@ -57,7 +58,9 @@ fun CandidateItemRow(
     onToggleFavorite: (() -> Unit)? = null,
     savedInstructionSource: String? = null,
     onOpenSavedInstructions: (() -> Unit)? = null,
-    instructionSourceOrder: List<String> = ALL_INSTRUCTION_SOURCES
+    instructionSourceOrder: List<String> = ALL_INSTRUCTION_SOURCES,
+    buySourceOrder: List<String> = ALL_BUY_SOURCES,
+    onAddToCollection: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -143,7 +146,9 @@ fun CandidateItemRow(
                 isFavorite = isFavorite,
                 onToggleFavorite = onToggleFavorite,
                 savedInstructionSource = savedInstructionSource,
-                instructionSourceOrder = instructionSourceOrder
+                instructionSourceOrder = instructionSourceOrder,
+                buySourceOrder = buySourceOrder,
+                onAddToCollection = onAddToCollection
             )
         }
 

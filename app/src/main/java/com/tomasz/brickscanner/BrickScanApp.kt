@@ -5,6 +5,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import com.tomasz.brickscanner.data.AppDatabase
 import com.tomasz.brickscanner.data.BackupManager
+import com.tomasz.brickscanner.data.CollectionRepository
 import com.tomasz.brickscanner.data.MinifigCatalogRepository
 import com.tomasz.brickscanner.data.ScanRepository
 import com.tomasz.brickscanner.data.SettingsRepository
@@ -19,6 +20,8 @@ class BrickScanApp : Application() {
         private set
     lateinit var minifigCatalogRepository: MinifigCatalogRepository
         private set
+    lateinit var collectionRepository: CollectionRepository
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -27,6 +30,7 @@ class BrickScanApp : Application() {
         settingsRepository = SettingsRepository(this)
         backupManager = BackupManager(this, db.scanDao(), db.favoriteDao(), db.instructionLinkDao(), db)
         minifigCatalogRepository = MinifigCatalogRepository(this)
+        collectionRepository = CollectionRepository(this)
 
         // Applied here (process start, before any Activity/Compose content is
         // built) rather than in MainActivity so the very first frame is

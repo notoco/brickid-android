@@ -3,6 +3,7 @@
 
     <string name="nav_scan">Scan</string>
     <string name="nav_history">History</string>
+    <string name="nav_collection">Collection</string>
     <string name="nav_favorites">Favorites</string>
 
     <string name="category_auto">Auto</string>
@@ -26,7 +27,6 @@
     <string name="minifig_scan_hint">Point at the codes — figures will pop up as you sweep</string>
     <string name="minifig_scan_open_bricklink">Search on BrickLink</string>
 
-    <string name="error_prefix">Error: %1$s</string>
     <string name="error_unknown">Couldn\'t recognize the photo</string>
 
     <string name="results_title">Results</string>
@@ -130,6 +130,15 @@
     <string name="settings_move_up">Move up</string>
     <string name="settings_move_down">Move down</string>
 
+    <string name="settings_buy_sources_title">Buy sources</string>
+    <string name="settings_buy_sources_desc">Choose which shops show up in the buy menu, and in what order</string>
+
+    <string name="settings_minifig_thumb_title">Minifigure image size</string>
+    <string name="settings_minifig_thumb_desc">Larger images auto-shrink so they never overlap when several codes are on screen</string>
+    <string name="settings_minifig_thumb_small">Small (fits the code)</string>
+    <string name="settings_minifig_thumb_medium">Medium (2× the code)</string>
+    <string name="settings_minifig_thumb_large">Large (up to 1/5 of screen)</string>
+
     <string name="settings_sort_title">Sorting</string>
     <string name="settings_sort_history">History</string>
     <string name="settings_sort_favorites">Favorites</string>
@@ -158,4 +167,17 @@
     <string name="settings_stats_total_favorites">Favorites</string>
     <string name="settings_stats_top_category">Most scanned</string>
     <string name="settings_stats_top_category_value">%1$s (%2$d)</string>
+
+    <string name="collection_title">Collection</string>
+    <string name="collection_figures">Figures</string>
+    <string name="collection_parts">Parts</string>
+    <string name="collection_empty">Nothing collected yet.\nScan a minifigure box or switch to the Parts tab to start a wishlist.</string>
+    <string name="collection_add_part">Add to parts list</string>
+    <string name="collection_series_progress">%1$d/%2$d collected</string>
+    <string name="collection_series_count">%1$d figure(s)</string>
+    <string name="collection_series_qty">×%1$d</string>
+    <string name="collection_series_empty">Loading the catalog…</string>
+    <string name="collection_parts_empty">No parts on your list yet.\nTap the checklist icon on any part to add it here.</string>
+    <string name="collection_collected">Collected</string>
+    <string name="collection_remove_part">Remove from list</string>
 </resources>

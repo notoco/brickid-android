@@ -14,6 +14,12 @@ private val Context.settingsDataStore by preferencesDataStore(name = "settings")
 
 enum class SortOrder { DATE_DESC, DATE_ASC, NAME_ASC, SCORE_DESC }
 
+// How big the minifigure thumbnail shown over a scanned blind-bag code is
+// relative to the code's on-screen size (before clamping to 1/5 of the view).
+enum class MinifigThumbSize(val multiplier: Float) {
+    SMALL(1f), MEDIUM(2f), LARGE(3f)
+}
+
 class SettingsRepository(private val context: Context) {
     private object Keys {
         val HIDE_FEEDBACK = booleanPreferencesKey("hide_feedback")
@@ -26,6 +32,8 @@ class SettingsRepository(private val context: Context) {
         val INSTRUCTION_SOURCE_ORDER = stringPreferencesKey("instruction_source_order") // comma-joined
         val HISTORY_SORT = stringPreferencesKey("history_sort") // SortOrder.name
         val FAVORITES_SORT = stringPreferencesKey("favorites_sort") // SortOrder.name
+        val MINIFIG_THUMB_SIZE = stringPreferencesKey("minifig_thumb_size") // MinifigThumbSize.name
+        val BUY_SOURCE_ORDER = stringPreferencesKey("buy_source_order") // comma-joined
     }
 
     val hideFeedback: Flow<Boolean> =
@@ -73,6 +81,23 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.FAVORITES_SORT]?.let { runCatching { SortOrder.valueOf(it) }.getOrNull() } ?: SortOrder.DATE_DESC
         }
 
+    val minifigThumbSize: Flow<MinifigThumbSize> =
+        context.settingsDataStore.data.map { prefs ->
+            prefs[Keys.MINIFIG_THUMB_SIZE]?.let { runCatching { MinifigThumbSize.valueOf(it) }.getOrNull() }
+                ?: MinifigThumbSize.MEDIUM
+        }
+
+    // Ordered list of ENABLED buy-source names — a source missing from this
+    // list is hidden from the buy picker menu. Defaults to every known source,
+    // in original (research-order) priority.
+    val buySourceOrder: Flow<List<String>> =
+        context.settingsDataStore.data.map { prefs ->
+            prefs[Keys.BUY_SOURCE_ORDER]
+                ?.split(",")
+                ?.filter { it.isNotBlank() }
+                ?: ALL_BUY_SOURCES
+        }
+
     suspend fun setHideFeedback(hide: Boolean) {
         context.settingsDataStore.edit { it[Keys.HIDE_FEEDBACK] = hide }
     }
@@ -111,6 +136,14 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setFavoritesSort(order: SortOrder) {
         context.settingsDataStore.edit { it[Keys.FAVORITES_SORT] = order.name }
+    }
+
+    suspend fun setMinifigThumbSize(size: MinifigThumbSize) {
+        context.settingsDataStore.edit { it[Keys.MINIFIG_THUMB_SIZE] = size.name }
+    }
+
+    suspend fun setBuySourceOrder(order: List<String>) {
+        context.settingsDataStore.edit { it[Keys.BUY_SOURCE_ORDER] = order.joinToString(",") }
     }
 
     // One-shot, blocking read of just the language preference — used at

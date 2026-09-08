@@ -31,11 +31,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.tomasz.brickscanner.R
+import com.tomasz.brickscanner.data.ALL_BUY_SOURCES
 import com.tomasz.brickscanner.data.ALL_INSTRUCTION_SOURCES
 import com.tomasz.brickscanner.data.InstructionLinkEntity
 import com.tomasz.brickscanner.data.favoriteKey
 import com.tomasz.brickscanner.ui.components.AutoDismissMessage
 import com.tomasz.brickscanner.ui.components.BoundingBoxImage
+import com.tomasz.brickscanner.ui.viewmodel.CollectionViewModel
 import com.tomasz.brickscanner.ui.components.CandidateItemRow
 import com.tomasz.brickscanner.ui.components.ColorPredictionRow
 import com.tomasz.brickscanner.ui.components.PhotoCropper
@@ -54,8 +56,10 @@ fun ResultsScreen(
     viewModel: ScanViewModel,
     favoritesViewModel: FavoritesViewModel,
     settingsViewModel: SettingsViewModel,
+    collectionViewModel: CollectionViewModel,
     instructionLinks: Map<String, InstructionLinkEntity> = emptyMap(),
     instructionSourceOrder: List<String> = ALL_INSTRUCTION_SOURCES,
+    buySourceOrder: List<String> = ALL_BUY_SOURCES,
     onOpenLink: (title: String, url: String, setId: String?) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -205,7 +209,11 @@ fun ResultsScreen(
                     onOpenSavedInstructions = savedLink?.let { link ->
                         { onOpenLink(link.title, link.url, item.id) }
                     },
-                    instructionSourceOrder = instructionSourceOrder
+                    instructionSourceOrder = instructionSourceOrder,
+                    buySourceOrder = buySourceOrder,
+                    onAddToCollection = {
+                        collectionViewModel.addPart(item.id, item.name, item.img_url)
+                    }
                 )
                 HorizontalDivider()
             }

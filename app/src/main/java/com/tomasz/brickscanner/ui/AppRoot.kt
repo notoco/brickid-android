@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Check
@@ -50,6 +51,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.tomasz.brickscanner.R
 import com.tomasz.brickscanner.data.BackupManager
+import com.tomasz.brickscanner.data.CollectionRepository
 import com.tomasz.brickscanner.data.MinifigCatalogRepository
 import com.tomasz.brickscanner.data.ScanRepository
 import com.tomasz.brickscanner.data.SettingsRepository
@@ -58,6 +60,7 @@ import com.tomasz.brickscanner.ui.camera.copyUriToScanFile
 import com.tomasz.brickscanner.ui.camera.deleteCropFiles
 import com.tomasz.brickscanner.ui.camera.deleteScanFiles
 import com.tomasz.brickscanner.ui.screens.AboutScreen
+import com.tomasz.brickscanner.ui.screens.CollectionScreen
 import com.tomasz.brickscanner.ui.screens.FavoritesScreen
 import com.tomasz.brickscanner.ui.screens.HistoryDetailScreen
 import com.tomasz.brickscanner.ui.screens.HistoryScreen
@@ -68,6 +71,7 @@ import com.tomasz.brickscanner.ui.screens.ScanScreen
 import com.tomasz.brickscanner.ui.screens.SavedInstructionsScreen
 import com.tomasz.brickscanner.ui.screens.SettingsScreen
 import com.tomasz.brickscanner.ui.screens.WebViewScreen
+import com.tomasz.brickscanner.ui.viewmodel.CollectionViewModel
 import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
 import com.tomasz.brickscanner.ui.viewmodel.HistoryViewModel
 import com.tomasz.brickscanner.ui.viewmodel.MinifigScanViewModel
@@ -81,6 +85,7 @@ private const val ROUTE_RESULTS = "results"
 private const val ROUTE_HISTORY = "history"
 private const val ROUTE_HISTORY_DETAIL = "history_detail/{scanId}"
 private const val ROUTE_FAVORITES = "favorites"
+private const val ROUTE_COLLECTION = "collection"
 private const val ROUTE_ABOUT = "about"
 private const val ROUTE_SETTINGS = "settings"
 private const val ROUTE_MINIFIG_SCAN = "minifig_scan"
@@ -94,17 +99,19 @@ fun AppRoot(
     settingsRepository: SettingsRepository,
     backupManager: BackupManager,
     minifigCatalogRepository: MinifigCatalogRepository,
+    collectionRepository: CollectionRepository,
     sharedImageUri: Uri? = null,
     onSharedImageConsumed: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val navController = rememberNavController()
     val factory = remember {
-        ViewModelFactory(repository, settingsRepository, backupManager, minifigCatalogRepository)
+        ViewModelFactory(repository, settingsRepository, backupManager, minifigCatalogRepository, collectionRepository)
     }
     val scanViewModel: ScanViewModel = viewModel(factory = factory)
     val historyViewModel: HistoryViewModel = viewModel(factory = factory)
     val favoritesViewModel: FavoritesViewModel = viewModel(factory = factory)
+    val collectionViewModel: CollectionViewModel = viewModel(factory = factory)
     val settingsViewModel: SettingsViewModel = viewModel(factory = factory)
     val instructionLinkViewModel: InstructionLinkViewModel = viewModel(factory = factory)
     // NOTE: MinifigScanViewModel is intentionally NOT created here — its init
@@ -113,11 +120,13 @@ fun AppRoot(
     // It's scoped to the minifig_scan destination instead.
     val instructionLinks by instructionLinkViewModel.links.collectAsState()
     val instructionSourceOrder by settingsViewModel.instructionSourceOrder.collectAsState()
+    val buySourceOrder by settingsViewModel.buySourceOrder.collectAsState()
     val favoriteKeys by favoritesViewModel.favoriteKeys.collectAsState()
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: ROUTE_SCAN
-    val isTopLevel = currentRoute == ROUTE_SCAN || currentRoute == ROUTE_HISTORY || currentRoute == ROUTE_FAVORITES
+    val isTopLevel = currentRoute == ROUTE_SCAN || currentRoute == ROUTE_HISTORY ||
+        currentRoute == ROUTE_COLLECTION || currentRoute == ROUTE_FAVORITES
     // The page actually on screen in the WebView right now — a source's
     // search page (e.g. ToysPeriod) navigates on to the real instructions
     // page from a tap inside the WebView itself, so the nav-arg url/title
@@ -302,6 +311,14 @@ fun AppRoot(
                         label = { Text(stringResource(R.string.nav_history)) }
                     )
                     NavigationBarItem(
+                        selected = currentRoute == ROUTE_COLLECTION,
+                        onClick = {
+                            navController.navigate(ROUTE_COLLECTION) { launchSingleTop = true }
+                        },
+                        icon = { Icon(Icons.Filled.Inventory2, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_collection)) }
+                    )
+                    NavigationBarItem(
                         selected = currentRoute == ROUTE_FAVORITES,
                         onClick = {
                             navController.navigate(ROUTE_FAVORITES) { launchSingleTop = true }
@@ -356,8 +373,10 @@ fun AppRoot(
                     viewModel = scanViewModel,
                     favoritesViewModel = favoritesViewModel,
                     settingsViewModel = settingsViewModel,
+                    collectionViewModel = collectionViewModel,
                     instructionLinks = instructionLinks,
                     instructionSourceOrder = instructionSourceOrder,
+                    buySourceOrder = buySourceOrder,
                     onOpenLink = openLink
                 )
             }
@@ -378,8 +397,10 @@ fun AppRoot(
                     favoritesViewModel = favoritesViewModel,
                     scanViewModel = scanViewModel,
                     settingsViewModel = settingsViewModel,
+                    collectionViewModel = collectionViewModel,
                     instructionLinks = instructionLinks,
                     instructionSourceOrder = instructionSourceOrder,
+                    buySourceOrder = buySourceOrder,
                     onOpenLink = openLink,
                     onRescan = { navController.navigate(ROUTE_RESULTS) }
                 )
@@ -389,8 +410,12 @@ fun AppRoot(
                     viewModel = favoritesViewModel,
                     instructionLinks = instructionLinks,
                     instructionSourceOrder = instructionSourceOrder,
+                    buySourceOrder = buySourceOrder,
                     onOpenLink = openLink
                 )
+            }
+            composable(ROUTE_COLLECTION) {
+                CollectionScreen(viewModel = collectionViewModel)
             }
             composable(ROUTE_ABOUT) {
                 AboutScreen(onOpenLink = openLink)
@@ -405,6 +430,7 @@ fun AppRoot(
                 val minifigScanViewModel: MinifigScanViewModel = viewModel(factory = factory)
                 MinifigScanScreen(
                     viewModel = minifigScanViewModel,
+                    settingsViewModel = settingsViewModel,
                     favoritesViewModel = favoritesViewModel,
                     onOpenLink = openLink
                 )

@@ -47,6 +47,8 @@ import com.tomasz.brickscanner.R
 import com.tomasz.brickscanner.data.ALL_INSTRUCTION_SOURCES
 import com.tomasz.brickscanner.data.ScanCategory
 import com.tomasz.brickscanner.data.SortOrder
+import com.tomasz.brickscanner.data.ALL_BUY_SOURCES
+import com.tomasz.brickscanner.data.MinifigThumbSize
 import com.tomasz.brickscanner.ui.label
 import com.tomasz.brickscanner.ui.viewmodel.SettingsViewModel
 import kotlinx.coroutines.delay
@@ -66,6 +68,8 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     val instructionSourceOrder by viewModel.instructionSourceOrder.collectAsState()
     val historySort by viewModel.historySort.collectAsState()
     val favoritesSort by viewModel.favoritesSort.collectAsState()
+    val minifigThumbSize by viewModel.minifigThumbSize.collectAsState()
+    val buySourceOrder by viewModel.buySourceOrder.collectAsState()
 
     var resultMessage by remember { mutableStateOf<String?>(null) }
     var showImportConfirm by remember { mutableStateOf(false) }
@@ -199,6 +203,29 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             )
         }
         Spacer(Modifier.height(8.dp))
+        Text(
+            stringResource(R.string.settings_minifig_thumb_title),
+            style = MaterialTheme.typography.bodyLarge
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(R.string.settings_minifig_thumb_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(4.dp))
+        listOf(
+            MinifigThumbSize.SMALL to stringResource(R.string.settings_minifig_thumb_small),
+            MinifigThumbSize.MEDIUM to stringResource(R.string.settings_minifig_thumb_medium),
+            MinifigThumbSize.LARGE to stringResource(R.string.settings_minifig_thumb_large)
+        ).forEach { (size, label) ->
+            RadioRow(
+                label = label,
+                selected = minifigThumbSize == size,
+                onClick = { viewModel.setMinifigThumbSize(size) }
+            )
+        }
+        Spacer(Modifier.height(8.dp))
         SettingRow(
             title = stringResource(R.string.settings_shutter_sound),
             description = stringResource(R.string.settings_shutter_sound_desc),
@@ -244,6 +271,44 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 IconButton(
                     enabled = enabled && position < instructionSourceOrder.size - 1,
                     onClick = { viewModel.moveInstructionSource(name, 1) }
+                ) {
+                    Icon(Icons.Filled.ArrowDownward, contentDescription = stringResource(R.string.settings_move_down))
+                }
+            }
+        }
+
+        SectionDivider()
+
+        Text(stringResource(R.string.settings_buy_sources_title), style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(R.string.settings_buy_sources_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(8.dp))
+        val hiddenBuySources = ALL_BUY_SOURCES.filterNot { it in buySourceOrder }
+        (buySourceOrder + hiddenBuySources).forEach { name ->
+            val enabled = name in buySourceOrder
+            val position = buySourceOrder.indexOf(name)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Checkbox(
+                    checked = enabled,
+                    onCheckedChange = { viewModel.setBuySourceEnabled(name, it) }
+                )
+                Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                IconButton(
+                    enabled = enabled && position > 0,
+                    onClick = { viewModel.moveBuySource(name, -1) }
+                ) {
+                    Icon(Icons.Filled.ArrowUpward, contentDescription = stringResource(R.string.settings_move_up))
+                }
+                IconButton(
+                    enabled = enabled && position < buySourceOrder.size - 1,
+                    onClick = { viewModel.moveBuySource(name, 1) }
                 ) {
                     Icon(Icons.Filled.ArrowDownward, contentDescription = stringResource(R.string.settings_move_down))
                 }

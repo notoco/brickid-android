@@ -3,6 +3,7 @@ package com.tomasz.brickscanner.ui.screens
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.MediaActionSound
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -23,29 +24,36 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FlashOff
+import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,18 +64,27 @@ import com.tomasz.brickscanner.R
 import com.tomasz.brickscanner.data.favoriteKey
 import com.tomasz.brickscanner.network.CandidateItem
 import com.tomasz.brickscanner.ui.camera.BarcodeCameraPreview
+import com.tomasz.brickscanner.ui.shareCatalogItemAsImage
 import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
 import com.tomasz.brickscanner.ui.viewmodel.MinifigDetection
 import com.tomasz.brickscanner.ui.viewmodel.MinifigScanViewModel
+import com.tomasz.brickscanner.ui.viewmodel.SettingsViewModel
+import kotlinx.coroutines.launch
 import kotlin.math.max
+import kotlin.math.sqrt
 
-// Chips scale with the code's own on-screen size, clamped to stay readable.
+// Chips scale with the code's own on-screen size multiplied by the user's
+// chosen factor, and never grow above 1/5 of the camera view — nor into a
+// neighbouring code's space, however many codes are on screen.
 private const val MIN_CHIP_DP = 40f
-private const val MAX_CHIP_DP = 200f
+private const val MAX_CHIP_FRACTION = 0.2f
+
+private data class CodeAnchor(val code: String, val x: Float, val y: Float)
 
 @Composable
 fun MinifigScanScreen(
     viewModel: MinifigScanViewModel,
+    settingsViewModel: SettingsViewModel,
     favoritesViewModel: FavoritesViewModel,
     onOpenLink: (title: String, url: String, setId: String?) -> Unit
 ) {
@@ -87,11 +104,31 @@ fun MinifigScanScreen(
 
     val state by viewModel.state.collectAsState()
     val favoriteKeys by favoritesViewModel.favoriteKeys.collectAsState()
+    val thumbSize by settingsViewModel.minifigThumbSize.collectAsState()
+    val shutterSoundEnabled by settingsViewModel.shutterSound.collectAsState()
+    val shutterVibrationEnabled by settingsViewModel.shutterVibration.collectAsState()
+
+    var torchOn by remember { mutableStateOf(false) }
+    var torchAvailable by remember { mutableStateOf(false) }
+    val hapticFeedback = LocalHapticFeedback.current
+    val shutterSound = remember { MediaActionSound().apply { load(MediaActionSound.SHUTTER_CLICK) } }
+    DisposableEffect(Unit) {
+        onDispose { shutterSound.release() }
+    }
+    // One short sound + vibration whenever a new figure resolves on screen.
+    LaunchedEffect(Unit) {
+        viewModel.matchEvents.collect {
+            if (shutterSoundEnabled) shutterSound.play(MediaActionSound.SHUTTER_CLICK)
+            if (shutterVibrationEnabled) hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+        }
+    }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         if (hasCameraPermission) {
             BarcodeCameraPreview(
                 modifier = Modifier.fillMaxSize(),
+                torchEnabled = torchOn,
+                onTorchAvailable = { torchAvailable = it },
                 onCodesDetected = viewModel::onCodesDetected
             )
             Surface(
@@ -106,10 +143,25 @@ fun MinifigScanScreen(
                 )
             }
 
+            if (torchAvailable) {
+                FilledIconButton(
+                    onClick = { torchOn = !torchOn },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 24.dp, end = 12.dp)
+                ) {
+                    Icon(
+                        if (torchOn) Icons.Filled.FlashOn else Icons.Filled.FlashOff,
+                        contentDescription = stringResource(R.string.scan_toggle_flash)
+                    )
+                }
+            }
+
             // Anchor a result chip over every code the camera currently sees —
             // sweep across a stack of boxes to reveal them all at once. The
-            // chip image scales with the code itself so it never spills over
-            // onto neighbouring boxes.
+            // chip is sized from the code itself × the user's chosen factor
+            // and can reach up to 1/5 of the camera view, but never grows
+            // into a neighbouring code's space.
             val contentWidth = maxWidth.value
             val contentHeight = maxHeight.value
             if (state.detections.isNotEmpty()) {
@@ -120,20 +172,33 @@ fun MinifigScanScreen(
                 val offX = (contentWidth - screenW) / 2f
                 val offY = (contentHeight - screenH) / 2f
                 val selectedCode = state.selectedCode
-                state.detections.forEach { detection ->
-                    if (detection.item == null && !detection.notInCatalog) return@forEach
-                    val codeX = detection.x * screenW + offX
-                    val codeY = detection.y * screenH + offY
-                    val imageW = (detection.boxW * screenW).coerceIn(MIN_CHIP_DP, MAX_CHIP_DP)
-                    val imageH = (detection.boxH * screenH).coerceIn(MIN_CHIP_DP, MAX_CHIP_DP)
+                // Centres of every resolved code on screen, in dp — the
+                // normalized coords live in the same 4:3 frame as the preview.
+                val anchors = state.detections.mapNotNull { d ->
+                    if (d.item == null && !d.notInCatalog) null
+                    else CodeAnchor(d.code, d.x * screenW + offX, d.y * screenH + offY)
+                }
+                val maxChip = contentHeight * MAX_CHIP_FRACTION
+                anchors.forEach { anchor ->
+                    val detection = state.detections.find { it.code == anchor.code } ?: return@forEach
+                    val codeSize = max(detection.boxW * screenW, detection.boxH * screenH)
+                    val nearest = anchors.minOfOrNull { other ->
+                        if (other.code == anchor.code) Float.MAX_VALUE
+                        else sqrt(
+                            (other.x - anchor.x) * (other.x - anchor.x) +
+                                (other.y - anchor.y) * (other.y - anchor.y)
+                        )
+                    } ?: Float.MAX_VALUE
+                    val chipSize = (codeSize * thumbSize.multiplier)
+                        .coerceIn(MIN_CHIP_DP, minOf(maxChip, nearest * 0.9f))
                     MinifigDetectionChip(
                         detection = detection,
-                        imageWidth = imageW,
+                        imageWidth = chipSize,
                         selected = detection.code == selectedCode,
                         onClick = { viewModel.select(detection.code) },
                         modifier = Modifier.offset(
-                            x = (codeX - imageW / 2).dp,
-                            y = (codeY - imageH / 2).dp
+                            x = (anchor.x - chipSize / 2).dp,
+                            y = (anchor.y - chipSize / 2).dp
                         )
                     )
                 }
@@ -247,6 +312,7 @@ private fun MinifigResultCard(
     val clipboard = LocalClipboardManager.current
     val idCopiedLabel = stringResource(R.string.results_id_copied)
     val primarySite = item.external_sites.firstOrNull()
+    val scope = rememberCoroutineScope()
 
     Surface(
         modifier = modifier,
@@ -302,19 +368,27 @@ private fun MinifigResultCard(
                     )
                 }
                 OutlinedIconButton(onClick = {
-                    val shareText = buildString {
-                        append(item.name)
-                        append(" (ID: ${item.id})")
-                        primarySite?.let { site ->
-                            append("\n")
-                            append(site.url)
+                    // Share the figure as a ready-made card image (photo +
+                    // name + series); text-only fallback if that fails.
+                    scope.launch {
+                        val detail = listOfNotNull("ID: ${item.id}", item.category).joinToString(" · ")
+                        val shared = shareCatalogItemAsImage(context, item.img_url, item.name, detail)
+                        if (!shared) {
+                            val shareText = buildString {
+                                append(item.name)
+                                append(" (ID: ${item.id})")
+                                primarySite?.let { site ->
+                                    append("\n")
+                                    append(site.url)
+                                }
+                            }
+                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, shareText)
+                            }
+                            context.startActivity(Intent.createChooser(shareIntent, null))
                         }
                     }
-                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, shareText)
-                    }
-                    context.startActivity(Intent.createChooser(shareIntent, null))
                 }) {
                     Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.results_share))
                 }

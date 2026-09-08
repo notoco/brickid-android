@@ -9,13 +9,16 @@ Built with Kotlin, Jetpack Compose, and CameraX. Photo recognition is powered by
 - Live camera preview with tap-to-focus, or pick a photo from your gallery
 - Recognize parts, sets, or minifigures (separate API endpoints per category)
 - **Search a set by number** (e.g. `6689`) straight from the Scan screen — the set lands directly in your scan history (with its BrickLink photo and real name) and opens in the in-app WebView, where you can find building instructions or star it as a Favorite
-- On any set result: one-tap share, building-instruction lookup, and a "buy" menu with Allegro/OLX/eBay/Google Shopping offers — same buttons everywhere (scan results, scan details, favorites)
-- Blind-bag collectible minifigure identification by scanning the box Data Matrix / QR code — continuous live scanning that shows the figure thumbnails anchored over every code in the frame at once (up to 5 boxes, image scaled to the code, name below), so you can sweep an entire case of boxes
+- On any set result: one-tap share, building-instruction lookup, and a "buy" menu with Allegro/OLX/eBay/Google Shopping/BrickOwl offers — same buttons everywhere (scan results, scan details, favorites); which services appear and in what order is configurable in Settings, and any part can be added to a parts wishlist straight from the results
+- Blind-bag collectible minifigure identification by scanning the box Data Matrix / QR code — continuous live scanning that shows the figure thumbnails anchored over every code in the frame at once (up to 5 boxes, size configurable in Settings, never overlapping a neighbour, name below), so you can sweep an entire case of boxes; a torch toggle lights up low-light boxes and a short sound + vibration confirms each new match
+- Collection screen: your recognized figures (auto-collected per series with counts) plus a per-series checklist of the whole blind-bag catalog ("what's left of this series"), and a parts wishlist — any scanned part can be jotted down and ticked off later
+- Share a match via the Android share sheet — as text, or as a ready-made card image (figure photo + name + series) from the blind-bag scanner
 - Classic photo crop after capture: drag and resize the selection rectangle (8 handles) to set the recognition area, with pinch-to-zoom still available
 - Local scan history (Room database) with thumbnails, full result lists, and per-item instruction lookup
 - Favorites with BrickLink-style XML export, plus full backup/restore (import too)
 - Result links (e.g. BrickLink, BrickOwl, Rebrickable, Brickset) open in an in-app WebView, not an external browser; building-instruction PDFs can be downloaded there
 - Share a match via the Android share sheet
+- Numeric keypad when typing a set number to look up
 - Fully localized: English (default) and Polish, following the system language
 - Client-side image downscaling before upload for faster recognition
 
@@ -24,7 +27,7 @@ Built with Kotlin, Jetpack Compose, and CameraX. Photo recognition is powered by
 - **UI:** Jetpack Compose, Material 3, Navigation Compose
 - **Camera:** CameraX (`camera-core`, `camera-camera2`, `camera-lifecycle`, `camera-view`)
 - **Networking:** Retrofit + OkHttp + kotlinx.serialization
-- **Persistence:** Room
+- **Persistence:** Room + DataStore (settings, collection)
 - **Images:** Coil
 
 ## Building

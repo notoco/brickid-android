@@ -5,11 +5,15 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tomasz.brickscanner.data.MinifigCatalogRepository
+import com.tomasz.brickscanner.data.CollectionRepository
 import com.tomasz.brickscanner.network.CandidateItem
 import com.tomasz.brickscanner.network.ExternalSite
 import com.tomasz.brickscanner.ui.camera.CodeDetection
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
@@ -35,9 +39,23 @@ data class MinifigDetection(
     val frameH: Int
 )
 
-class MinifigScanViewModel(private val catalogRepository: MinifigCatalogRepository) : ViewModel() {
+class MinifigScanViewModel(
+    private val catalogRepository: MinifigCatalogRepository,
+    private val collectionRepository: CollectionRepository
+) : ViewModel() {
     private val _state = MutableStateFlow(MinifigScanUiState())
     val state: StateFlow<MinifigScanUiState> = _state.asStateFlow()
+
+    // Fires once every time a box code resolves to a NEW figure during this
+    // session — the screen plays a sound/vibrates on it. (Saving the figure
+    // to the collection is piggy-backed on the same transition, so every
+    // repeat scan bumps the qty but doesn't re-trigger feedback.)
+    private val _matchEvents = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    val matchEvents: SharedFlow<String> = _matchEvents.asSharedFlow()
+
+    // Slug per resolved code is recorded here so the same figure scanned all
+    // session long only counts/notifies once until it leaves the frame.
+    private val seenSlugs = ConcurrentHashMap.newKeySet<String>()
 
     // Resolution caches: base code -> found item, plus a set of codes already
     // confirmed absent from the catalog. Written from the resolution coroutine
@@ -84,17 +102,26 @@ class MinifigScanViewModel(private val catalogRepository: MinifigCatalogReposito
             val match = index[code]
             if (match != null) {
                 val (entry, series) = match
+                val imageUrl = catalogRepository.imageUrl(entry)
                 val searchUrl = "https://www.bricklink.com/catalogList.asp?catType=M&q=" + Uri.encode(entry.name)
                 resolved[rawCode] = CandidateItem(
                     id = entry.slug,
                     name = entry.name,
-                    img_url = catalogRepository.imageUrl(entry),
+                    img_url = imageUrl,
                     external_sites = listOf(ExternalSite("bricklink", searchUrl)),
                     category = series,
                     type = "fig",
                     score = 1.0
                 )
                 unknown.remove(rawCode)
+                // First resolution of this figure in this session: notify the
+                // UI (sound/haptics) and record it in the collection.
+                if (seenSlugs.add(entry.slug)) {
+                    viewModelScope.launch {
+                        collectionRepository.upsertMinifig(entry.slug, entry.name, imageUrl, series)
+                    }
+                    _matchEvents.tryEmit(entry.slug)
+                }
             }
             // Push the (possibly upgraded) result for this code into the UI.
             refresh()

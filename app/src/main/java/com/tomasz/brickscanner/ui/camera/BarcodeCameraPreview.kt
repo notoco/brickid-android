@@ -121,6 +121,8 @@ private fun startAnalysis(
 @Composable
 fun BarcodeCameraPreview(
     modifier: Modifier = Modifier,
+    torchEnabled: Boolean = false,
+    onTorchAvailable: (Boolean) -> Unit = {},
     onCodesDetected: (List<CodeDetection>) -> Unit
 ) {
     val context = LocalContext.current
@@ -137,6 +139,8 @@ fun BarcodeCameraPreview(
         )
     }
     var cameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
+    // The bound Camera — held so the torch toggle can reach cameraControl.
+    var camera by remember { mutableStateOf<androidx.camera.core.Camera?>(null) }
     // ML Kit's process() runs on a dedicated background thread — on the main
     // executor every analyzed frame would block the UI thread.
     val analyzerExecutor = remember { Executors.newSingleThreadExecutor() }
@@ -147,6 +151,13 @@ fun BarcodeCameraPreview(
     var analysisUseCase by remember { mutableStateOf<ImageAnalysis?>(null) }
 
     AndroidView(factory = { previewView }, modifier = modifier)
+
+    // Mirror the torch state onto the camera whenever the caller flips it.
+    LaunchedEffect(torchEnabled) {
+        camera?.let { c ->
+            if (c.cameraInfo.hasFlashUnit()) c.cameraControl.enableTorch(torchEnabled)
+        }
+    }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -191,12 +202,15 @@ fun BarcodeCameraPreview(
             analysisUseCase = analysis
 
             provider.unbindAll()
-            provider.bindToLifecycle(
+            val boundCamera = provider.bindToLifecycle(
                 lifecycleOwner,
                 CameraSelector.DEFAULT_BACK_CAMERA,
                 preview,
                 analysis
             )
+            camera = boundCamera
+            onTorchAvailable(boundCamera.cameraInfo.hasFlashUnit())
+            if (torchEnabled) boundCamera.cameraControl.enableTorch(true)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start barcode camera", e)
         }

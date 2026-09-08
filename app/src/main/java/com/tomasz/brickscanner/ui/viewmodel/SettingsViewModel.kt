@@ -4,9 +4,11 @@ import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tomasz.brickscanner.data.ALL_BUY_SOURCES
 import com.tomasz.brickscanner.data.ALL_INSTRUCTION_SOURCES
 import com.tomasz.brickscanner.data.BackupManager
 import com.tomasz.brickscanner.data.MinifigCatalogRepository
+import com.tomasz.brickscanner.data.MinifigThumbSize
 import com.tomasz.brickscanner.data.ScanCategory
 import com.tomasz.brickscanner.data.ScanRepository
 import com.tomasz.brickscanner.data.SettingsRepository
@@ -60,6 +62,12 @@ class SettingsViewModel(
 
     val favoritesSort: StateFlow<SortOrder> = settingsRepository.favoritesSort
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SortOrder.DATE_DESC)
+
+    val minifigThumbSize: StateFlow<MinifigThumbSize> = settingsRepository.minifigThumbSize
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), MinifigThumbSize.MEDIUM)
+
+    val buySourceOrder: StateFlow<List<String>> = settingsRepository.buySourceOrder
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ALL_BUY_SOURCES)
 
     val stats: StateFlow<HistoryStats> = combine(
         repository.observeHistory(),
@@ -135,6 +143,35 @@ class SettingsViewModel(
 
     fun setFavoritesSort(order: SortOrder) {
         viewModelScope.launch { settingsRepository.setFavoritesSort(order) }
+    }
+
+    fun setMinifigThumbSize(size: MinifigThumbSize) {
+        viewModelScope.launch { settingsRepository.setMinifigThumbSize(size) }
+    }
+
+    fun setBuySourceEnabled(name: String, enabled: Boolean) {
+        viewModelScope.launch {
+            val current = buySourceOrder.value
+            val updated = if (enabled) {
+                if (name in current) current else current + name
+            } else {
+                current - name
+            }
+            settingsRepository.setBuySourceOrder(updated)
+        }
+    }
+
+    fun moveBuySource(name: String, delta: Int) {
+        viewModelScope.launch {
+            val current = buySourceOrder.value.toMutableList()
+            val index = current.indexOf(name)
+            if (index < 0) return@launch
+            val newIndex = (index + delta).coerceIn(0, current.size - 1)
+            if (newIndex == index) return@launch
+            current.removeAt(index)
+            current.add(newIndex, name)
+            settingsRepository.setBuySourceOrder(current)
+        }
     }
 
     fun refreshMinifigCatalog(onResult: (Boolean) -> Unit) {

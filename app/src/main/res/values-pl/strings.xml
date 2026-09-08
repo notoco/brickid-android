@@ -3,6 +3,7 @@
 
     <string name="nav_scan">Skanuj</string>
     <string name="nav_history">Historia</string>
+    <string name="nav_collection">Kolekcja</string>
     <string name="nav_favorites">Ulubione</string>
 
     <string name="category_auto">Auto</string>
@@ -26,7 +27,6 @@
     <string name="minifig_scan_hint">Wyceluj w kody — figurki pojawią się w trakcie przejazdu</string>
     <string name="minifig_scan_open_bricklink">Szukaj na BrickLink</string>
 
-    <string name="error_prefix">Błąd: %1$s</string>
     <string name="error_unknown">Nie udało się rozpoznać zdjęcia</string>
 
     <string name="results_title">Wyniki</string>
@@ -130,6 +130,15 @@
     <string name="settings_move_up">Przenieś w górę</string>
     <string name="settings_move_down">Przenieś w dół</string>
 
+    <string name="settings_buy_sources_title">Serwisy zakupowe</string>
+    <string name="settings_buy_sources_desc">Wybierz, które sklepy pojawiają się w menu zakupu i w jakiej kolejności</string>
+
+    <string name="settings_minifig_thumb_title">Rozmiar obrazka minifigurki</string>
+    <string name="settings_minifig_thumb_desc">Większe obrazki automatycznie się zmniejszają, żeby nie nachodziły na siebie przy kilku kodach</string>
+    <string name="settings_minifig_thumb_small">Mały (dopasowany do kodu)</string>
+    <string name="settings_minifig_thumb_medium">Średni (2× kod)</string>
+    <string name="settings_minifig_thumb_large">Duży (do 1/5 ekranu)</string>
+
     <string name="settings_sort_title">Sortowanie</string>
     <string name="settings_sort_history">Historia</string>
     <string name="settings_sort_favorites">Ulubione</string>
@@ -158,4 +167,17 @@
     <string name="settings_stats_total_favorites">Ulubione</string>
     <string name="settings_stats_top_category">Najczęściej skanowane</string>
     <string name="settings_stats_top_category_value">%1$s (%2$d)</string>
+
+    <string name="collection_title">Kolekcja</string>
+    <string name="collection_figures">Figurki</string>
+    <string name="collection_parts">Części</string>
+    <string name="collection_empty">Pusto — nic jeszcze nie zebrane.\nZeskanuj kartonik figury albo przejdź do zakładki Części, by zacząć listę.</string>
+    <string name="collection_add_part">Dodaj do listy części</string>
+    <string name="collection_series_progress">%1$d/%2$d zebranych</string>
+    <string name="collection_series_count">%1$d fig.</string>
+    <string name="collection_series_qty">×%1$d</string>
+    <string name="collection_series_empty">Wczytywanie katalogu…</string>
+    <string name="collection_parts_empty">Brak części na liście.\nKliknij ikonę listy przy dowolnej części, by ją tu dodać.</string>
+    <string name="collection_collected">Zebrana</string>
+    <string name="collection_remove_part">Usuń z listy</string>
 </resources>

@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.tomasz.brickscanner.R
+import com.tomasz.brickscanner.data.ALL_BUY_SOURCES
 import com.tomasz.brickscanner.data.ALL_INSTRUCTION_SOURCES
 import com.tomasz.brickscanner.data.FavoriteEntity
 import com.tomasz.brickscanner.data.InstructionLinkEntity
@@ -68,6 +69,7 @@ fun FavoritesScreen(
     viewModel: FavoritesViewModel,
     instructionLinks: Map<String, InstructionLinkEntity> = emptyMap(),
     instructionSourceOrder: List<String> = ALL_INSTRUCTION_SOURCES,
+    buySourceOrder: List<String> = ALL_BUY_SOURCES,
     onOpenLink: (title: String, url: String, setId: String?) -> Unit
 ) {
     val favorites by viewModel.favorites.collectAsState()
@@ -174,7 +176,8 @@ fun FavoritesScreen(
                         onOpenSavedInstructions = savedLink?.let { link ->
                             { onOpenLink(link.title, link.url, favorite.itemId) }
                         },
-                        instructionSourceOrder = instructionSourceOrder
+                        instructionSourceOrder = instructionSourceOrder,
+                        buySourceOrder = buySourceOrder
                     )
                     HorizontalDivider()
                 }
@@ -191,7 +194,8 @@ private fun FavoriteRow(
     onOpenLink: (title: String, url: String, setId: String?) -> Unit,
     savedInstructionSource: String? = null,
     onOpenSavedInstructions: (() -> Unit)? = null,
-    instructionSourceOrder: List<String> = ALL_INSTRUCTION_SOURCES
+    instructionSourceOrder: List<String> = ALL_INSTRUCTION_SOURCES,
+    buySourceOrder: List<String> = ALL_BUY_SOURCES
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -245,7 +249,8 @@ private fun FavoriteRow(
                 isFavorite = true,
                 onToggleFavorite = onRemove,
                 savedInstructionSource = savedInstructionSource,
-                instructionSourceOrder = instructionSourceOrder
+                instructionSourceOrder = instructionSourceOrder,
+                buySourceOrder = buySourceOrder
             )
         }
         if (savedInstructionSource != null && onOpenSavedInstructions != null) {

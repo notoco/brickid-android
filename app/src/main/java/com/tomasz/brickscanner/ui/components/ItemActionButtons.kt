@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Star
@@ -29,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.tomasz.brickscanner.R
+import com.tomasz.brickscanner.data.ALL_BUY_SOURCES
 import com.tomasz.brickscanner.data.ALL_INSTRUCTION_SOURCES
 import com.tomasz.brickscanner.ui.buySources
 import com.tomasz.brickscanner.ui.instructionSources
@@ -48,7 +50,9 @@ fun ItemActionButtons(
     isFavorite: Boolean,
     onToggleFavorite: (() -> Unit)? = null,
     savedInstructionSource: String? = null,
-    instructionSourceOrder: List<String> = ALL_INSTRUCTION_SOURCES
+    instructionSourceOrder: List<String> = ALL_INSTRUCTION_SOURCES,
+    buySourceOrder: List<String> = ALL_BUY_SOURCES,
+    onAddToCollection: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val instructionsTitle = stringResource(R.string.webview_instructions_title, name)
@@ -112,7 +116,7 @@ fun ItemActionButtons(
                     expanded = showBuyMenu,
                     onDismissRequest = { showBuyMenu = false }
                 ) {
-                    buySources(id).forEach { (sourceName, sourceUrl) ->
+                    buySources(id, buySourceOrder).forEach { (sourceName, sourceUrl) ->
                         DropdownMenuItem(
                             text = { Text(sourceName) },
                             onClick = {
@@ -124,6 +128,18 @@ fun ItemActionButtons(
                         )
                     }
                 }
+            }
+        }
+        if (onAddToCollection != null) {
+            IconButton(
+                modifier = Modifier.size(48.dp),
+                onClick = { onAddToCollection() }
+            ) {
+                Icon(
+                    Icons.Filled.Checklist,
+                    contentDescription = stringResource(R.string.collection_add_part),
+                    modifier = Modifier.size(24.dp)
+                )
             }
         }
         IconButton(
