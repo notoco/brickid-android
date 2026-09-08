@@ -35,6 +35,7 @@ import com.tomasz.brickscanner.data.ALL_INSTRUCTION_SOURCES
 import com.tomasz.brickscanner.data.InstructionLinkEntity
 import com.tomasz.brickscanner.data.ScanCategory
 import com.tomasz.brickscanner.data.favoriteKey
+import com.tomasz.brickscanner.data.itemTypeToCategory
 import com.tomasz.brickscanner.network.CandidateColor
 import com.tomasz.brickscanner.network.CandidateItem
 import com.tomasz.brickscanner.ui.components.AutoDismissMessage
@@ -43,6 +44,7 @@ import com.tomasz.brickscanner.ui.viewmodel.CollectionViewModel
 import com.tomasz.brickscanner.ui.components.CandidateItemRow
 import com.tomasz.brickscanner.ui.components.ColorPredictionRow
 import com.tomasz.brickscanner.ui.components.PhotoCropper
+import com.tomasz.brickscanner.ui.label
 import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
 import com.tomasz.brickscanner.ui.viewmodel.HistoryViewModel
 import com.tomasz.brickscanner.ui.viewmodel.ScanViewModel
@@ -72,6 +74,7 @@ fun HistoryDetailScreen(
     val hideColors by settingsViewModel.hideColors.collectAsState()
     val collectionParts by collectionViewModel.parts.collectAsState()
     val partsIds = remember(collectionParts) { collectionParts.map { it.id }.toSet() }
+    val minifigIds by collectionViewModel.minifigIds.collectAsState()
     var feedbackGiven by remember(scanId) { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
     var colorFeedbackGiven by remember(scanId) { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
     var feedbackMessage by remember { mutableStateOf<String?>(null) }
@@ -158,6 +161,10 @@ fun HistoryDetailScreen(
 
             items(items) { item ->
                 val savedLink = if (item.type == "set") instructionLinks[item.id] else null
+                // Same "collect a set/figurine from a normal scan" affordance
+                // as the scan results screen.
+                val canCollect = item.type == "set" || item.type == "fig"
+                val seriesLabel = if (canCollect) itemTypeToCategory(item.type)?.label() ?: "" else ""
                 CandidateItemRow(
                     item = item,
                     onOpenLink = onOpenLink,
@@ -183,7 +190,20 @@ fun HistoryDetailScreen(
                         if (item.id in partsIds) collectionViewModel.removePart(item.id)
                         else collectionViewModel.addPart(item.id, item.name, item.img_url)
                     },
-                    inCollection = item.id in partsIds
+                    inCollection = item.id in partsIds,
+                    onToggleCollected = if (canCollect) {
+                        {
+                            collectionViewModel.toggleCollectedItem(
+                                id = item.id,
+                                name = item.name,
+                                imgUrl = item.img_url,
+                                series = seriesLabel,
+                                type = item.type,
+                                url = item.external_sites.firstOrNull()?.url
+                            )
+                        }
+                    } else null,
+                    collected = item.id in minifigIds
                 )
                 HorizontalDivider()
             }

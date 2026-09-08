@@ -10,6 +10,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Star
@@ -36,9 +38,10 @@ import com.tomasz.brickscanner.ui.buySources
 import com.tomasz.brickscanner.ui.instructionSources
 
 // One identical action cluster everywhere (scan results, scan details,
-// favorites): star + (menu) instructions + (menu) buy + share. Capped to two
-// 48dp icons per line so a 4-button set wraps to exactly two lines instead of
-// squeezing the name column.
+// favorites, the collection): star + (menu) instructions + (menu) buy +
+// add-to-collection + add-to-parts + share + (collection) remove. Capped to
+// three 48dp icons per line so the cluster wraps to at most two tidy lines
+// instead of squeezing the name column.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ItemActionButtons(
@@ -53,7 +56,10 @@ fun ItemActionButtons(
     instructionSourceOrder: List<String> = ALL_INSTRUCTION_SOURCES,
     buySourceOrder: List<String> = ALL_BUY_SOURCES,
     onAddToCollection: (() -> Unit)? = null,
-    inCollection: Boolean = false
+    inCollection: Boolean = false,
+    onToggleCollected: (() -> Unit)? = null,
+    collected: Boolean = false,
+    onRemove: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val instructionsTitle = stringResource(R.string.webview_instructions_title, name)
@@ -61,7 +67,7 @@ fun ItemActionButtons(
     var showInstructionsMenu by remember { mutableStateOf(false) }
     var showBuyMenu by remember { mutableStateOf(false) }
 
-    FlowRow(modifier = Modifier.width(100.dp)) {
+    FlowRow(modifier = Modifier.width(150.dp)) {
         if (onToggleFavorite != null) {
             IconButton(onClick = onToggleFavorite, modifier = Modifier.size(48.dp)) {
                 Icon(
@@ -131,6 +137,19 @@ fun ItemActionButtons(
                 }
             }
         }
+        if (onToggleCollected != null) {
+            IconButton(
+                modifier = Modifier.size(48.dp),
+                onClick = { onToggleCollected() }
+            ) {
+                Icon(
+                    Icons.Filled.Inventory2,
+                    contentDescription = stringResource(R.string.collection_add_figure),
+                    tint = if (collected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+        }
         if (onAddToCollection != null) {
             IconButton(
                 modifier = Modifier.size(48.dp),
@@ -167,6 +186,19 @@ fun ItemActionButtons(
                 contentDescription = stringResource(R.string.results_share),
                 modifier = Modifier.size(24.dp)
             )
+        }
+        if (onRemove != null) {
+            IconButton(
+                modifier = Modifier.size(48.dp),
+                onClick = { onRemove() }
+            ) {
+                Icon(
+                    Icons.Filled.Delete,
+                    contentDescription = stringResource(R.string.collection_remove_fig),
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
         }
     }
 }

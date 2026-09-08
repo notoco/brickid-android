@@ -35,6 +35,7 @@ import com.tomasz.brickscanner.data.ALL_BUY_SOURCES
 import com.tomasz.brickscanner.data.ALL_INSTRUCTION_SOURCES
 import com.tomasz.brickscanner.data.InstructionLinkEntity
 import com.tomasz.brickscanner.data.favoriteKey
+import com.tomasz.brickscanner.data.itemTypeToCategory
 import com.tomasz.brickscanner.ui.components.AutoDismissMessage
 import com.tomasz.brickscanner.ui.components.BoundingBoxImage
 import com.tomasz.brickscanner.ui.viewmodel.CollectionViewModel
@@ -71,9 +72,10 @@ fun ResultsScreen(
     val hideFeedback by settingsViewModel.hideFeedback.collectAsState()
     val hideColors by settingsViewModel.hideColors.collectAsState()
     val isBroadening by viewModel.isBroadening.collectAsState()
-    val collectionParts by collectionViewModel.parts.collectAsState()
-    val partsIds = remember(collectionParts) { collectionParts.map { it.id }.toSet() }
+val collectionParts by collectionViewModel.parts.collectAsState()
 
+    val partsIds = remember(collectionParts) { collectionParts.map { it.id }.toSet() }
+    val minifigIds by collectionViewModel.minifigIds.collectAsState()
     if (state == null) {
         // A failed prediction must not strand the user on an indefinite
         // spinner — show an error and let them go back via the top bar.
@@ -196,6 +198,11 @@ fun ResultsScreen(
 
             items(state.response.items, key = { it.id }) { item ->
                 val savedLink = if (item.type == "set") instructionLinks[item.id] else null
+                // Sets and figurines found by a normal scan can go straight
+                // onto the collection list — the row labels them with their
+                // category ("Zestaw"/"Figurka") instead of a blind-bag series.
+                val canCollect = item.type == "set" || item.type == "fig"
+                val seriesLabel = if (canCollect) itemTypeToCategory(item.type)?.label() ?: "" else ""
                 CandidateItemRow(
                     item = item,
                     onOpenLink = onOpenLink,
@@ -217,7 +224,20 @@ fun ResultsScreen(
                         if (item.id in partsIds) collectionViewModel.removePart(item.id)
                         else collectionViewModel.addPart(item.id, item.name, item.img_url)
                     },
-                    inCollection = item.id in partsIds
+                    inCollection = item.id in partsIds,
+                    onToggleCollected = if (canCollect) {
+                        {
+                            collectionViewModel.toggleCollectedItem(
+                                id = item.id,
+                                name = item.name,
+                                imgUrl = item.img_url,
+                                series = seriesLabel,
+                                type = item.type,
+                                url = item.external_sites.firstOrNull()?.url
+                            )
+                        }
+                    } else null,
+                    collected = item.id in minifigIds
                 )
                 HorizontalDivider()
             }

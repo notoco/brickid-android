@@ -61,7 +61,9 @@ fun CandidateItemRow(
     instructionSourceOrder: List<String> = ALL_INSTRUCTION_SOURCES,
     buySourceOrder: List<String> = ALL_BUY_SOURCES,
     onAddToCollection: (() -> Unit)? = null,
-    inCollection: Boolean = false
+    inCollection: Boolean = false,
+    onToggleCollected: (() -> Unit)? = null,
+    collected: Boolean = false
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -135,9 +137,9 @@ fun CandidateItemRow(
                     }
                 )
             }
-            // Capped to two 48dp icons per line (see ItemActionButtons), so the
-            // 4-button set cluster (star+instructions+buy+share) wraps to
-            // exactly two lines instead of squeezing the name column.
+            // Capped to three 48dp icons per line (see ItemActionButtons), so
+            // the cluster wraps to a couple of tidy lines instead of squeezing
+            // the name column.
             ItemActionButtons(
                 isSet = item.type == "set",
                 name = item.name,
@@ -150,7 +152,9 @@ fun CandidateItemRow(
                 instructionSourceOrder = instructionSourceOrder,
                 buySourceOrder = buySourceOrder,
                 onAddToCollection = onAddToCollection,
-                inCollection = inCollection
+                inCollection = inCollection,
+                onToggleCollected = onToggleCollected,
+                collected = collected
             )
         }
 

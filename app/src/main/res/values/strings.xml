@@ -182,4 +182,6 @@
     <string name="collection_collected">Collected</string>
     <string name="collection_remove_fig">Remove from collection</string>
     <string name="collection_remove_part">Remove from list</string>
+    <string name="collection_add_figure">Add to collection</string>
+    <string name="collection_export_bricklink">Export parts to BrickLink Wanted List (%1$d)</string>
 </resources>

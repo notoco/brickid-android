@@ -425,7 +425,13 @@ fun AppRoot(
                 )
             }
             composable(ROUTE_COLLECTION) {
-                CollectionScreen(viewModel = collectionViewModel)
+                CollectionScreen(
+                    viewModel = collectionViewModel,
+                    favoritesViewModel = favoritesViewModel,
+                    instructionSourceOrder = instructionSourceOrder,
+                    buySourceOrder = buySourceOrder,
+                    onOpenLink = openLink
+                )
             }
             composable(ROUTE_ABOUT) {
                 AboutScreen(onOpenLink = openLink)

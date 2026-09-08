@@ -4,7 +4,6 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +25,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -57,6 +55,7 @@ import com.tomasz.brickscanner.data.ScanCategory
 import com.tomasz.brickscanner.data.buildWantedListXml
 import com.tomasz.brickscanner.data.itemTypeToCategory
 import com.tomasz.brickscanner.ui.components.ItemActionButtons
+import com.tomasz.brickscanner.ui.components.ItemCard
 import com.tomasz.brickscanner.ui.label
 import com.tomasz.brickscanner.ui.viewmodel.CollectionViewModel
 import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
@@ -77,9 +76,10 @@ fun FavoritesScreen(
     val favorites by viewModel.favorites.collectAsState()
     var query by remember { mutableStateOf("") }
     var categoryFilter by remember { mutableStateOf<ScanCategory?>(null) }
-    val collectionParts by collectionViewModel.parts.collectAsState()
-    val partsIds = remember(collectionParts) { collectionParts.map { it.id }.toSet() }
+val collectionParts by collectionViewModel.parts.collectAsState()
 
+    val partsIds = remember(collectionParts) { collectionParts.map { it.id }.toSet() }
+    val minifigIds by collectionViewModel.minifigIds.collectAsState()
     if (favorites.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
@@ -167,6 +167,8 @@ fun FavoritesScreen(
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 items(filtered, key = { it.key }) { favorite ->
                     val savedLink = if (favorite.type == "set") instructionLinks[favorite.itemId] else null
+                    val canCollect = favorite.type == "set" || favorite.type == "fig"
+                    val seriesLabel = if (canCollect) itemTypeToCategory(favorite.type)?.label() ?: "" else ""
                     FavoriteRow(
                         favorite = favorite,
                         onClick = {
@@ -186,9 +188,21 @@ fun FavoritesScreen(
                             if (favorite.itemId in partsIds) collectionViewModel.removePart(favorite.itemId)
                             else collectionViewModel.addPart(favorite.itemId, favorite.name, favorite.imgUrl)
                         },
-                        inCollection = favorite.itemId in partsIds
+                        inCollection = favorite.itemId in partsIds,
+                        onToggleCollected = if (canCollect) {
+                            {
+                                collectionViewModel.toggleCollectedItem(
+                                    id = favorite.itemId,
+                                    name = favorite.name,
+                                    imgUrl = favorite.imgUrl,
+                                    series = seriesLabel,
+                                    type = favorite.type,
+                                    url = favorite.url
+                                )
+                            }
+                        } else null,
+                        collected = favorite.itemId in minifigIds
                     )
-                    HorizontalDivider()
                 }
             }
         }
@@ -206,66 +220,70 @@ private fun FavoriteRow(
     instructionSourceOrder: List<String> = ALL_INSTRUCTION_SOURCES,
     buySourceOrder: List<String> = ALL_BUY_SOURCES,
     onAddToCollection: (() -> Unit)? = null,
-    inCollection: Boolean = false
+    inCollection: Boolean = false,
+    onToggleCollected: (() -> Unit)? = null,
+    collected: Boolean = false
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(enabled = favorite.url != null, onClick = onClick)
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (favorite.imgUrl.isBlank()) {
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Filled.Search,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+        ItemCard(
+            onClick = onClick,
+            enabled = favorite.url != null,
+            content = {
+                if (favorite.imgUrl.isBlank()) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Filled.Search,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                } else {
+                    AsyncImage(
+                        model = favorite.imgUrl,
+                        contentDescription = favorite.name,
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(8.dp)),
+                        contentScale = ContentScale.Fit
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(favorite.name, style = MaterialTheme.typography.bodyLarge)
+                    val idAndCategory = listOfNotNull("ID: ${favorite.itemId}", favorite.category).joinToString(" · ")
+                    Text(
+                        idAndCategory,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                // Same cluster as scan results/details — one shared component.
+                ItemActionButtons(
+                    isSet = favorite.type == "set",
+                    name = favorite.name,
+                    id = favorite.itemId,
+                    shareUrl = favorite.url,
+                    onOpenLink = onOpenLink,
+                    isFavorite = true,
+                    onToggleFavorite = onRemove,
+                    savedInstructionSource = savedInstructionSource,
+                    instructionSourceOrder = instructionSourceOrder,
+                    buySourceOrder = buySourceOrder,
+                    onAddToCollection = onAddToCollection,
+                    inCollection = inCollection,
+                    onToggleCollected = onToggleCollected,
+                    collected = collected
                 )
             }
-        } else {
-            AsyncImage(
-                model = favorite.imgUrl,
-                contentDescription = favorite.name,
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(RoundedCornerShape(8.dp)),
-                contentScale = ContentScale.Fit
-            )
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(favorite.name, style = MaterialTheme.typography.bodyLarge)
-                val idAndCategory = listOfNotNull("ID: ${favorite.itemId}", favorite.category).joinToString(" · ")
-                Text(
-                    idAndCategory,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            // Same cluster as scan results/details — one shared component.
-            ItemActionButtons(
-                isSet = favorite.type == "set",
-                name = favorite.name,
-                id = favorite.itemId,
-                shareUrl = favorite.url,
-                onOpenLink = onOpenLink,
-                isFavorite = true,
-                onToggleFavorite = onRemove,
-                savedInstructionSource = savedInstructionSource,
-                instructionSourceOrder = instructionSourceOrder,
-                buySourceOrder = buySourceOrder,
-                onAddToCollection = onAddToCollection,
-                inCollection = inCollection
-            )
-        }
+        )
         if (savedInstructionSource != null && onOpenSavedInstructions != null) {
             AssistChip(
                 onClick = onOpenSavedInstructions,

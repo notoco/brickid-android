@@ -22,7 +22,12 @@ data class CollectedMinifig(
     val imgUrl: String,
     val series: String,
     val qty: Int = 1,
-    val firstSeenAt: Long
+    val firstSeenAt: Long,
+    // Items collected from a normal scan (not the blind-bag catalog) carry
+    // their item type and (usually) an external-site link so the collection
+    // row can show the same actions as elsewhere.
+    val type: String? = null,
+    val url: String? = null
 )
 
 @Serializable
@@ -51,19 +56,26 @@ class CollectionRepository(private val context: Context) {
     val state: Flow<CollectionState> =
         context.collectionDataStore.data.map { decode(it[Keys.STATE]) }
 
-    suspend fun upsertMinifig(slug: String, name: String, imgUrl: String, series: String) {
-        context.collectionDataStore.edit { prefs ->
-            val current = decode(prefs[Keys.STATE])
-            val minifigs = current.minifigs.toMutableList()
-            val index = minifigs.indexOfFirst { it.slug == slug }
-            if (index >= 0) {
-                minifigs[index] = minifigs[index].copy(qty = minifigs[index].qty + 1)
-            } else {
-                minifigs += CollectedMinifig(slug, name, imgUrl, series, 1, System.currentTimeMillis())
-            }
-            prefs[Keys.STATE] = json.encodeToString(current.copy(minifigs = minifigs))
+suspend fun upsertMinifig(
+    slug: String,
+    name: String,
+    imgUrl: String,
+    series: String,
+    type: String? = null,
+    url: String? = null
+) {
+    context.collectionDataStore.edit { prefs ->
+        val current = decode(prefs[Keys.STATE])
+        val minifigs = current.minifigs.toMutableList()
+        val index = minifigs.indexOfFirst { it.slug == slug }
+        if (index >= 0) {
+            minifigs[index] = minifigs[index].copy(qty = minifigs[index].qty + 1)
+        } else {
+            minifigs += CollectedMinifig(slug, name, imgUrl, series, 1, System.currentTimeMillis(), type, url)
         }
+        prefs[Keys.STATE] = json.encodeToString(current.copy(minifigs = minifigs))
     }
+}
 
     suspend fun removeMinifig(slug: String) {
         context.collectionDataStore.edit { prefs ->

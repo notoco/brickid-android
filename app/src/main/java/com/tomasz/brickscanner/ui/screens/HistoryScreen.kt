@@ -2,7 +2,6 @@ package com.tomasz.brickscanner.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +25,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.tomasz.brickscanner.R
@@ -53,6 +52,7 @@ import com.tomasz.brickscanner.data.ScanCategory
 import com.tomasz.brickscanner.data.ScanEntity
 import com.tomasz.brickscanner.data.itemTypeToCategory
 import com.tomasz.brickscanner.network.CandidateItem
+import com.tomasz.brickscanner.ui.components.ItemCard
 import com.tomasz.brickscanner.ui.label
 import com.tomasz.brickscanner.ui.viewmodel.HistoryViewModel
 import kotlinx.coroutines.delay
@@ -183,7 +183,6 @@ fun HistoryScreen(viewModel: HistoryViewModel, onOpenDetail: (Long) -> Unit) {
                             viewModel.delete(scan)
                         }
                     )
-                    HorizontalDivider()
                 }
             }
         }
@@ -223,7 +222,6 @@ fun HistoryScreen(viewModel: HistoryViewModel, onOpenDetail: (Long) -> Unit) {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun HistoryRow(
     scan: ScanEntity,
@@ -233,61 +231,61 @@ private fun HistoryRow(
     onLongClick: () -> Unit,
     onDelete: () -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (selectionMode) {
-            Checkbox(checked = selected, onCheckedChange = { onClick() })
-            Spacer(modifier = Modifier.width(4.dp))
-        }
-        if (scan.imagePath.isBlank()) {
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Filled.Search,
+    ItemCard(
+        onClick = onClick,
+        onLongClick = onLongClick,
+        content = {
+            if (selectionMode) {
+                Checkbox(checked = selected, onCheckedChange = { onClick() })
+                Spacer(modifier = Modifier.width(4.dp))
+            }
+            if (scan.imagePath.isBlank()) {
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Filled.Search,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else {
+                AsyncImage(
+                    // Searched sets carry a remote image URL (img.bricklink.com);
+                    // scanned photos are local files.
+                    model = if (scan.imagePath.startsWith("http")) scan.imagePath else File(scan.imagePath),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(8.dp)),
+                    contentScale = ContentScale.Crop
                 )
             }
-        } else {
-            AsyncImage(
-                // Searched sets carry a remote image URL (img.bricklink.com);
-                // scanned photos are local files.
-                model = if (scan.imagePath.startsWith("http")) scan.imagePath else File(scan.imagePath),
-                contentDescription = null,
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(RoundedCornerShape(8.dp)),
-                contentScale = ContentScale.Crop
-            )
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(scan.topResultName ?: stringResource(R.string.history_no_match), style = MaterialTheme.typography.bodyLarge)
-            Text(
-                "${categoryLabel(scan.category)} • ${formatTimestamp(scan.timestamp)}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        scan.topResultScore?.let {
-            Text("${(it * 100).roundToInt()}%")
-        }
-        if (!selectionMode) {
-            IconButton(onClick = onDelete) {
-                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.history_delete))
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(scan.topResultName ?: stringResource(R.string.history_no_match), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    "${categoryLabel(scan.category)} • ${formatTimestamp(scan.timestamp)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            scan.topResultScore?.let {
+                Text("${(it * 100).roundToInt()}%")
+            }
+            if (!selectionMode) {
+                IconButton(onClick = onDelete) {
+                    Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.history_delete))
+                }
             }
         }
-    }
+    )
 }
 
 @Composable

@@ -35,6 +35,12 @@ class CollectionViewModel(
         .map { it.minifigs.sortedByDescending { m -> m.firstSeenAt } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    // Ids already on the figures list, so scan-result rows can tint their
+    // "add to collection" button the same way the parts list does.
+    val minifigIds: StateFlow<Set<String>> = minifigs
+        .map { list -> list.map { it.slug }.toSet() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
     val parts: StateFlow<List<CollectedPart>> = collectionRepository.state
         .map { it.parts.sortedByDescending { p -> p.addedAt } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -111,6 +117,24 @@ class CollectionViewModel(
 
     fun removeMinifig(slug: String) {
         viewModelScope.launch { collectionRepository.removeMinifig(slug) }
+    }
+
+    // Add/remove any normal-scan result (set/figurine) to the collection list.
+    fun toggleCollectedItem(
+        id: String,
+        name: String,
+        imgUrl: String,
+        series: String,
+        type: String? = null,
+        url: String? = null
+    ) {
+        viewModelScope.launch {
+            if (minifigIds.value.contains(id)) {
+                collectionRepository.removeMinifig(id)
+            } else {
+                collectionRepository.upsertMinifig(id, name, imgUrl, series, type, url)
+            }
+        }
     }
 
     fun addPart(id: String, name: String, imgUrl: String) {
