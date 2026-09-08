@@ -165,6 +165,9 @@ fun HistoryDetailScreen(
                 // as the scan results screen.
                 val canCollect = item.type == "set" || item.type == "fig"
                 val seriesLabel = if (canCollect) itemTypeToCategory(item.type)?.label() ?: "" else ""
+                // Collected items from a history scan fall back to the scan's
+                // own photo when the match carries no image of its own.
+                val collectionImageUrl = item.img_url.ifBlank { scan?.imagePath.orEmpty() }
                 CandidateItemRow(
                     item = item,
                     onOpenLink = onOpenLink,
@@ -191,7 +194,7 @@ fun HistoryDetailScreen(
                             collectionViewModel.toggleCollectedItem(
                                 id = item.id,
                                 name = item.name,
-                                imgUrl = item.img_url,
+                                imgUrl = collectionImageUrl,
                                 series = seriesLabel,
                                 type = item.type,
                                 url = item.external_sites.firstOrNull()?.url
@@ -200,7 +203,7 @@ fun HistoryDetailScreen(
                     } else {
                         {
                             if (item.id in partsIds) collectionViewModel.removePart(item.id)
-                            else collectionViewModel.addPart(item.id, item.name, item.img_url)
+                            else collectionViewModel.addPart(item.id, item.name, collectionImageUrl)
                         }
                     },
                     collected = if (canCollect) item.id in minifigIds else item.id in partsIds

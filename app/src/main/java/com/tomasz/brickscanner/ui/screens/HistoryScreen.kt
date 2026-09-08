@@ -328,6 +328,10 @@ private fun HistoryRow(
                 }
             }
             if (top != null && !selectionMode) {
+                // Collected items from a history scan fall back to the scan's
+                // own photo when the match carries no image of its own
+                // (scanned photos are local files alongside the results).
+                val collectionImageUrl = top.img_url.ifBlank { scan.imagePath }
                 ItemActionButtons(
                     isSet = top.type == "set",
                     name = top.name,
@@ -343,7 +347,7 @@ private fun HistoryRow(
                             collectionViewModel.toggleCollectedItem(
                                 id = top.id,
                                 name = top.name,
-                                imgUrl = top.img_url,
+                                imgUrl = collectionImageUrl,
                                 series = seriesLabel,
                                 type = top.type,
                                 url = top.external_sites.firstOrNull()?.url
@@ -352,7 +356,7 @@ private fun HistoryRow(
                     } else {
                         {
                             if (top.id in partsIds) collectionViewModel.removePart(top.id)
-                            else collectionViewModel.addPart(top.id, top.name, top.img_url)
+                            else collectionViewModel.addPart(top.id, top.name, collectionImageUrl)
                         }
                     },
                     collected = if (top.type == "set" || top.type == "fig") top.id in minifigIds else top.id in partsIds,

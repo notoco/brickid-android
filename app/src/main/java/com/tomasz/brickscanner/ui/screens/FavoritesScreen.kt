@@ -64,6 +64,7 @@ import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -249,12 +250,12 @@ private fun FavoriteRow(
                     }
                 } else {
                     AsyncImage(
-                        model = imgUrl,
+                        model = if (imgUrl.startsWith("http")) imgUrl else File(imgUrl),
                         contentDescription = favorite.name,
                         modifier = Modifier
                             .size(56.dp)
                             .clip(RoundedCornerShape(8.dp)),
-                        contentScale = ContentScale.Fit
+                        contentScale = ContentScale.Crop
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))

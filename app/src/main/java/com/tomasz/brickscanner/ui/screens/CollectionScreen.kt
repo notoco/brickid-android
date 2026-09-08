@@ -69,6 +69,7 @@ import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 // Everything collected in ONE list — figurines, sets and parts mixed like
 // Favorites & History do, with the same rows + category badge + action
@@ -397,11 +398,13 @@ private fun FigureThumbnail(imgUrl: String, description: String) {
     if (imgUrl.isBlank()) {
         PlaceholderThumbnail()
     } else {
+        // Items collected straight from a history scan keep the scan's local
+        // photo as their thumbnail — let Coil load it as a File, not a URL.
         AsyncImage(
-            model = imgUrl,
+            model = if (imgUrl.startsWith("http")) imgUrl else File(imgUrl),
             contentDescription = description,
             modifier = Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)),
-            contentScale = ContentScale.Fit
+            contentScale = ContentScale.Crop
         )
     }
 }
