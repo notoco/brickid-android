@@ -171,13 +171,15 @@
     <string name="collection_title">Kolekcja</string>
     <string name="collection_figures">Figurki</string>
     <string name="collection_parts">Części</string>
-    <string name="collection_empty">Pusto — nic jeszcze nie zebrane.\nZeskanuj kartonik figury albo przejdź do zakładki Części, by zacząć listę.</string>
+    <string name="collection_empty">Pusto — nic jeszcze nie zebrane.\nZeskanuj kartonik figury (ikona skanera u góry) albo przejdź do zakładki Części, by zacząć listę.</string>
     <string name="collection_add_part">Dodaj do listy części</string>
+    <string name="collection_chip_series">%1$s (%2$d)</string>
+    <string name="collection_checklist_button">Jakie brakują z tej serii</string>
     <string name="collection_series_progress">%1$d/%2$d zebranych</string>
-    <string name="collection_series_count">%1$d fig.</string>
     <string name="collection_series_qty">×%1$d</string>
     <string name="collection_series_empty">Wczytywanie katalogu…</string>
     <string name="collection_parts_empty">Brak części na liście.\nKliknij ikonę listy przy dowolnej części, by ją tu dodać.</string>
     <string name="collection_collected">Zebrana</string>
+    <string name="collection_remove_fig">Usuń z kolekcji</string>
     <string name="collection_remove_part">Usuń z listy</string>
 </resources>

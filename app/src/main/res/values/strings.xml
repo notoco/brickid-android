@@ -171,13 +171,15 @@
     <string name="collection_title">Collection</string>
     <string name="collection_figures">Figures</string>
     <string name="collection_parts">Parts</string>
-    <string name="collection_empty">Nothing collected yet.\nScan a minifigure box or switch to the Parts tab to start a wishlist.</string>
+    <string name="collection_empty">Nothing collected yet.\nScan a minifigure box (the scanner icon up top) or switch to the Parts tab to start a wishlist.</string>
     <string name="collection_add_part">Add to parts list</string>
+    <string name="collection_chip_series">%1$s (%2$d)</string>
+    <string name="collection_checklist_button">What\'s missing from this series</string>
     <string name="collection_series_progress">%1$d/%2$d collected</string>
-    <string name="collection_series_count">%1$d figure(s)</string>
     <string name="collection_series_qty">×%1$d</string>
     <string name="collection_series_empty">Loading the catalog…</string>
     <string name="collection_parts_empty">No parts on your list yet.\nTap the checklist icon on any part to add it here.</string>
     <string name="collection_collected">Collected</string>
+    <string name="collection_remove_fig">Remove from collection</string>
     <string name="collection_remove_part">Remove from list</string>
 </resources>

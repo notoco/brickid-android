@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Check
@@ -214,6 +215,14 @@ fun AppRoot(
                             }
                             IconButton(onClick = { navController.navigate(ROUTE_ABOUT) }) {
                                 Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.about_title))
+                            }
+                        }
+                        if (currentRoute == ROUTE_COLLECTION) {
+                            IconButton(onClick = { navController.navigate(ROUTE_MINIFIG_SCAN) }) {
+                                Icon(
+                                    Icons.Filled.QrCodeScanner,
+                                    contentDescription = stringResource(R.string.scan_minifig_barcode)
+                                )
                             }
                         }
                         if (currentRoute.startsWith("web/")) {
@@ -472,6 +481,7 @@ private fun screenTitle(route: String, backStackEntry: NavBackStackEntry?): Stri
     route == ROUTE_RESULTS -> stringResource(R.string.results_title)
     route == ROUTE_HISTORY -> stringResource(R.string.history_title)
     route.startsWith("history_detail") -> stringResource(R.string.history_detail_title)
+    route == ROUTE_COLLECTION -> stringResource(R.string.collection_title)
     route == ROUTE_FAVORITES -> stringResource(R.string.favorites_title)
     route == ROUTE_ABOUT -> stringResource(R.string.about_title)
     route == ROUTE_SETTINGS -> stringResource(R.string.settings_title)
