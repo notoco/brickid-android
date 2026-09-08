@@ -417,6 +417,7 @@ fun AppRoot(
             composable(ROUTE_FAVORITES) {
                 FavoritesScreen(
                     viewModel = favoritesViewModel,
+                    collectionViewModel = collectionViewModel,
                     instructionLinks = instructionLinks,
                     instructionSourceOrder = instructionSourceOrder,
                     buySourceOrder = buySourceOrder,

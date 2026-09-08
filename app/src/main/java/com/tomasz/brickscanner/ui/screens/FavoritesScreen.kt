@@ -58,6 +58,7 @@ import com.tomasz.brickscanner.data.buildWantedListXml
 import com.tomasz.brickscanner.data.itemTypeToCategory
 import com.tomasz.brickscanner.ui.components.ItemActionButtons
 import com.tomasz.brickscanner.ui.label
+import com.tomasz.brickscanner.ui.viewmodel.CollectionViewModel
 import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -67,6 +68,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun FavoritesScreen(
     viewModel: FavoritesViewModel,
+    collectionViewModel: CollectionViewModel,
     instructionLinks: Map<String, InstructionLinkEntity> = emptyMap(),
     instructionSourceOrder: List<String> = ALL_INSTRUCTION_SOURCES,
     buySourceOrder: List<String> = ALL_BUY_SOURCES,
@@ -177,7 +179,10 @@ fun FavoritesScreen(
                             { onOpenLink(link.title, link.url, favorite.itemId) }
                         },
                         instructionSourceOrder = instructionSourceOrder,
-                        buySourceOrder = buySourceOrder
+                        buySourceOrder = buySourceOrder,
+                        onAddToCollection = {
+                            collectionViewModel.addPart(favorite.itemId, favorite.name, favorite.imgUrl)
+                        }
                     )
                     HorizontalDivider()
                 }
@@ -195,7 +200,8 @@ private fun FavoriteRow(
     savedInstructionSource: String? = null,
     onOpenSavedInstructions: (() -> Unit)? = null,
     instructionSourceOrder: List<String> = ALL_INSTRUCTION_SOURCES,
-    buySourceOrder: List<String> = ALL_BUY_SOURCES
+    buySourceOrder: List<String> = ALL_BUY_SOURCES,
+    onAddToCollection: (() -> Unit)? = null
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -250,7 +256,8 @@ private fun FavoriteRow(
                 onToggleFavorite = onRemove,
                 savedInstructionSource = savedInstructionSource,
                 instructionSourceOrder = instructionSourceOrder,
-                buySourceOrder = buySourceOrder
+                buySourceOrder = buySourceOrder,
+                onAddToCollection = onAddToCollection
             )
         }
         if (savedInstructionSource != null && onOpenSavedInstructions != null) {
