@@ -338,11 +338,6 @@ private fun HistoryRow(
                     onToggleFavorite = { favoritesViewModel.toggleFavorite(top) },
                     instructionSourceOrder = instructionSourceOrder,
                     buySourceOrder = buySourceOrder,
-                    onAddToCollection = {
-                        if (top.id in partsIds) collectionViewModel.removePart(top.id)
-                        else collectionViewModel.addPart(top.id, top.name, top.img_url)
-                    },
-                    inCollection = top.id in partsIds,
                     onToggleCollected = if (top.type == "set" || top.type == "fig") {
                         {
                             collectionViewModel.toggleCollectedItem(
@@ -354,8 +349,13 @@ private fun HistoryRow(
                                 url = top.external_sites.firstOrNull()?.url
                             )
                         }
-                    } else null,
-                    collected = top.id in minifigIds,
+                    } else {
+                        {
+                            if (top.id in partsIds) collectionViewModel.removePart(top.id)
+                            else collectionViewModel.addPart(top.id, top.name, top.img_url)
+                        }
+                    },
+                    collected = if (top.type == "set" || top.type == "fig") top.id in minifigIds else top.id in partsIds,
                     onRemove = onDelete
                 )
             } else if (!selectionMode) {

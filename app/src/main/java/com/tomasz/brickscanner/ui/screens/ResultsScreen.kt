@@ -220,11 +220,6 @@ val collectionParts by collectionViewModel.parts.collectAsState()
                     },
                     instructionSourceOrder = instructionSourceOrder,
                     buySourceOrder = buySourceOrder,
-                    onAddToCollection = {
-                        if (item.id in partsIds) collectionViewModel.removePart(item.id)
-                        else collectionViewModel.addPart(item.id, item.name, item.img_url)
-                    },
-                    inCollection = item.id in partsIds,
                     onToggleCollected = if (canCollect) {
                         {
                             collectionViewModel.toggleCollectedItem(
@@ -236,8 +231,13 @@ val collectionParts by collectionViewModel.parts.collectAsState()
                                 url = item.external_sites.firstOrNull()?.url
                             )
                         }
-                    } else null,
-                    collected = item.id in minifigIds
+                    } else {
+                        {
+                            if (item.id in partsIds) collectionViewModel.removePart(item.id)
+                            else collectionViewModel.addPart(item.id, item.name, item.img_url)
+                        }
+                    },
+                    collected = if (canCollect) item.id in minifigIds else item.id in partsIds
                 )
                 HorizontalDivider()
             }

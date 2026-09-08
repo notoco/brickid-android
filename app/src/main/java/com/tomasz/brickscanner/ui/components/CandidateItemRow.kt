@@ -62,8 +62,6 @@ fun CandidateItemRow(
     onOpenSavedInstructions: (() -> Unit)? = null,
     instructionSourceOrder: List<String> = ALL_INSTRUCTION_SOURCES,
     buySourceOrder: List<String> = ALL_BUY_SOURCES,
-    onAddToCollection: (() -> Unit)? = null,
-    inCollection: Boolean = false,
     onToggleCollected: (() -> Unit)? = null,
     collected: Boolean = false
 ) {
@@ -163,8 +161,6 @@ fun CandidateItemRow(
                 savedInstructionSource = savedInstructionSource,
                 instructionSourceOrder = instructionSourceOrder,
                 buySourceOrder = buySourceOrder,
-                onAddToCollection = onAddToCollection,
-                inCollection = inCollection,
                 onToggleCollected = onToggleCollected,
                 collected = collected
             )

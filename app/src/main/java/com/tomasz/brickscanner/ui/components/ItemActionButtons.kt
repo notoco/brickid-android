@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Share
@@ -39,9 +38,11 @@ import com.tomasz.brickscanner.ui.instructionSources
 
 // One identical action cluster everywhere (scan results, scan details,
 // favorites, the collection): star + (menu) instructions + (menu) buy +
-// add-to-collection + add-to-parts + share + (collection) remove. Capped to
-// three 48dp icons per line so the cluster wraps to at most two tidy lines
-// instead of squeezing the name column.
+// add-to-collection + share + (collection) remove. The box icon is THE
+// collection toggle for every item type — a figurine/set is collected as a
+// figurine/set, a brick as a part. Capped to three 48dp icons per line so
+// the cluster wraps to at most two tidy lines instead of squeezing the name
+// column.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ItemActionButtons(
@@ -55,8 +56,6 @@ fun ItemActionButtons(
     savedInstructionSource: String? = null,
     instructionSourceOrder: List<String> = ALL_INSTRUCTION_SOURCES,
     buySourceOrder: List<String> = ALL_BUY_SOURCES,
-    onAddToCollection: (() -> Unit)? = null,
-    inCollection: Boolean = false,
     onToggleCollected: (() -> Unit)? = null,
     collected: Boolean = false,
     onRemove: (() -> Unit)? = null
@@ -146,19 +145,6 @@ fun ItemActionButtons(
                     Icons.Filled.Inventory2,
                     contentDescription = stringResource(R.string.collection_add_figure),
                     tint = if (collected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-        }
-        if (onAddToCollection != null) {
-            IconButton(
-                modifier = Modifier.size(48.dp),
-                onClick = { onAddToCollection() }
-            ) {
-                Icon(
-                    Icons.Filled.Checklist,
-                    contentDescription = stringResource(R.string.collection_add_part),
-                    tint = if (inCollection) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(24.dp)
                 )
             }

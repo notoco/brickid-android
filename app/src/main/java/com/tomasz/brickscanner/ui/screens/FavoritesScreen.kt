@@ -185,13 +185,8 @@ val collectionParts by collectionViewModel.parts.collectAsState()
                         },
                         instructionSourceOrder = instructionSourceOrder,
                         buySourceOrder = buySourceOrder,
-                        onAddToCollection = {
-                            if (favorite.itemId in partsIds) collectionViewModel.removePart(favorite.itemId)
-                            else collectionViewModel.addPart(favorite.itemId, favorite.name, favorite.imgUrl)
-                        },
-                        inCollection = favorite.itemId in partsIds,
-                        onToggleCollected = if (canCollect) {
-                            {
+                        onToggleCollected = {
+                            if (favorite.type == "set" || favorite.type == "fig") {
                                 collectionViewModel.toggleCollectedItem(
                                     id = favorite.itemId,
                                     name = favorite.name,
@@ -200,9 +195,13 @@ val collectionParts by collectionViewModel.parts.collectAsState()
                                     type = favorite.type,
                                     url = favorite.url
                                 )
+                            } else if (favorite.itemId in partsIds) {
+                                collectionViewModel.removePart(favorite.itemId)
+                            } else {
+                                collectionViewModel.addPart(favorite.itemId, favorite.name, favorite.imgUrl)
                             }
-                        } else null,
-                        collected = favorite.itemId in minifigIds
+                        },
+                        collected = if (canCollect) favorite.itemId in minifigIds else favorite.itemId in partsIds
                     )
                 }
             }
@@ -220,8 +219,6 @@ private fun FavoriteRow(
     onOpenSavedInstructions: (() -> Unit)? = null,
     instructionSourceOrder: List<String> = ALL_INSTRUCTION_SOURCES,
     buySourceOrder: List<String> = ALL_BUY_SOURCES,
-    onAddToCollection: (() -> Unit)? = null,
-    inCollection: Boolean = false,
     onToggleCollected: (() -> Unit)? = null,
     collected: Boolean = false
 ) {
@@ -283,8 +280,6 @@ private fun FavoriteRow(
                     savedInstructionSource = savedInstructionSource,
                     instructionSourceOrder = instructionSourceOrder,
                     buySourceOrder = buySourceOrder,
-                    onAddToCollection = onAddToCollection,
-                    inCollection = inCollection,
                     onToggleCollected = onToggleCollected,
                     collected = collected
                 )

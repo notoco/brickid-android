@@ -86,7 +86,6 @@ fun CollectionScreen(
     val minifigs by viewModel.minifigs.collectAsState()
     val parts by viewModel.parts.collectAsState()
     val favoriteKeys by favoritesViewModel.favoriteKeys.collectAsState()
-    val partsIds = remember(parts) { parts.map { it.id }.toSet() }
 
     var query by remember { mutableStateOf("") }
     var categoryFilter by remember { mutableStateOf<ScanCategory?>(null) }
@@ -282,8 +281,6 @@ fun CollectionScreen(
                             figure = entry.figure,
                             favoriteKeys = favoriteKeys,
                             favoritesViewModel = favoritesViewModel,
-                            collectionViewModel = viewModel,
-                            partsIds = partsIds,
                             instructionSourceOrder = instructionSourceOrder,
                             buySourceOrder = buySourceOrder,
                             onOpenLink = onOpenLink,
@@ -330,8 +327,6 @@ private fun CollectedFigureRow(
     figure: CollectedMinifig,
     favoriteKeys: Set<String>,
     favoritesViewModel: FavoritesViewModel,
-    collectionViewModel: CollectionViewModel,
-    partsIds: Set<String>,
     instructionSourceOrder: List<String>,
     buySourceOrder: List<String>,
     onOpenLink: (title: String, url: String, setId: String?) -> Unit,
@@ -348,7 +343,9 @@ private fun CollectedFigureRow(
     }
     val isFavorite = favoriteKeys.contains(favoriteKey(candidate))
     // Row tap opens the item where it lives (only scan-added collection items
-    // carry a link); the action buttons below always work.
+    // carry a link); the action buttons below always work. The item is already
+    // in the collection, so the cluster shows the rest of the actions only —
+    // no pointless "add to collection" box and no delete duplicate.
     ItemListRow(
         onClick = figure.url?.let { url -> { onOpenLink(figure.name, url, null) } },
         content = {
@@ -383,13 +380,6 @@ private fun CollectedFigureRow(
                 onToggleFavorite = { favoritesViewModel.toggleFavorite(candidate) },
                 instructionSourceOrder = instructionSourceOrder,
                 buySourceOrder = buySourceOrder,
-                onToggleCollected = onRemove,
-                collected = true,
-                onAddToCollection = {
-                    if (figure.slug in partsIds) collectionViewModel.removePart(figure.slug)
-                    else collectionViewModel.addPart(figure.slug, figure.name, figure.imgUrl)
-                },
-                inCollection = figure.slug in partsIds,
                 onRemove = onRemove
             )
         }
@@ -515,8 +505,6 @@ private fun PartRow(
             onOpenLink = { _, _, _ -> },
             isFavorite = isFavorite,
             onToggleFavorite = { favoritesViewModel.toggleFavorite(candidate) },
-            onAddToCollection = onRemove,
-            inCollection = true,
             onRemove = onRemove
         )
     }
