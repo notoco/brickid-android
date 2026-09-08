@@ -30,8 +30,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -63,7 +61,7 @@ import com.tomasz.brickscanner.data.itemTypeToCategory
 import com.tomasz.brickscanner.network.CandidateItem
 import com.tomasz.brickscanner.ui.components.CategoryBadge
 import com.tomasz.brickscanner.ui.components.ItemActionButtons
-import com.tomasz.brickscanner.ui.components.ItemCard
+import com.tomasz.brickscanner.ui.components.ItemListRow
 import com.tomasz.brickscanner.ui.viewmodel.CatalogFigure
 import com.tomasz.brickscanner.ui.viewmodel.CollectionViewModel
 import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
@@ -71,9 +69,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-// Everything the user collected, in the same card form as History/Favorites —
-// each row clickable where it has somewhere to go, with the shared action
-// cluster. The top app bar (title + scan action) comes from AppRoot.
+// Everything collected in ONE list — figurines, sets and parts mixed like
+// Favorites & History do, with the same rows + category badge + action
+// toggles everywhere. Category filter chips mirror the Scan screen's
+// Auto/Części/Zestaw/Figurka selector; picking "Figurki" reveals the
+// blind-bag series chips and the series checklist. The top app bar
+// (title + scan action) comes from AppRoot.
 @Composable
 fun CollectionScreen(
     viewModel: CollectionViewModel,
@@ -82,113 +83,174 @@ fun CollectionScreen(
     buySourceOrder: List<String>,
     onOpenLink: (title: String, url: String, setId: String?) -> Unit
 ) {
-    var tab by remember { mutableStateOf(0) }
+    val minifigs by viewModel.minifigs.collectAsState()
+    val parts by viewModel.parts.collectAsState()
+    val favoriteKeys by favoritesViewModel.favoriteKeys.collectAsState()
+    val partsIds = remember(parts) { parts.map { it.id }.toSet() }
+
     var query by remember { mutableStateOf("") }
+    var categoryFilter by remember { mutableStateOf<ScanCategory?>(null) }
     var filterSeries by remember { mutableStateOf<String?>(null) }
     var showChecklist by remember { mutableStateOf(false) }
-    val favoriteKeys by favoritesViewModel.favoriteKeys.collectAsState()
+
+    val entries = remember(minifigs, parts) {
+        buildList {
+            minifigs.forEach { add(CollectionEntry.Figure(it)) }
+            parts.forEach { add(CollectionEntry.Part(it)) }
+        }.sortedByDescending { it.sortAt }
+    }
+
+    // Blind-bag series only (figures) — sets added from scans carry their
+    // category label as "series" and shouldn't pollute the series filter.
+    val seriesChips = remember(minifigs) {
+        minifigs
+            .filter { m -> m.type == null || m.type == "fig" }
+            .groupBy { it.series }
+            .map { (s, figs) -> s to figs.size }
+            .sortedByDescending { (_, c) -> c }
+    }
+
+    // Parts wishlist export, same XML as Favorites.
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val exportedLabel = stringResource(R.string.favorites_export_success)
+    val exportFailedLabel = stringResource(R.string.favorites_export_failed)
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/xml")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val toExport = parts
+                val message = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val xml = buildWantedListXml(toExport.map { part ->
+                            FavoriteEntity(
+                                key = "part:${part.id}",
+                                itemId = part.id,
+                                name = part.name,
+                                imgUrl = part.imgUrl,
+                                category = null,
+                                type = "part",
+                                url = null,
+                                addedAt = part.addedAt
+                            )
+                        })
+                        context.contentResolver.openOutputStream(uri)?.use { it.write(xml.toByteArray()) }
+                            ?: error("Cannot open destination")
+                    }.fold(onSuccess = { exportedLabel }, onFailure = { exportFailedLabel })
+                }
+                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    // A blind-bag series was picked -> one more tap opens the whole-series
+    // checklist ("co z tej serii zostało").
+    if (showChecklist && filterSeries != null) {
+        val figures by viewModel.seriesFigures.collectAsState()
+        LaunchedEffect(filterSeries) { viewModel.loadSeries(filterSeries!!) }
+        Column(Modifier.fillMaxSize()) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                IconButton(onClick = { showChecklist = false }) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        filterSeries!!,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        stringResource(
+                            R.string.collection_series_progress,
+                            figures.count { it.collected },
+                            figures.size
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            if (figures.isEmpty()) {
+                CollectionEmpty(stringResource(R.string.collection_series_empty))
+            } else {
+                LazyColumn(Modifier.fillMaxSize()) {
+                    items(figures, key = { it.slug }) { figure ->
+                        SeriesFigureRow(figure = figure, onClick = { viewModel.toggleCollected(figure) })
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    val filtered = remember(entries, query, categoryFilter, filterSeries) {
+        entries.filter { e ->
+            (categoryFilter == null || e.category == categoryFilter) &&
+                (filterSeries == null || (e is CollectionEntry.Figure && e.figure.series == filterSeries)) &&
+                (query.isBlank() || e.name.contains(query, ignoreCase = true))
+        }
+    }
 
     Column(Modifier.fillMaxSize()) {
-        TabRow(selectedTabIndex = tab) {
-            Tab(
-                selected = tab == 0,
-                onClick = { tab = 0 },
-                text = { Text(stringResource(R.string.collection_figures)) }
+        if (entries.isNotEmpty()) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                placeholder = { Text(stringResource(R.string.history_search_hint)) },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                singleLine = true
             )
-            Tab(
-                selected = tab == 1,
-                onClick = { tab = 1 },
-                text = { Text(stringResource(R.string.collection_parts)) }
-            )
-        }
-        if (tab == 1) {
-            PartsCollectionTab(
-                viewModel = viewModel,
-                favoritesViewModel = favoritesViewModel,
-                favoriteKeys = favoriteKeys,
-                buySourceOrder = buySourceOrder,
-                onOpenLink = onOpenLink
-            )
-            return@Column
-        }
-
-        val minifigs by viewModel.minifigs.collectAsState()
-        val series by viewModel.series.collectAsState()
-        val filtered = remember(minifigs, query, filterSeries) {
-            minifigs.filter { fig ->
-                (filterSeries == null || fig.series == filterSeries) &&
-                    (query.isBlank() || fig.name.contains(query, ignoreCase = true))
-            }
-        }
-
-        // A series was picked -> one more tap can open the whole-series checklist.
-        if (showChecklist && filterSeries != null) {
-            val figures by viewModel.seriesFigures.collectAsState()
-            LaunchedEffect(filterSeries) { viewModel.loadSeries(filterSeries!!) }
-            Column(Modifier.fillMaxSize()) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-                    IconButton(onClick = { showChecklist = false }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            filterSeries!!,
-                            style = MaterialTheme.typography.titleMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            stringResource(
-                                R.string.collection_series_progress,
-                                figures.count { it.collected },
-                                figures.size
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+            // Category filter chip row — the same four words as the Scan
+            // screen's selector.
+            LazyRow(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                item {
+                    FilterChip(
+                        selected = categoryFilter == null,
+                        onClick = { categoryFilter = null; filterSeries = null; showChecklist = false },
+                        label = { Text(stringResource(R.string.history_filter_all)) }
+                    )
                 }
-                if (figures.isEmpty()) {
-                    EmptyState(stringResource(R.string.collection_series_empty))
-                } else {
-                    LazyColumn(Modifier.fillMaxSize()) {
-                        items(figures, key = { it.slug }) { figure ->
-                            SeriesFigureRow(figure = figure, onClick = { viewModel.toggleCollected(figure) })
-                        }
-                    }
+                item {
+                    FilterChip(
+                        selected = categoryFilter == ScanCategory.PARTS,
+                        onClick = { categoryFilter = if (categoryFilter == ScanCategory.PARTS) null else ScanCategory.PARTS; filterSeries = null; showChecklist = false },
+                        label = { Text(stringResource(R.string.category_parts)) }
+                    )
+                }
+                item {
+                    FilterChip(
+                        selected = categoryFilter == ScanCategory.SETS,
+                        onClick = { categoryFilter = if (categoryFilter == ScanCategory.SETS) null else ScanCategory.SETS; filterSeries = null; showChecklist = false },
+                        label = { Text(stringResource(R.string.category_sets)) }
+                    )
+                }
+                item {
+                    FilterChip(
+                        selected = categoryFilter == ScanCategory.FIGS,
+                        onClick = {
+                            categoryFilter = if (categoryFilter == ScanCategory.FIGS) null else ScanCategory.FIGS
+                            filterSeries = null
+                            showChecklist = false
+                        },
+                        label = { Text(stringResource(R.string.category_figs)) }
+                    )
                 }
             }
-            return@Column
-        }
-
-        Column(Modifier.fillMaxSize()) {
-            if (minifigs.isNotEmpty()) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    placeholder = { Text(stringResource(R.string.history_search_hint)) },
-                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                    singleLine = true
-                )
+            if (categoryFilter == ScanCategory.FIGS && seriesChips.isNotEmpty()) {
                 LazyRow(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    item {
-                        FilterChip(
-                            selected = filterSeries == null,
-                            onClick = { filterSeries = null; showChecklist = false },
-                            label = { Text(stringResource(R.string.history_filter_all)) }
-                        )
-                    }
-                    items(series, key = { it.first }) { (name, count) ->
+                    items(seriesChips, key = { it.first }) { (name, count) ->
                         FilterChip(
                             selected = filterSeries == name,
-                            onClick = {
-                                filterSeries = if (filterSeries == name) null else name
-                                showChecklist = false
-                            },
+                            onClick = { filterSeries = if (filterSeries == name) null else name; showChecklist = false },
                             label = { Text(stringResource(R.string.collection_chip_series, name, count)) }
                         )
                     }
@@ -198,24 +260,40 @@ fun CollectionScreen(
                         Text(stringResource(R.string.collection_checklist_button))
                     }
                 }
-                Spacer(Modifier.height(4.dp))
             }
+            if (parts.isNotEmpty()) {
+                OutlinedButton(
+                    onClick = { exportLauncher.launch("brickid-parts-wanted-list.xml") },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                ) {
+                    Text(stringResource(R.string.collection_export_bricklink, parts.size))
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+        }
 
-            if (minifigs.isEmpty()) {
-                EmptyState(stringResource(R.string.collection_empty))
-            } else if (filtered.isEmpty()) {
-                EmptyState(stringResource(R.string.history_no_results))
-            } else {
-                LazyColumn(Modifier.fillMaxSize()) {
-                    items(filtered, key = { it.slug }) { figure ->
-                        CollectedFigureRow(
-                            figure = figure,
+        when {
+            entries.isEmpty() -> CollectionEmpty(stringResource(R.string.collection_empty))
+            filtered.isEmpty() -> CollectionEmpty(stringResource(R.string.history_no_results))
+            else -> LazyColumn(Modifier.fillMaxSize()) {
+                items(filtered, key = { it.key }) { entry ->
+                    when (entry) {
+                        is CollectionEntry.Figure -> CollectedFigureRow(
+                            figure = entry.figure,
                             favoriteKeys = favoriteKeys,
                             favoritesViewModel = favoritesViewModel,
+                            collectionViewModel = viewModel,
+                            partsIds = partsIds,
                             instructionSourceOrder = instructionSourceOrder,
                             buySourceOrder = buySourceOrder,
                             onOpenLink = onOpenLink,
-                            onRemove = { viewModel.removeMinifig(figure.slug) }
+                            onRemove = { viewModel.removeMinifig(entry.figure.slug) }
+                        )
+                        is CollectionEntry.Part -> PartRow(
+                            part = entry.part,
+                            favoriteKeys = favoriteKeys,
+                            favoritesViewModel = favoritesViewModel,
+                            onRemove = { viewModel.removePart(entry.part.id) }
                         )
                     }
                 }
@@ -224,11 +302,36 @@ fun CollectionScreen(
     }
 }
 
+// Figure/set and part rows merged into one typed list entry so the screen can
+// keep sections of it together (and LazyColumn keys stay unique per item).
+private sealed interface CollectionEntry {
+    val sortAt: Long
+    val name: String
+    val key: String
+    val category: ScanCategory
+
+    data class Figure(val figure: CollectedMinifig) : CollectionEntry {
+        override val sortAt get() = figure.firstSeenAt
+        override val name get() = figure.name
+        override val key get() = "fig:${figure.slug}"
+        override val category get() = itemTypeToCategory(figure.type) ?: ScanCategory.FIGS
+    }
+
+    data class Part(val part: CollectedPart) : CollectionEntry {
+        override val sortAt get() = part.addedAt
+        override val name get() = part.name
+        override val key get() = "part:${part.id}"
+        override val category get() = ScanCategory.PARTS
+    }
+}
+
 @Composable
 private fun CollectedFigureRow(
     figure: CollectedMinifig,
     favoriteKeys: Set<String>,
     favoritesViewModel: FavoritesViewModel,
+    collectionViewModel: CollectionViewModel,
+    partsIds: Set<String>,
     instructionSourceOrder: List<String>,
     buySourceOrder: List<String>,
     onOpenLink: (title: String, url: String, setId: String?) -> Unit,
@@ -246,7 +349,7 @@ private fun CollectedFigureRow(
     val isFavorite = favoriteKeys.contains(favoriteKey(candidate))
     // Row tap opens the item where it lives (only scan-added collection items
     // carry a link); the action buttons below always work.
-    ItemCard(
+    ItemListRow(
         onClick = figure.url?.let { url -> { onOpenLink(figure.name, url, null) } },
         content = {
             FigureThumbnail(imgUrl = figure.imgUrl, description = figure.name)
@@ -280,6 +383,13 @@ private fun CollectedFigureRow(
                 onToggleFavorite = { favoritesViewModel.toggleFavorite(candidate) },
                 instructionSourceOrder = instructionSourceOrder,
                 buySourceOrder = buySourceOrder,
+                onToggleCollected = onRemove,
+                collected = true,
+                onAddToCollection = {
+                    if (figure.slug in partsIds) collectionViewModel.removePart(figure.slug)
+                    else collectionViewModel.addPart(figure.slug, figure.name, figure.imgUrl)
+                },
+                inCollection = figure.slug in partsIds,
                 onRemove = onRemove
             )
         }
@@ -319,7 +429,7 @@ private fun PlaceholderThumbnail() {
 
 @Composable
 private fun SeriesFigureRow(figure: CatalogFigure, onClick: () -> Unit) {
-    ItemCard(onClick = onClick) {
+    ItemListRow(onClick = onClick) {
         Surface(
             modifier = Modifier.size(56.dp),
             shape = RoundedCornerShape(8.dp),
@@ -364,78 +474,6 @@ private fun SeriesFigureRow(figure: CatalogFigure, onClick: () -> Unit) {
 }
 
 @Composable
-private fun PartsCollectionTab(
-    viewModel: CollectionViewModel,
-    favoritesViewModel: FavoritesViewModel,
-    favoriteKeys: Set<String>,
-    buySourceOrder: List<String>,
-    onOpenLink: (title: String, url: String, setId: String?) -> Unit
-) {
-    val parts by viewModel.parts.collectAsState()
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val exportedLabel = stringResource(R.string.favorites_export_success)
-    val exportFailedLabel = stringResource(R.string.favorites_export_failed)
-    val exportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("text/xml")
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                val toExport = parts
-                // Same BrickLink Wanted List XML as the Favorites export —
-                // parts are stored as type "part", which buildWantedListXml
-                // maps to item type P.
-                val message = withContext(Dispatchers.IO) {
-                    runCatching {
-                        val xml = buildWantedListXml(toExport.map { part ->
-                            FavoriteEntity(
-                                key = "part:${part.id}",
-                                itemId = part.id,
-                                name = part.name,
-                                imgUrl = part.imgUrl,
-                                category = null,
-                                type = "part",
-                                url = null,
-                                addedAt = part.addedAt
-                            )
-                        })
-                        context.contentResolver.openOutputStream(uri)?.use { it.write(xml.toByteArray()) }
-                            ?: error("Cannot open destination")
-                    }.fold(onSuccess = { exportedLabel }, onFailure = { exportFailedLabel })
-                }
-                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    Column(Modifier.fillMaxSize()) {
-        if (parts.isNotEmpty()) {
-            OutlinedButton(
-                onClick = { exportLauncher.launch("brickid-parts-wanted-list.xml") },
-                enabled = parts.isNotEmpty(),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-            ) {
-                Text(stringResource(R.string.collection_export_bricklink, parts.size))
-            }
-        }
-        if (parts.isEmpty()) {
-            EmptyState(stringResource(R.string.collection_parts_empty))
-        } else {
-            LazyColumn(Modifier.fillMaxSize()) {
-                items(parts, key = { it.id }) { part ->
-                    PartRow(
-                        part = part,
-                        favoriteKeys = favoriteKeys,
-                        favoritesViewModel = favoritesViewModel,
-                        onRemove = { viewModel.removePart(part.id) }
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun PartRow(
     part: CollectedPart,
     favoriteKeys: Set<String>,
@@ -452,7 +490,7 @@ private fun PartRow(
         )
     }
     val isFavorite = favoriteKeys.contains(favoriteKey(candidate))
-    ItemCard {
+    ItemListRow {
         FigureThumbnail(imgUrl = part.imgUrl, description = part.name)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -477,13 +515,15 @@ private fun PartRow(
             onOpenLink = { _, _, _ -> },
             isFavorite = isFavorite,
             onToggleFavorite = { favoritesViewModel.toggleFavorite(candidate) },
+            onAddToCollection = onRemove,
+            inCollection = true,
             onRemove = onRemove
         )
     }
 }
 
 @Composable
-private fun EmptyState(message: String) {
+private fun CollectionEmpty(message: String) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Text(message, modifier = Modifier.padding(32.dp), textAlign = TextAlign.Center)
     }

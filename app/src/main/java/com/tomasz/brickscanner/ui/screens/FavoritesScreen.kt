@@ -56,7 +56,7 @@ import com.tomasz.brickscanner.data.buildWantedListXml
 import com.tomasz.brickscanner.data.itemTypeToCategory
 import com.tomasz.brickscanner.ui.components.CategoryBadge
 import com.tomasz.brickscanner.ui.components.ItemActionButtons
-import com.tomasz.brickscanner.ui.components.ItemCard
+import com.tomasz.brickscanner.ui.components.ItemListRow
 import com.tomasz.brickscanner.ui.label
 import com.tomasz.brickscanner.ui.viewmodel.CollectionViewModel
 import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
@@ -226,7 +226,7 @@ private fun FavoriteRow(
     collected: Boolean = false
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        ItemCard(
+        ItemListRow(
             onClick = onClick,
             enabled = favorite.url != null,
             content = {

@@ -7,22 +7,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-// One shared "card" row used by History, Favorites and the Collection so all
-// three lists look the same: a rounded, slightly-raised tile with the row
-// content (thumbnail + text + actions) inside. Click behavior optional —
-// History's long-press selection passes its own onLongClick, everything else
-// just uses onClick (or neither).
+// One shared full-width row used by History, Favorites and the Collection so
+// all three lists look identical: thumbnail + text (+ category badge) + the
+// same action cluster. No card container — the row is the button itself.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ItemCard(
+fun ItemListRow(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
@@ -43,22 +38,13 @@ fun ItemCard(
             onLongClick = onLongClick
         )
     }
-    Surface(
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 1.dp
+            .then(clickModifier)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(clickModifier)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            content()
-        }
+        content()
     }
 }

@@ -171,7 +171,7 @@
     <string name="collection_title">Collection</string>
     <string name="collection_figures">Figures</string>
     <string name="collection_parts">Parts</string>
-    <string name="collection_empty">Nothing collected yet.\nScan a minifigure box (the scanner icon up top) or switch to the Parts tab to start a wishlist.</string>
+    <string name="collection_empty">Nothing collected yet.\nScan a photo, a minifigure box, or a set number — then tap the box icon (or the parts-list icon) to collect it here.</string>
     <string name="collection_add_part">Add to parts list</string>
     <string name="collection_chip_series">%1$s (%2$d)</string>
     <string name="collection_checklist_button">What\'s missing from this series</string>

@@ -55,7 +55,7 @@ import com.tomasz.brickscanner.data.itemTypeToCategory
 import com.tomasz.brickscanner.network.CandidateItem
 import com.tomasz.brickscanner.ui.components.CategoryBadge
 import com.tomasz.brickscanner.ui.components.ItemActionButtons
-import com.tomasz.brickscanner.ui.components.ItemCard
+import com.tomasz.brickscanner.ui.components.ItemListRow
 import com.tomasz.brickscanner.ui.label
 import com.tomasz.brickscanner.ui.viewmodel.CollectionViewModel
 import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
@@ -273,7 +273,7 @@ private fun HistoryRow(
         ?: runCatching { ScanCategory.valueOf(scan.category) }.getOrNull()
     val seriesLabel = if (top != null) itemTypeToCategory(top.type)?.label() ?: "" else ""
 
-    ItemCard(
+    ItemListRow(
         onClick = onClick,
         onLongClick = onLongClick,
         content = {
