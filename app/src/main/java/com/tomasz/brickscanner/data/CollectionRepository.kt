@@ -78,11 +78,43 @@ suspend fun upsertMinifig(
     }
 }
 
+    suspend fun setMinifigQty(slug: String, qty: Int) {
+        context.collectionDataStore.edit { prefs ->
+            val current = decode(prefs[Keys.STATE])
+            val minifigs = current.minifigs.toMutableList()
+            val index = minifigs.indexOfFirst { it.slug == slug }
+            if (index >= 0) minifigs[index] = minifigs[index].copy(qty = qty.coerceAtLeast(1))
+            prefs[Keys.STATE] = json.encodeToString(current.copy(minifigs = minifigs))
+        }
+    }
+
     suspend fun removeMinifig(slug: String) {
         context.collectionDataStore.edit { prefs ->
             val current = decode(prefs[Keys.STATE])
             prefs[Keys.STATE] = json.encodeToString(
                 current.copy(minifigs = current.minifigs.filterNot { it.slug == slug })
+            )
+        }
+    }
+
+    // Re-add a removed figure as-is (used by the "cofnij" banner) — never
+    // bumps the quantity the way upsertMinifig does for repeated scans.
+    suspend fun restoreMinifig(figure: CollectedMinifig) {
+        context.collectionDataStore.edit { prefs ->
+            val current = decode(prefs[Keys.STATE])
+            if (current.minifigs.any { it.slug == figure.slug }) return@edit
+            prefs[Keys.STATE] = json.encodeToString(
+                current.copy(minifigs = current.minifigs + figure)
+            )
+        }
+    }
+
+    suspend fun restorePart(part: CollectedPart) {
+        context.collectionDataStore.edit { prefs ->
+            val current = decode(prefs[Keys.STATE])
+            if (current.parts.any { it.id == part.id }) return@edit
+            prefs[Keys.STATE] = json.encodeToString(
+                current.copy(parts = current.parts + part)
             )
         }
     }

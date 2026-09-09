@@ -413,6 +413,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
         SectionDivider()
 
         val stats by viewModel.stats.collectAsState()
+        val collectionStats by viewModel.collectionStats.collectAsState()
         Text(stringResource(R.string.settings_stats_title), style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(8.dp))
         StatRow(stringResource(R.string.settings_stats_total_scans), stats.totalScans.toString())
@@ -426,6 +427,11 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 stringResource(R.string.settings_stats_top_category_value, topCategory, stats.topCategoryCount)
             )
         }
+        Spacer(Modifier.height(12.dp))
+        StatRow(stringResource(R.string.settings_stats_collection_figures), collectionStats.figures.toString())
+        StatRow(stringResource(R.string.settings_stats_collection_copies), collectionStats.figureCopies.toString())
+        StatRow(stringResource(R.string.settings_stats_collection_sets), collectionStats.sets.toString())
+        StatRow(stringResource(R.string.settings_stats_collection_parts), collectionStats.parts.toString())
         Spacer(Modifier.height(24.dp))
     }
 }

@@ -1,5 +1,8 @@
 package com.tomasz.brickscanner.ui.screens
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -24,29 +27,37 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.tomasz.brickscanner.R
 import com.tomasz.brickscanner.data.ALL_BUY_SOURCES
 import com.tomasz.brickscanner.data.ALL_INSTRUCTION_SOURCES
+import com.tomasz.brickscanner.data.FavoriteEntity
 import com.tomasz.brickscanner.data.InstructionLinkEntity
+import com.tomasz.brickscanner.data.buildWantedListXml
 import com.tomasz.brickscanner.data.favoriteKey
 import com.tomasz.brickscanner.data.itemTypeToCategory
 import com.tomasz.brickscanner.ui.components.AutoDismissMessage
 import com.tomasz.brickscanner.ui.components.BoundingBoxImage
-import com.tomasz.brickscanner.ui.viewmodel.CollectionViewModel
 import com.tomasz.brickscanner.ui.components.CandidateItemRow
 import com.tomasz.brickscanner.ui.components.ColorPredictionRow
 import com.tomasz.brickscanner.ui.components.PhotoCropper
 import com.tomasz.brickscanner.ui.label
+import com.tomasz.brickscanner.ui.shareCatalogItemAsImage
+import com.tomasz.brickscanner.ui.viewmodel.CollectionViewModel
 import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
 import com.tomasz.brickscanner.ui.viewmodel.ScanUiState
 import com.tomasz.brickscanner.ui.viewmodel.ScanViewModel
 import com.tomasz.brickscanner.ui.viewmodel.SettingsViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 private const val LOW_CONFIDENCE_THRESHOLD = 0.5
@@ -113,6 +124,41 @@ val collectionParts by collectionViewModel.parts.collectAsState()
         return
     }
 
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val exportedLabel = stringResource(R.string.favorites_export_success)
+    val exportFailedLabel = stringResource(R.string.favorites_export_failed)
+
+    // Export the current scan's matches straight to a BrickLink Wanted List.
+    val resultsExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/xml")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val items = state.response.items.withIndex().map { (index, item) ->
+                    FavoriteEntity(
+                        key = "$index:${item.id}",
+                        itemId = item.id,
+                        name = item.name,
+                        imgUrl = item.img_url,
+                        category = null,
+                        type = item.type ?: "fig",
+                        url = item.external_sites.firstOrNull()?.url,
+                        addedAt = System.currentTimeMillis()
+                    )
+                }
+                val message = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val xml = buildWantedListXml(items)
+                        context.contentResolver.openOutputStream(uri)?.use { it.write(xml.toByteArray()) }
+                            ?: error("Cannot open destination")
+                    }.fold(onSuccess = { exportedLabel }, onFailure = { exportFailedLabel })
+                }
+                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     val feedbackSentLabel = stringResource(R.string.results_feedback_sent)
     val feedbackFailedLabel = stringResource(R.string.results_feedback_failed)
 
@@ -166,6 +212,15 @@ val collectionParts by collectionViewModel.parts.collectAsState()
                     style = MaterialTheme.typography.titleMedium
                 )
                 Spacer(Modifier.height(8.dp))
+                if (state.response.items.isNotEmpty()) {
+                    OutlinedButton(
+                        onClick = { resultsExportLauncher.launch("brickid-results-wanted-list.xml") },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.results_export_bricklink, state.response.items.size))
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
             }
 
             val topScore = state.response.items.firstOrNull()?.score
@@ -237,7 +292,12 @@ val collectionParts by collectionViewModel.parts.collectAsState()
                             else collectionViewModel.addPart(item.id, item.name, item.img_url)
                         }
                     },
-                    collected = if (canCollect) item.id in minifigIds else item.id in partsIds
+                    collected = if (canCollect) item.id in minifigIds else item.id in partsIds,
+                    onShareAsImage = {
+                        scope.launch {
+                            shareCatalogItemAsImage(context, item.img_url, item.name, "ID: ${item.id}")
+                        }
+                    }
                 )
                 HorizontalDivider()
             }

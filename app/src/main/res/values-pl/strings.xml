@@ -36,6 +36,8 @@
     <string name="results_item_id">ID: %1$s</string>
     <string name="results_id_copied">Skopiowano ID</string>
     <string name="results_share">Udostępnij</string>
+    <string name="results_share_card">Udostępnij jako obrazek</string>
+    <string name="results_export_bricklink">Eksportuj do listy życzeń BrickLink (%1$d)</string>
     <string name="results_favorite">Ulubione</string>
     <string name="results_saved_instructions">%1$s</string>
     <string name="results_colors_title">Prawdopodobny kolor</string>
@@ -55,7 +57,7 @@
     <string name="history_clear_all">Wyczyść historię</string>
     <string name="history_clear_confirm_title">Wyczyścić całą historię?</string>
     <string name="history_clear_confirm_body">To usunie wszystkie zapisane skany. Nie da się tego cofnąć.</string>
-    <string name="history_search_hint">Szukaj po nazwie</string>
+    <string name="history_search_hint">Szukaj po nazwie lub ID</string>
     <string name="history_filter_all">Wszystkie</string>
     <string name="history_no_results">Brak skanów pasujących do wyszukiwania</string>
     <string name="history_selected_count">Zaznaczono: %1$d</string>
@@ -173,6 +175,10 @@
     <string name="settings_stats_total_favorites">Ulubione</string>
     <string name="settings_stats_top_category">Najczęściej skanowane</string>
     <string name="settings_stats_top_category_value">%1$s (%2$d)</string>
+    <string name="settings_stats_collection_figures">Figurki</string>
+    <string name="settings_stats_collection_copies">Sztuki figurek</string>
+    <string name="settings_stats_collection_sets">Zestawy</string>
+    <string name="settings_stats_collection_parts">Części</string>
 
     <string name="collection_title">Kolekcja</string>
     <string name="collection_figures">Figurki</string>
@@ -180,6 +186,10 @@
     <string name="collection_empty">Pusto — nic jeszcze nie zebrane.\nZeskanuj zdjęcie, kartonik figury albo numer zestawu, a potem dodaj pozycję ikoną pudełka.</string>
     <string name="collection_add_part">Dodaj do listy części</string>
     <string name="collection_chip_series">%1$s (%2$d)</string>
+    <string name="collection_chip_series_progress">%1$s · %2$d/%3$d</string>
+    <string name="collection_removed">Usunięto z kolekcji</string>
+    <string name="collection_qty_decrease">Zmniejsz ilość</string>
+    <string name="collection_qty_increase">Zwiększ ilość</string>
     <string name="collection_checklist_button">Jakie brakują z tej serii</string>
     <string name="collection_series_progress">%1$d/%2$d zebranych</string>
     <string name="collection_series_qty">×%1$d</string>

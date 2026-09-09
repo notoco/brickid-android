@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.tomasz.brickscanner.data.ALL_BUY_SOURCES
 import com.tomasz.brickscanner.data.ALL_INSTRUCTION_SOURCES
 import com.tomasz.brickscanner.data.BackupManager
+import com.tomasz.brickscanner.data.CollectionRepository
 import com.tomasz.brickscanner.data.MinifigCatalogRepository
 import com.tomasz.brickscanner.data.MinifigThumbSize
 import com.tomasz.brickscanner.data.ScanCategory
@@ -16,6 +17,7 @@ import com.tomasz.brickscanner.data.SortOrder
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -26,11 +28,19 @@ data class HistoryStats(
     val topCategoryCount: Int
 )
 
+data class CollectionStats(
+    val figures: Int,
+    val figureCopies: Int,
+    val sets: Int,
+    val parts: Int
+)
+
 class SettingsViewModel(
     private val repository: ScanRepository,
     private val settingsRepository: SettingsRepository,
     private val backupManager: BackupManager,
-    private val minifigCatalogRepository: MinifigCatalogRepository
+    private val minifigCatalogRepository: MinifigCatalogRepository,
+    private val collectionRepository: CollectionRepository
 ) : ViewModel() {
 
     val hideFeedback: StateFlow<Boolean> = settingsRepository.hideFeedback
@@ -87,6 +97,17 @@ class SettingsViewModel(
             topCategoryCount = top?.value ?: 0
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HistoryStats(0, 0, null, 0))
+
+    val collectionStats: StateFlow<CollectionStats> = collectionRepository.state
+        .map { s ->
+            CollectionStats(
+                figures = s.minifigs.distinctBy { it.slug }.size,
+                figureCopies = s.minifigs.sumOf { it.qty },
+                sets = s.minifigs.count { it.type == "set" },
+                parts = s.parts.size
+            )
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CollectionStats(0, 0, 0, 0))
 
     fun setHideFeedback(hide: Boolean) {
         viewModelScope.launch { settingsRepository.setHideFeedback(hide) }

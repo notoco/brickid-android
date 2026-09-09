@@ -21,7 +21,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -66,7 +69,9 @@ import com.tomasz.brickscanner.ui.components.ItemListRow
 import com.tomasz.brickscanner.ui.viewmodel.CatalogFigure
 import com.tomasz.brickscanner.ui.viewmodel.CollectionViewModel
 import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
+import com.tomasz.brickscanner.ui.shareCatalogItemAsImage
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -88,12 +93,15 @@ fun CollectionScreen(
 ) {
     val minifigs by viewModel.minifigs.collectAsState()
     val parts by viewModel.parts.collectAsState()
+    val seriesProgress by viewModel.seriesProgress.collectAsState()
     val favoriteKeys by favoritesViewModel.favoriteKeys.collectAsState()
 
     var query by remember { mutableStateOf("") }
     var categoryFilter by remember { mutableStateOf<ScanCategory?>(null) }
     var filterSeries by remember { mutableStateOf<String?>(null) }
     var showChecklist by remember { mutableStateOf(false) }
+    // Item just removed from the list, waiting for the "cofnij" banner window.
+    var pendingUndo by remember { mutableStateOf<CollectionEntry?>(null) }
 
     val entries = remember(minifigs, parts) {
         buildList {
@@ -104,12 +112,13 @@ fun CollectionScreen(
 
     // Blind-bag series only (figures) — sets added from scans carry their
     // category label as "series" and shouldn't pollute the series filter.
-    val seriesChips = remember(minifigs) {
+    // Chips show live "collected/total" progress once the catalog is loaded.
+    val seriesChips = remember(minifigs, seriesProgress) {
         minifigs
             .filter { m -> m.type == null || m.type == "fig" }
             .groupBy { it.series }
-            .map { (s, figs) -> s to figs.size }
-            .sortedByDescending { (_, c) -> c }
+            .map { (s, figs) -> Triple(s, figs.distinctBy { it.slug }.size, seriesProgress[s]?.second ?: 0) }
+            .sortedByDescending { (_, collected, _) -> collected }
     }
 
     // Entire collection -> BrickLink Wanted List XML: figure/set rows as their
@@ -213,10 +222,11 @@ fun CollectionScreen(
         entries.filter { e ->
             (categoryFilter == null || e.category == categoryFilter) &&
                 (filterSeries == null || (e is CollectionEntry.Figure && e.figure.series == filterSeries)) &&
-                (query.isBlank() || e.name.contains(query, ignoreCase = true))
+                (query.isBlank() || e.name.contains(query, ignoreCase = true) || e.id.contains(query, ignoreCase = true))
         }
     }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         if (entries.isNotEmpty()) {
             OutlinedTextField(
@@ -271,11 +281,19 @@ fun CollectionScreen(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(seriesChips, key = { it.first }) { (name, count) ->
+                    items(seriesChips, key = { it.first }) { chip ->
                         FilterChip(
-                            selected = filterSeries == name,
-                            onClick = { filterSeries = if (filterSeries == name) null else name; showChecklist = false },
-                            label = { Text(stringResource(R.string.collection_chip_series, name, count)) }
+                            selected = filterSeries == chip.first,
+                            onClick = { filterSeries = if (filterSeries == chip.first) null else chip.first; showChecklist = false },
+                            label = {
+                                Text(
+                                    if (chip.third > 0) {
+                                        stringResource(R.string.collection_chip_series_progress, chip.first, chip.second, chip.third)
+                                    } else {
+                                        stringResource(R.string.collection_chip_series, chip.first, chip.second)
+                                    }
+                                )
+                            }
                         )
                     }
                 }
@@ -309,14 +327,56 @@ fun CollectionScreen(
                             instructionSourceOrder = instructionSourceOrder,
                             buySourceOrder = buySourceOrder,
                             onOpenLink = onOpenLink,
-                            onRemove = { viewModel.removeMinifig(entry.figure.slug) }
+                            onChangeQty = { qty -> viewModel.setMinifigQty(entry.figure.slug, qty) },
+                            onRemove = {
+                                pendingUndo = entry
+                                viewModel.removeMinifig(entry.figure.slug)
+                            }
                         )
                         is CollectionEntry.Part -> PartRow(
                             part = entry.part,
                             favoriteKeys = favoriteKeys,
                             favoritesViewModel = favoritesViewModel,
-                            onRemove = { viewModel.removePart(entry.part.id) }
+                            onRemove = {
+                                pendingUndo = entry
+                                viewModel.removePart(entry.part.id)
+                            }
                         )
+                    }
+                }
+            }
+        }
+    }
+
+        pendingUndo?.let { removed ->
+            LaunchedEffect(removed) {
+                delay(4000)
+                if (pendingUndo === removed) pendingUndo = null
+            }
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(16.dp),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.collection_removed),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    TextButton(onClick = {
+                        when (removed) {
+                            is CollectionEntry.Figure -> viewModel.restoreMinifig(removed.figure)
+                            is CollectionEntry.Part -> viewModel.restorePart(removed.part)
+                        }
+                        pendingUndo = null
+                    }) {
+                        Text(stringResource(R.string.history_undo))
                     }
                 }
             }
@@ -330,12 +390,14 @@ private sealed interface CollectionEntry {
     val sortAt: Long
     val name: String
     val key: String
+    val id: String
     val category: ScanCategory
 
     data class Figure(val figure: CollectedMinifig) : CollectionEntry {
         override val sortAt get() = figure.firstSeenAt
         override val name get() = figure.name
         override val key get() = "fig:${figure.slug}"
+        override val id get() = figure.slug
         override val category get() = itemTypeToCategory(figure.type) ?: ScanCategory.FIGS
     }
 
@@ -343,6 +405,7 @@ private sealed interface CollectionEntry {
         override val sortAt get() = part.addedAt
         override val name get() = part.name
         override val key get() = "part:${part.id}"
+        override val id get() = part.id
         override val category get() = ScanCategory.PARTS
     }
 }
@@ -355,6 +418,7 @@ private fun CollectedFigureRow(
     instructionSourceOrder: List<String>,
     buySourceOrder: List<String>,
     onOpenLink: (title: String, url: String, setId: String?) -> Unit,
+    onChangeQty: ((Int) -> Unit)? = null,
     onRemove: () -> Unit
 ) {
     val candidate = remember(figure) {
@@ -372,6 +436,9 @@ private fun CollectedFigureRow(
     val imgUrl = remember(figure) {
         figure.imgUrl.ifBlank { bricklinkItemImageUrl(figure.type, figure.slug) }
     }
+    val imageModel = remember(imgUrl) { if (imgUrl.startsWith("http")) imgUrl else File(imgUrl) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     // Row tap opens the item where it lives (only scan-added collection items
     // carry a link); the action buttons below always work. The item is already
     // in the collection, so the cluster shows the rest of the actions only —
@@ -389,16 +456,23 @@ private fun CollectedFigureRow(
                         Spacer(Modifier.width(8.dp))
                     }
                     Text(
-                        buildString {
-                            append("ID: ${figure.slug} · ${figure.series}")
-                            if (figure.qty > 1) append(" · ×${figure.qty}")
-                        },
+                        "ID: ${figure.slug} · ${figure.series}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+            }
+            // Blind-bag figures are quantities, not unique items — the stepper
+            // replaces the ×N text in the row so counts can be fixed by hand.
+            if (figure.type == null || figure.type == "fig") {
+                Spacer(Modifier.width(4.dp))
+                QtyStepper(
+                    qty = figure.qty,
+                    onDecrease = { if (figure.qty > 1) onChangeQty?.invoke(figure.qty - 1) },
+                    onIncrease = { onChangeQty?.invoke(figure.qty + 1) }
+                )
             }
             ItemActionButtons(
                 isSet = figure.type == "set",
@@ -410,7 +484,17 @@ private fun CollectedFigureRow(
                 onToggleFavorite = { favoritesViewModel.toggleFavorite(candidate) },
                 instructionSourceOrder = instructionSourceOrder,
                 buySourceOrder = buySourceOrder,
-                onRemove = onRemove
+                onRemove = onRemove,
+                onShareAsImage = {
+                    scope.launch {
+                        shareCatalogItemAsImage(
+                            context,
+                            imageModel,
+                            figure.name,
+                            "ID: ${figure.slug} · ${figure.series}"
+                        )
+                    }
+                }
             )
         }
     )
@@ -512,6 +596,9 @@ private fun PartRow(
         )
     }
     val isFavorite = favoriteKeys.contains(favoriteKey(candidate))
+    val imageModel = remember(part) { if (part.imgUrl.startsWith("http")) part.imgUrl else File(part.imgUrl) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     ItemListRow {
         FigureThumbnail(imgUrl = part.imgUrl, description = part.name)
         Spacer(Modifier.width(12.dp))
@@ -537,8 +624,46 @@ private fun PartRow(
             onOpenLink = { _, _, _ -> },
             isFavorite = isFavorite,
             onToggleFavorite = { favoritesViewModel.toggleFavorite(candidate) },
-            onRemove = onRemove
+            onRemove = onRemove,
+            onShareAsImage = {
+                scope.launch {
+                    shareCatalogItemAsImage(context, imageModel, part.name, "ID: ${part.id}")
+                }
+            }
         )
+    }
+}
+
+@Composable
+private fun QtyStepper(qty: Int, onDecrease: () -> Unit, onIncrease: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconButton(
+            onClick = onDecrease,
+            enabled = qty > 1,
+            modifier = Modifier.size(32.dp)
+        ) {
+            Icon(
+                Icons.Filled.Remove,
+                contentDescription = stringResource(R.string.collection_qty_decrease),
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Text(
+            qty.toString(),
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.width(24.dp),
+            textAlign = TextAlign.Center
+        )
+        IconButton(
+            onClick = onIncrease,
+            modifier = Modifier.size(32.dp)
+        ) {
+            Icon(
+                Icons.Filled.Add,
+                contentDescription = stringResource(R.string.collection_qty_increase),
+                modifier = Modifier.size(18.dp)
+            )
+        }
     }
 }
 

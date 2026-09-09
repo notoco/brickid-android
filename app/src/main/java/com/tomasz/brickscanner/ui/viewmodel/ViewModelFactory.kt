@@ -22,7 +22,7 @@ class ViewModelFactory(
             modelClass.isAssignableFrom(HistoryViewModel::class.java) -> HistoryViewModel(repository, settingsRepository) as T
             modelClass.isAssignableFrom(FavoritesViewModel::class.java) -> FavoritesViewModel(repository, settingsRepository) as T
             modelClass.isAssignableFrom(SettingsViewModel::class.java) ->
-                SettingsViewModel(repository, settingsRepository, backupManager, minifigCatalogRepository) as T
+                SettingsViewModel(repository, settingsRepository, backupManager, minifigCatalogRepository, collectionRepository) as T
             modelClass.isAssignableFrom(MinifigScanViewModel::class.java) ->
                 MinifigScanViewModel(minifigCatalogRepository, collectionRepository) as T
             modelClass.isAssignableFrom(CollectionViewModel::class.java) ->

@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -57,6 +58,19 @@ class CollectionViewModel(
     private val _seriesFigures = MutableStateFlow<List<CatalogFigure>>(emptyList())
     val seriesFigures: StateFlow<List<CatalogFigure>> = _seriesFigures.asStateFlow()
 
+    // Total blind-bag figures per series, lazily resolved from the catalog.
+    private val _seriesTotals = MutableStateFlow<Map<String, Int>>(emptyMap())
+
+    // Series -> (distinct figures already collected, total in the catalog) so
+    // the collection's series chips can show live "n/total" progress.
+    val seriesProgress: StateFlow<Map<String, Pair<Int, Int>>> = combine(minifigs, _seriesTotals) { figs, totals ->
+        figs.filter { it.type == null || it.type == "fig" }
+            .groupBy { it.series }
+            .mapValues { (series, list) ->
+                list.distinctBy { it.slug }.size to (totals[series] ?: 0)
+            }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+
     private val loadedSeries = mutableSetOf<String>()
 
     init {
@@ -64,6 +78,17 @@ class CollectionViewModel(
         // whenever anything is collected or removed.
         viewModelScope.launch {
             minifigs.collect { reloadSeriesChecklist() }
+        }
+        // Resolve catalog totals once (cached locally afterward); the chip
+        // progress then stays live through seriesProgress above.
+        viewModelScope.launch {
+            try {
+                val index = minifigCatalogRepository.getIndex()
+                _seriesTotals.value = index.values
+                    .groupBy { it.second }
+                    .mapValues { (_, groups) -> groups.map { it.first.slug }.distinct().size }
+            } catch (_: Exception) {
+            }
         }
     }
 
@@ -117,6 +142,18 @@ class CollectionViewModel(
 
     fun removeMinifig(slug: String) {
         viewModelScope.launch { collectionRepository.removeMinifig(slug) }
+    }
+
+    fun setMinifigQty(slug: String, qty: Int) {
+        viewModelScope.launch { collectionRepository.setMinifigQty(slug, qty.coerceAtLeast(1)) }
+    }
+
+    fun restoreMinifig(figure: CollectedMinifig) {
+        viewModelScope.launch { collectionRepository.restoreMinifig(figure) }
+    }
+
+    fun restorePart(part: CollectedPart) {
+        viewModelScope.launch { collectionRepository.restorePart(part) }
     }
 
     // Add/remove any normal-scan result (set/figurine) to the collection list.

@@ -23,10 +23,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.tomasz.brickscanner.R
@@ -45,10 +47,12 @@ import com.tomasz.brickscanner.ui.components.CandidateItemRow
 import com.tomasz.brickscanner.ui.components.ColorPredictionRow
 import com.tomasz.brickscanner.ui.components.PhotoCropper
 import com.tomasz.brickscanner.ui.label
+import com.tomasz.brickscanner.ui.shareCatalogItemAsImage
 import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
 import com.tomasz.brickscanner.ui.viewmodel.HistoryViewModel
 import com.tomasz.brickscanner.ui.viewmodel.ScanViewModel
 import com.tomasz.brickscanner.ui.viewmodel.SettingsViewModel
+import kotlinx.coroutines.launch
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -80,6 +84,8 @@ fun HistoryDetailScreen(
     var feedbackMessage by remember { mutableStateOf<String?>(null) }
     val feedbackSentLabel = stringResource(R.string.results_feedback_sent)
     val feedbackFailedLabel = stringResource(R.string.results_feedback_failed)
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     if (scan == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -206,7 +212,17 @@ fun HistoryDetailScreen(
                             else collectionViewModel.addPart(item.id, item.name, collectionImageUrl)
                         }
                     },
-                    collected = if (canCollect) item.id in minifigIds else item.id in partsIds
+                    collected = if (canCollect) item.id in minifigIds else item.id in partsIds,
+                    onShareAsImage = {
+                        scope.launch {
+                            shareCatalogItemAsImage(
+                                context,
+                                if (collectionImageUrl.startsWith("http")) collectionImageUrl else File(collectionImageUrl),
+                                item.name,
+                                "ID: ${item.id}"
+                            )
+                        }
+                    }
                 )
                 HorizontalDivider()
             }

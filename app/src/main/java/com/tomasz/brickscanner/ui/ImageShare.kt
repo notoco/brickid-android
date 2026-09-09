@@ -24,7 +24,7 @@ import java.io.File
  */
 suspend fun shareCatalogItemAsImage(
     context: Context,
-    imageUrl: String?,
+    imageData: Any?,
     name: String,
     detail: String
 ): Boolean = withContext(Dispatchers.IO) {
@@ -33,7 +33,7 @@ suspend fun shareCatalogItemAsImage(
         val file = File(directory, "catalog_card.jpg")
         file.delete()
         file.outputStream().use { out ->
-            val card = composeCard(loadBitmap(context, imageUrl), name, detail, minOf(1200, 1080))
+            val card = composeCard(loadBitmap(context, imageData), name, detail, minOf(1200, 1080))
             card.compress(Bitmap.CompressFormat.JPEG, 90, out)
         }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
@@ -46,11 +46,11 @@ suspend fun shareCatalogItemAsImage(
     }.isSuccess
 }
 
-suspend fun loadBitmap(context: Context, url: String?): Bitmap? {
-    if (url.isNullOrBlank()) return null
+suspend fun loadBitmap(context: Context, data: Any?): Bitmap? {
+    if (data == null) return null
     return runCatching {
         val request = ImageRequest.Builder(context)
-            .data(url)
+            .data(data)
             .allowHardware(false)
             .build()
         val drawable = context.imageLoader.execute(request).drawable

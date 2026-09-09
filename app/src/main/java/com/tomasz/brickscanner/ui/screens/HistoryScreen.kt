@@ -38,11 +38,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,10 +59,12 @@ import com.tomasz.brickscanner.ui.components.CategoryBadge
 import com.tomasz.brickscanner.ui.components.ItemActionButtons
 import com.tomasz.brickscanner.ui.components.ItemListRow
 import com.tomasz.brickscanner.ui.label
+import com.tomasz.brickscanner.ui.shareCatalogItemAsImage
 import com.tomasz.brickscanner.ui.viewmodel.CollectionViewModel
 import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
 import com.tomasz.brickscanner.ui.viewmodel.HistoryViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -94,7 +98,9 @@ fun HistoryScreen(
     val filtered = remember(history, query, categoryFilter) {
         history.filter { scan ->
             (categoryFilter == null || matchesCategory(scan, categoryFilter!!)) &&
-                (query.isBlank() || scan.topResultName?.contains(query, ignoreCase = true) == true)
+                (query.isBlank() ||
+                    scan.topResultName?.contains(query, ignoreCase = true) == true ||
+                    scan.topResultId?.contains(query, ignoreCase = true) == true)
         }
     }
 
@@ -272,6 +278,8 @@ private fun HistoryRow(
     val category = top?.let { itemTypeToCategory(it.type) }
         ?: runCatching { ScanCategory.valueOf(scan.category) }.getOrNull()
     val seriesLabel = if (top != null) itemTypeToCategory(top.type)?.label() ?: "" else ""
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     ItemListRow(
         onClick = onClick,
@@ -360,7 +368,17 @@ private fun HistoryRow(
                         }
                     },
                     collected = if (top.type == "set" || top.type == "fig") top.id in minifigIds else top.id in partsIds,
-                    onRemove = onDelete
+                    onRemove = onDelete,
+                    onShareAsImage = {
+                        scope.launch {
+                            shareCatalogItemAsImage(
+                                context,
+                                if (collectionImageUrl.startsWith("http")) collectionImageUrl else File(collectionImageUrl),
+                                top.name,
+                                "ID: ${top.id}"
+                            )
+                        }
+                    }
                 )
             } else if (!selectionMode) {
                 IconButton(onClick = onDelete) {
