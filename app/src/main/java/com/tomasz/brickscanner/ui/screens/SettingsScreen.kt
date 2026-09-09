@@ -60,6 +60,8 @@ import java.util.Locale
 fun SettingsScreen(viewModel: SettingsViewModel) {
     val hideFeedback by viewModel.hideFeedback.collectAsState()
     val hideColors by viewModel.hideColors.collectAsState()
+    val hideFavoritesExport by viewModel.hideFavoritesExport.collectAsState()
+    val hideCollectionExport by viewModel.hideCollectionExport.collectAsState()
     val language by viewModel.language.collectAsState()
     val theme by viewModel.theme.collectAsState()
     val defaultCategory by viewModel.defaultScanCategory.collectAsState()
@@ -145,6 +147,23 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             description = stringResource(R.string.settings_hide_colors_desc),
             checked = hideColors,
             onCheckedChange = viewModel::setHideColors
+        )
+
+        SectionDivider()
+
+        Text(stringResource(R.string.settings_export_title), style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(8.dp))
+        SettingRow(
+            title = stringResource(R.string.settings_hide_favorites_export),
+            description = stringResource(R.string.settings_hide_favorites_export_desc),
+            checked = hideFavoritesExport,
+            onCheckedChange = viewModel::setHideFavoritesExport
+        )
+        SettingRow(
+            title = stringResource(R.string.settings_hide_collection_export),
+            description = stringResource(R.string.settings_hide_collection_export_desc),
+            checked = hideCollectionExport,
+            onCheckedChange = viewModel::setHideCollectionExport
         )
 
         SectionDivider()

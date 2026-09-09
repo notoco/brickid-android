@@ -6,7 +6,7 @@ package com.tomasz.brickscanner.data
  * molded color of the matched item, only the prediction's guessed color at
  * scan time, which isn't the same thing and would be misleading here.
  */
-fun buildWantedListXml(favorites: List<FavoriteEntity>): String {
+fun buildWantedListXml(favorites: List<FavoriteEntity>, itemQtys: Map<String, Int> = emptyMap()): String {
     val items = favorites.mapNotNull { fav ->
         val itemType = when (fav.type) {
             "part" -> "P"
@@ -18,7 +18,7 @@ fun buildWantedListXml(favorites: List<FavoriteEntity>): String {
         |  <ITEM>
         |    <ITEMTYPE>$itemType</ITEMTYPE>
         |    <ITEMID>${escapeXml(fav.itemId)}</ITEMID>
-        |    <MINQTY>1</MINQTY>
+        |    <MINQTY>${itemQtys[fav.itemId] ?: 1}</MINQTY>
         |    <REMARKS>${escapeXml(fav.name)}</REMARKS>
         |  </ITEM>
         """.trimMargin()

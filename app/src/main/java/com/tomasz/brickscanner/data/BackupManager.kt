@@ -51,7 +51,9 @@ private data class BackupInstructionLink(
 private data class BackupManifest(
     val scans: List<BackupScan>,
     val favorites: List<BackupFavorite>,
-    val instructionLinks: List<BackupInstructionLink> = emptyList()
+    val instructionLinks: List<BackupInstructionLink> = emptyList(),
+    val collection: CollectionState? = null,
+    val settings: BackupSettings? = null
 )
 
 /**
@@ -65,12 +67,16 @@ class BackupManager(
     private val scanDao: ScanDao,
     private val favoriteDao: FavoriteDao,
     private val instructionLinkDao: InstructionLinkDao,
-    private val database: AppDatabase
+    private val database: AppDatabase,
+    private val collectionRepository: CollectionRepository,
+    private val settingsRepository: SettingsRepository
 ) {
     suspend fun export(destination: Uri) {
         val scans = scanDao.getAll()
         val favorites = favoriteDao.getAll()
         val instructionLinks = instructionLinkDao.getAll()
+        val collection = collectionRepository.snapshot()
+        val settings = settingsRepository.snapshot()
 
         val manifest = BackupManifest(
             scans = scans.map { scan ->
@@ -93,7 +99,9 @@ class BackupManager(
             },
             instructionLinks = instructionLinks.map {
                 BackupInstructionLink(it.setId, it.url, it.sourceName, it.title, it.savedAt)
-            }
+            },
+            collection = collection,
+            settings = settings
         )
 
         val output = context.contentResolver.openOutputStream(destination)
@@ -182,5 +190,10 @@ class BackupManager(
                 }
             )
         }
+
+        // The collection and settings live in DataStore, not Room — they can't
+        // join the transaction above, so restore them right after it commits.
+        manifest.collection?.let { collectionRepository.replace(it) }
+        manifest.settings?.let { settingsRepository.applySnapshot(it) }
     }
 }

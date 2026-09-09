@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -102,6 +103,16 @@ suspend fun upsertMinifig(
             prefs[Keys.STATE] = json.encodeToString(
                 current.copy(parts = current.parts.filterNot { it.id == id })
             )
+        }
+    }
+
+    // Snapshot / replace the whole state — used by the backup (the collection
+    // is a DataStore JSON blob, so it can't ride along in the Room tables).
+    suspend fun snapshot(): CollectionState = state.first()
+
+    suspend fun replace(new: CollectionState) {
+        context.collectionDataStore.edit { prefs ->
+            prefs[Keys.STATE] = json.encodeToString(new)
         }
     }
 

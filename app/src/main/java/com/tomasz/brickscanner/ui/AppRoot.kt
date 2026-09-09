@@ -124,6 +124,8 @@ fun AppRoot(
     val instructionLinks by instructionLinkViewModel.links.collectAsState()
     val instructionSourceOrder by settingsViewModel.instructionSourceOrder.collectAsState()
     val buySourceOrder by settingsViewModel.buySourceOrder.collectAsState()
+    val hideFavoritesExport by settingsViewModel.hideFavoritesExport.collectAsState()
+    val hideCollectionExport by settingsViewModel.hideCollectionExport.collectAsState()
     val favoriteKeys by favoritesViewModel.favoriteKeys.collectAsState()
     val minifigIds by collectionViewModel.minifigIds.collectAsState()
 
@@ -458,6 +460,7 @@ fun AppRoot(
                     instructionLinks = instructionLinks,
                     instructionSourceOrder = instructionSourceOrder,
                     buySourceOrder = buySourceOrder,
+                    hideBrickLinkExport = hideFavoritesExport,
                     onOpenLink = openLink
                 )
             }
@@ -467,6 +470,7 @@ fun AppRoot(
                     favoritesViewModel = favoritesViewModel,
                     instructionSourceOrder = instructionSourceOrder,
                     buySourceOrder = buySourceOrder,
+                    hideBrickLinkExport = hideCollectionExport,
                     onOpenLink = openLink
                 )
             }

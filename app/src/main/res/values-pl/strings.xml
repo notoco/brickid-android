@@ -108,6 +108,12 @@
     <string name="settings_hide_colors">Ukryj przewidywany kolor</string>
     <string name="settings_hide_colors_desc">Ukrywa przewidywany kolor klocka w wynikach</string>
 
+    <string name="settings_export_title">Eksport do BrickLink</string>
+    <string name="settings_hide_favorites_export">Ukryj eksport w Ulubionych</string>
+    <string name="settings_hide_favorites_export_desc">Ukrywa przycisk eksportu do listy życzeń BrickLink na ekranie Ulubionych</string>
+    <string name="settings_hide_collection_export">Ukryj eksport w Kolekcji</string>
+    <string name="settings_hide_collection_export_desc">Ukrywa przycisk eksportu do listy życzeń BrickLink na ekranie Kolekcji</string>
+
     <string name="settings_language_title">Język</string>
     <string name="settings_language_system">Automatycznie (systemowy)</string>
     <string name="settings_language_pl">Polski</string>
@@ -154,7 +160,7 @@
     <string name="settings_cache_refresh_failed">Odświeżenie nie powiodło się — sprawdź połączenie</string>
 
     <string name="settings_backup_title">Kopia zapasowa</string>
-    <string name="settings_backup_desc">Kopia zapasowa historii skanów i ulubionych</string>
+    <string name="settings_backup_desc">Kopia zapasowa ustawień, kolekcji, ulubionych i historii skanów</string>
     <string name="settings_backup_export">Eksportuj kopię zapasową</string>
     <string name="settings_backup_import">Importuj kopię zapasową</string>
     <string name="settings_backup_import_confirm_title">Zaimportować kopię zapasową?</string>
@@ -183,5 +189,5 @@
     <string name="collection_remove_fig">Usuń z kolekcji</string>
     <string name="collection_remove_part">Usuń z listy</string>
     <string name="collection_add_figure">Dodaj do kolekcji</string>
-    <string name="collection_export_bricklink">Eksportuj części do listy życzeń BrickLink (%1$d)</string>
+    <string name="collection_export_bricklink">Eksportuj do listy życzeń BrickLink (%1$d)</string>
 </resources>

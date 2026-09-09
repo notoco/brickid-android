@@ -108,6 +108,12 @@
     <string name="settings_hide_colors">Hide color prediction</string>
     <string name="settings_hide_colors_desc">Hides the predicted brick color on results</string>
 
+    <string name="settings_export_title">BrickLink export</string>
+    <string name="settings_hide_favorites_export">Hide export in Favorites</string>
+    <string name="settings_hide_favorites_export_desc">Hides the BrickLink Wanted List export button on the Favorites screen</string>
+    <string name="settings_hide_collection_export">Hide export in Collection</string>
+    <string name="settings_hide_collection_export_desc">Hides the BrickLink Wanted List export button on the Collection screen</string>
+
     <string name="settings_language_title">Language</string>
     <string name="settings_language_system">Automatic (system)</string>
     <string name="settings_language_pl">Polski</string>
@@ -154,7 +160,7 @@
     <string name="settings_cache_refresh_failed">Refresh failed — check your connection</string>
 
     <string name="settings_backup_title">Backup</string>
-    <string name="settings_backup_desc">Backup of scan history and favorites</string>
+    <string name="settings_backup_desc">Backup of settings, collection, favorites and scan history</string>
     <string name="settings_backup_export">Export backup</string>
     <string name="settings_backup_import">Import backup</string>
     <string name="settings_backup_import_confirm_title">Import backup?</string>
@@ -183,5 +189,5 @@
     <string name="collection_remove_fig">Remove from collection</string>
     <string name="collection_remove_part">Remove from list</string>
     <string name="collection_add_figure">Add to collection</string>
-    <string name="collection_export_bricklink">Export parts to BrickLink Wanted List (%1$d)</string>
+    <string name="collection_export_bricklink">Export to BrickLink Wanted List (%1$d)</string>
 </resources>

@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.Serializable
 
 private val Context.settingsDataStore by preferencesDataStore(name = "settings")
 
@@ -19,6 +20,26 @@ enum class SortOrder { DATE_DESC, DATE_ASC, NAME_ASC, SCORE_DESC }
 enum class MinifigThumbSize(val multiplier: Float) {
     SMALL(1f), MEDIUM(2f), LARGE(3f)
 }
+
+// All user preferences in one serializable blob so a backup can take the
+// whole settings state with it and restore it on another device.
+@Serializable
+data class BackupSettings(
+    val hideFeedback: Boolean = false,
+    val hideColors: Boolean = false,
+    val language: String = "system",
+    val theme: String = "system",
+    val defaultScanCategory: String? = null,
+    val shutterSound: Boolean = true,
+    val shutterVibration: Boolean = true,
+    val instructionSourceOrder: String = "",
+    val historySort: String = SortOrder.DATE_DESC.name,
+    val favoritesSort: String = SortOrder.DATE_DESC.name,
+    val minifigThumbSize: String = MinifigThumbSize.MEDIUM.name,
+    val buySourceOrder: String = "",
+    val hideFavoritesExport: Boolean = false,
+    val hideCollectionExport: Boolean = false
+)
 
 class SettingsRepository(private val context: Context) {
     private object Keys {
@@ -34,6 +55,8 @@ class SettingsRepository(private val context: Context) {
         val FAVORITES_SORT = stringPreferencesKey("favorites_sort") // SortOrder.name
         val MINIFIG_THUMB_SIZE = stringPreferencesKey("minifig_thumb_size") // MinifigThumbSize.name
         val BUY_SOURCE_ORDER = stringPreferencesKey("buy_source_order") // comma-joined
+        val HIDE_FAVORITES_EXPORT = booleanPreferencesKey("hide_favorites_export")
+        val HIDE_COLLECTION_EXPORT = booleanPreferencesKey("hide_collection_export")
     }
 
     val hideFeedback: Flow<Boolean> =
@@ -98,6 +121,12 @@ class SettingsRepository(private val context: Context) {
                 ?: ALL_BUY_SOURCES
         }
 
+    val hideFavoritesExport: Flow<Boolean> =
+        context.settingsDataStore.data.map { it[Keys.HIDE_FAVORITES_EXPORT] ?: false }
+
+    val hideCollectionExport: Flow<Boolean> =
+        context.settingsDataStore.data.map { it[Keys.HIDE_COLLECTION_EXPORT] ?: false }
+
     suspend fun setHideFeedback(hide: Boolean) {
         context.settingsDataStore.edit { it[Keys.HIDE_FEEDBACK] = hide }
     }
@@ -144,6 +173,55 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setBuySourceOrder(order: List<String>) {
         context.settingsDataStore.edit { it[Keys.BUY_SOURCE_ORDER] = order.joinToString(",") }
+    }
+
+    suspend fun setHideFavoritesExport(hide: Boolean) {
+        context.settingsDataStore.edit { it[Keys.HIDE_FAVORITES_EXPORT] = hide }
+    }
+
+    suspend fun setHideCollectionExport(hide: Boolean) {
+        context.settingsDataStore.edit { it[Keys.HIDE_COLLECTION_EXPORT] = hide }
+    }
+
+    // Snapshot / restore of every preference — used by the backup, so a
+    // backup contains the complete settings state, not just history/favorites.
+    suspend fun snapshot(): BackupSettings {
+        val prefs = context.settingsDataStore.data.first()
+        return BackupSettings(
+            hideFeedback = prefs[Keys.HIDE_FEEDBACK] ?: false,
+            hideColors = prefs[Keys.HIDE_COLORS] ?: false,
+            language = prefs[Keys.LANGUAGE] ?: "system",
+            theme = prefs[Keys.THEME] ?: "system",
+            defaultScanCategory = prefs[Keys.DEFAULT_SCAN_CATEGORY],
+            shutterSound = prefs[Keys.SHUTTER_SOUND] ?: true,
+            shutterVibration = prefs[Keys.SHUTTER_VIBRATION] ?: true,
+            instructionSourceOrder = prefs[Keys.INSTRUCTION_SOURCE_ORDER] ?: "",
+            historySort = prefs[Keys.HISTORY_SORT] ?: SortOrder.DATE_DESC.name,
+            favoritesSort = prefs[Keys.FAVORITES_SORT] ?: SortOrder.DATE_DESC.name,
+            minifigThumbSize = prefs[Keys.MINIFIG_THUMB_SIZE] ?: MinifigThumbSize.MEDIUM.name,
+            buySourceOrder = prefs[Keys.BUY_SOURCE_ORDER] ?: "",
+            hideFavoritesExport = prefs[Keys.HIDE_FAVORITES_EXPORT] ?: false,
+            hideCollectionExport = prefs[Keys.HIDE_COLLECTION_EXPORT] ?: false
+        )
+    }
+
+    suspend fun applySnapshot(snap: BackupSettings) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.HIDE_FEEDBACK] = snap.hideFeedback
+            prefs[Keys.HIDE_COLORS] = snap.hideColors
+            prefs[Keys.LANGUAGE] = snap.language
+            prefs[Keys.THEME] = snap.theme
+            if (snap.defaultScanCategory != null) prefs[Keys.DEFAULT_SCAN_CATEGORY] = snap.defaultScanCategory
+            prefs[Keys.SHUTTER_SOUND] = snap.shutterSound
+            prefs[Keys.SHUTTER_VIBRATION] = snap.shutterVibration
+            if (snap.instructionSourceOrder.isNotEmpty()) prefs[Keys.INSTRUCTION_SOURCE_ORDER] = snap.instructionSourceOrder
+            prefs[Keys.HISTORY_SORT] = snap.historySort
+            prefs[Keys.FAVORITES_SORT] = snap.favoritesSort
+            prefs[Keys.MINIFIG_THUMB_SIZE] = snap.minifigThumbSize
+            if (snap.buySourceOrder.isNotEmpty()) prefs[Keys.BUY_SOURCE_ORDER] = snap.buySourceOrder
+            prefs[Keys.HIDE_FAVORITES_EXPORT] = snap.hideFavoritesExport
+            prefs[Keys.HIDE_COLLECTION_EXPORT] = snap.hideCollectionExport
+        }
     }
 
     // One-shot, blocking read of just the language preference — used at

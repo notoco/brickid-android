@@ -69,6 +69,12 @@ class SettingsViewModel(
     val buySourceOrder: StateFlow<List<String>> = settingsRepository.buySourceOrder
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ALL_BUY_SOURCES)
 
+    val hideFavoritesExport: StateFlow<Boolean> = settingsRepository.hideFavoritesExport
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val hideCollectionExport: StateFlow<Boolean> = settingsRepository.hideCollectionExport
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
     val stats: StateFlow<HistoryStats> = combine(
         repository.observeHistory(),
         repository.observeFavorites()
@@ -172,6 +178,14 @@ class SettingsViewModel(
             current.add(newIndex, name)
             settingsRepository.setBuySourceOrder(current)
         }
+    }
+
+    fun setHideFavoritesExport(hide: Boolean) {
+        viewModelScope.launch { settingsRepository.setHideFavoritesExport(hide) }
+    }
+
+    fun setHideCollectionExport(hide: Boolean) {
+        viewModelScope.launch { settingsRepository.setHideCollectionExport(hide) }
     }
 
     fun refreshMinifigCatalog(onResult: (Boolean) -> Unit) {

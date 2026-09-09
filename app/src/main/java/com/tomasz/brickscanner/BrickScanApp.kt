@@ -28,9 +28,17 @@ class BrickScanApp : Application() {
         val db = AppDatabase.getInstance(this)
         repository = ScanRepository(db.scanDao(), db.favoriteDao(), db.instructionLinkDao(), NetworkModule.api)
         settingsRepository = SettingsRepository(this)
-        backupManager = BackupManager(this, db.scanDao(), db.favoriteDao(), db.instructionLinkDao(), db)
-        minifigCatalogRepository = MinifigCatalogRepository(this)
         collectionRepository = CollectionRepository(this)
+        backupManager = BackupManager(
+            this,
+            db.scanDao(),
+            db.favoriteDao(),
+            db.instructionLinkDao(),
+            db,
+            collectionRepository,
+            settingsRepository
+        )
+        minifigCatalogRepository = MinifigCatalogRepository(this)
 
         // Applied here (process start, before any Activity/Compose content is
         // built) rather than in MainActivity so the very first frame is

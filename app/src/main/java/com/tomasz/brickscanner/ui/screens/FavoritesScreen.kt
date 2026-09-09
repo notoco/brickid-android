@@ -74,6 +74,7 @@ fun FavoritesScreen(
     instructionLinks: Map<String, InstructionLinkEntity> = emptyMap(),
     instructionSourceOrder: List<String> = ALL_INSTRUCTION_SOURCES,
     buySourceOrder: List<String> = ALL_BUY_SOURCES,
+    hideBrickLinkExport: Boolean = false,
     onOpenLink: (title: String, url: String, setId: String?) -> Unit
 ) {
     val favorites by viewModel.favorites.collectAsState()
@@ -153,12 +154,14 @@ val collectionParts by collectionViewModel.parts.collectAsState()
             }
         }
         Spacer(Modifier.height(8.dp))
-        OutlinedButton(
-            onClick = { exportLauncher.launch("brickid-wanted-list.xml") },
-            enabled = filtered.isNotEmpty(),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-        ) {
-            Text(stringResource(R.string.favorites_export_bricklink, filtered.size))
+        if (!hideBrickLinkExport) {
+            OutlinedButton(
+                onClick = { exportLauncher.launch("brickid-wanted-list.xml") },
+                enabled = filtered.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+            ) {
+                Text(stringResource(R.string.favorites_export_bricklink, filtered.size))
+            }
         }
         Spacer(Modifier.height(8.dp))
 

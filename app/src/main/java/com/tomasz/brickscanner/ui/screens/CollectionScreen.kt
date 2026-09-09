@@ -83,7 +83,8 @@ fun CollectionScreen(
     favoritesViewModel: FavoritesViewModel,
     instructionSourceOrder: List<String>,
     buySourceOrder: List<String>,
-    onOpenLink: (title: String, url: String, setId: String?) -> Unit
+    onOpenLink: (title: String, url: String, setId: String?) -> Unit,
+    hideBrickLinkExport: Boolean = false
 ) {
     val minifigs by viewModel.minifigs.collectAsState()
     val parts by viewModel.parts.collectAsState()
@@ -111,7 +112,8 @@ fun CollectionScreen(
             .sortedByDescending { (_, c) -> c }
     }
 
-    // Parts wishlist export, same XML as Favorites.
+    // Entire collection -> BrickLink Wanted List XML: figure/set rows as their
+    // catalog type (minifigs default to M), parts as P.
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val exportedLabel = stringResource(R.string.favorites_export_success)
@@ -121,10 +123,23 @@ fun CollectionScreen(
     ) { uri ->
         if (uri != null) {
             scope.launch {
-                val toExport = parts
-                val message = withContext(Dispatchers.IO) {
-                    runCatching {
-                        val xml = buildWantedListXml(toExport.map { part ->
+                val toExport = buildList {
+                    minifigs.forEach { m ->
+                        add(
+                            FavoriteEntity(
+                                key = "minifig:${m.slug}",
+                                itemId = m.slug,
+                                name = m.name,
+                                imgUrl = m.imgUrl,
+                                category = null,
+                                type = m.type ?: "fig",
+                                url = m.url,
+                                addedAt = m.firstSeenAt
+                            )
+                        )
+                    }
+                    parts.forEach { part ->
+                        add(
                             FavoriteEntity(
                                 key = "part:${part.id}",
                                 itemId = part.id,
@@ -135,7 +150,15 @@ fun CollectionScreen(
                                 url = null,
                                 addedAt = part.addedAt
                             )
-                        })
+                        )
+                    }
+                }
+                val message = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val xml = buildWantedListXml(
+                            toExport,
+                            itemQtys = minifigs.associate { m -> m.slug to m.qty }
+                        )
                         context.contentResolver.openOutputStream(uri)?.use { it.write(xml.toByteArray()) }
                             ?: error("Cannot open destination")
                     }.fold(onSuccess = { exportedLabel }, onFailure = { exportFailedLabel })
@@ -262,12 +285,12 @@ fun CollectionScreen(
                     }
                 }
             }
-            if (parts.isNotEmpty()) {
+            if (!hideBrickLinkExport && entries.isNotEmpty()) {
                 OutlinedButton(
-                    onClick = { exportLauncher.launch("brickid-parts-wanted-list.xml") },
+                    onClick = { exportLauncher.launch("brickid-collection-wanted-list.xml") },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
                 ) {
-                    Text(stringResource(R.string.collection_export_bricklink, parts.size))
+                    Text(stringResource(R.string.collection_export_bricklink, entries.size))
                 }
             }
             Spacer(Modifier.height(4.dp))
