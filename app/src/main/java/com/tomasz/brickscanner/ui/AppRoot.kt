@@ -126,6 +126,7 @@ fun AppRoot(
     val buySourceOrder by settingsViewModel.buySourceOrder.collectAsState()
     val hideFavoritesExport by settingsViewModel.hideFavoritesExport.collectAsState()
     val hideCollectionExport by settingsViewModel.hideCollectionExport.collectAsState()
+    val hideResultsExport by settingsViewModel.hideResultsExport.collectAsState()
     val favoriteKeys by favoritesViewModel.favoriteKeys.collectAsState()
     val minifigIds by collectionViewModel.minifigIds.collectAsState()
 
@@ -420,7 +421,8 @@ fun AppRoot(
                     instructionLinks = instructionLinks,
                     instructionSourceOrder = instructionSourceOrder,
                     buySourceOrder = buySourceOrder,
-                    onOpenLink = openLink
+                    onOpenLink = openLink,
+                    hideBrickLinkExport = hideResultsExport
                 )
             }
             composable(ROUTE_HISTORY) {

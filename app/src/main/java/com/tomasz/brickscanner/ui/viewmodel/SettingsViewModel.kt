@@ -85,6 +85,9 @@ class SettingsViewModel(
     val hideCollectionExport: StateFlow<Boolean> = settingsRepository.hideCollectionExport
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
+    val hideResultsExport: StateFlow<Boolean> = settingsRepository.hideResultsExport
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
     val stats: StateFlow<HistoryStats> = combine(
         repository.observeHistory(),
         repository.observeFavorites()
@@ -207,6 +210,10 @@ class SettingsViewModel(
 
     fun setHideCollectionExport(hide: Boolean) {
         viewModelScope.launch { settingsRepository.setHideCollectionExport(hide) }
+    }
+
+    fun setHideResultsExport(hide: Boolean) {
+        viewModelScope.launch { settingsRepository.setHideResultsExport(hide) }
     }
 
     fun refreshMinifigCatalog(onResult: (Boolean) -> Unit) {

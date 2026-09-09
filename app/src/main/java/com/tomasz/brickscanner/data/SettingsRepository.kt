@@ -38,7 +38,8 @@ data class BackupSettings(
     val minifigThumbSize: String = MinifigThumbSize.MEDIUM.name,
     val buySourceOrder: String = "",
     val hideFavoritesExport: Boolean = false,
-    val hideCollectionExport: Boolean = false
+    val hideCollectionExport: Boolean = false,
+    val hideResultsExport: Boolean = false
 )
 
 class SettingsRepository(private val context: Context) {
@@ -57,6 +58,7 @@ class SettingsRepository(private val context: Context) {
         val BUY_SOURCE_ORDER = stringPreferencesKey("buy_source_order") // comma-joined
         val HIDE_FAVORITES_EXPORT = booleanPreferencesKey("hide_favorites_export")
         val HIDE_COLLECTION_EXPORT = booleanPreferencesKey("hide_collection_export")
+        val HIDE_RESULTS_EXPORT = booleanPreferencesKey("hide_results_export")
     }
 
     val hideFeedback: Flow<Boolean> =
@@ -127,6 +129,9 @@ class SettingsRepository(private val context: Context) {
     val hideCollectionExport: Flow<Boolean> =
         context.settingsDataStore.data.map { it[Keys.HIDE_COLLECTION_EXPORT] ?: false }
 
+    val hideResultsExport: Flow<Boolean> =
+        context.settingsDataStore.data.map { it[Keys.HIDE_RESULTS_EXPORT] ?: false }
+
     suspend fun setHideFeedback(hide: Boolean) {
         context.settingsDataStore.edit { it[Keys.HIDE_FEEDBACK] = hide }
     }
@@ -183,6 +188,10 @@ class SettingsRepository(private val context: Context) {
         context.settingsDataStore.edit { it[Keys.HIDE_COLLECTION_EXPORT] = hide }
     }
 
+    suspend fun setHideResultsExport(hide: Boolean) {
+        context.settingsDataStore.edit { it[Keys.HIDE_RESULTS_EXPORT] = hide }
+    }
+
     // Snapshot / restore of every preference — used by the backup, so a
     // backup contains the complete settings state, not just history/favorites.
     suspend fun snapshot(): BackupSettings {
@@ -201,7 +210,8 @@ class SettingsRepository(private val context: Context) {
             minifigThumbSize = prefs[Keys.MINIFIG_THUMB_SIZE] ?: MinifigThumbSize.MEDIUM.name,
             buySourceOrder = prefs[Keys.BUY_SOURCE_ORDER] ?: "",
             hideFavoritesExport = prefs[Keys.HIDE_FAVORITES_EXPORT] ?: false,
-            hideCollectionExport = prefs[Keys.HIDE_COLLECTION_EXPORT] ?: false
+            hideCollectionExport = prefs[Keys.HIDE_COLLECTION_EXPORT] ?: false,
+            hideResultsExport = prefs[Keys.HIDE_RESULTS_EXPORT] ?: false
         )
     }
 
@@ -221,6 +231,7 @@ class SettingsRepository(private val context: Context) {
             if (snap.buySourceOrder.isNotEmpty()) prefs[Keys.BUY_SOURCE_ORDER] = snap.buySourceOrder
             prefs[Keys.HIDE_FAVORITES_EXPORT] = snap.hideFavoritesExport
             prefs[Keys.HIDE_COLLECTION_EXPORT] = snap.hideCollectionExport
+            prefs[Keys.HIDE_RESULTS_EXPORT] = snap.hideResultsExport
         }
     }
 

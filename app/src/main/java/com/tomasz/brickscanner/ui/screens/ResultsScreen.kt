@@ -72,7 +72,8 @@ fun ResultsScreen(
     instructionLinks: Map<String, InstructionLinkEntity> = emptyMap(),
     instructionSourceOrder: List<String> = ALL_INSTRUCTION_SOURCES,
     buySourceOrder: List<String> = ALL_BUY_SOURCES,
-    onOpenLink: (title: String, url: String, setId: String?) -> Unit
+    onOpenLink: (title: String, url: String, setId: String?) -> Unit,
+    hideBrickLinkExport: Boolean = false
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val state = uiState as? ScanUiState.Success
@@ -212,7 +213,7 @@ val collectionParts by collectionViewModel.parts.collectAsState()
                     style = MaterialTheme.typography.titleMedium
                 )
                 Spacer(Modifier.height(8.dp))
-                if (state.response.items.isNotEmpty()) {
+                if (state.response.items.isNotEmpty() && !hideBrickLinkExport) {
                     OutlinedButton(
                         onClick = { resultsExportLauncher.launch("brickid-results-wanted-list.xml") },
                         modifier = Modifier.fillMaxWidth()

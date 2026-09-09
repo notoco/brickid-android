@@ -115,6 +115,8 @@
     <string name="settings_hide_favorites_export_desc">Hides the BrickLink Wanted List export button on the Favorites screen</string>
     <string name="settings_hide_collection_export">Hide export in Collection</string>
     <string name="settings_hide_collection_export_desc">Hides the BrickLink Wanted List export button on the Collection screen</string>
+    <string name="settings_hide_results_export">Hide export on results</string>
+    <string name="settings_hide_results_export_desc">Hides the BrickLink Wanted List export button on the scan results screen</string>
 
     <string name="settings_language_title">Language</string>
     <string name="settings_language_system">Automatic (system)</string>

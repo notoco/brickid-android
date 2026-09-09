@@ -115,6 +115,8 @@
     <string name="settings_hide_favorites_export_desc">Ukrywa przycisk eksportu do listy życzeń BrickLink na ekranie Ulubionych</string>
     <string name="settings_hide_collection_export">Ukryj eksport w Kolekcji</string>
     <string name="settings_hide_collection_export_desc">Ukrywa przycisk eksportu do listy życzeń BrickLink na ekranie Kolekcji</string>
+    <string name="settings_hide_results_export">Ukryj eksport w wynikach</string>
+    <string name="settings_hide_results_export_desc">Ukrywa przycisk eksportu do listy życzeń BrickLink na ekranie wyników skanu</string>
 
     <string name="settings_language_title">Język</string>
     <string name="settings_language_system">Automatycznie (systemowy)</string>

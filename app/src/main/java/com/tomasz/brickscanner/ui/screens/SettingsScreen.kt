@@ -62,6 +62,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     val hideColors by viewModel.hideColors.collectAsState()
     val hideFavoritesExport by viewModel.hideFavoritesExport.collectAsState()
     val hideCollectionExport by viewModel.hideCollectionExport.collectAsState()
+    val hideResultsExport by viewModel.hideResultsExport.collectAsState()
     val language by viewModel.language.collectAsState()
     val theme by viewModel.theme.collectAsState()
     val defaultCategory by viewModel.defaultScanCategory.collectAsState()
@@ -164,6 +165,12 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             description = stringResource(R.string.settings_hide_collection_export_desc),
             checked = hideCollectionExport,
             onCheckedChange = viewModel::setHideCollectionExport
+        )
+        SettingRow(
+            title = stringResource(R.string.settings_hide_results_export),
+            description = stringResource(R.string.settings_hide_results_export_desc),
+            checked = hideResultsExport,
+            onCheckedChange = viewModel::setHideResultsExport
         )
 
         SectionDivider()
