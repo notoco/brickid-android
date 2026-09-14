@@ -113,14 +113,17 @@ private fun startAnalysis(
 }
 
 /**
- * Live camera feed that decodes Data Matrix / QR codes as they appear and
- * reports ALL of them with their screen positions on every frame — lets the
- * calling screen identify an entire stack of blind-boxes at once.
+ * Live camera feed that decodes barcodes as they appear and reports ALL of
+ * them with their screen positions on every frame — lets the calling screen
+ * identify an entire stack of blind-boxes (or a single box's barcode) at
+ * once. [formats] defaults to the Data Matrix / QR codes minifig blind-bags
+ * use; pass e.g. EAN_13/UPC_A for a set box's printed barcode instead.
  */
 @androidx.annotation.OptIn(ExperimentalGetImage::class)
 @Composable
 fun BarcodeCameraPreview(
     modifier: Modifier = Modifier,
+    formats: List<Int> = listOf(Barcode.FORMAT_DATA_MATRIX, Barcode.FORMAT_QR_CODE),
     torchEnabled: Boolean = false,
     onTorchAvailable: (Boolean) -> Unit = {},
     onCodesDetected: (List<CodeDetection>) -> Unit
@@ -131,10 +134,10 @@ fun BarcodeCameraPreview(
     // rebinds on top of it.
     val lifecycleOwner = rememberCameraLifecycleOwner()
     val previewView = remember { PreviewView(context) }
-    val scanner = remember {
+    val scanner = remember(formats) {
         BarcodeScanning.getClient(
             BarcodeScannerOptions.Builder()
-                .setBarcodeFormats(Barcode.FORMAT_DATA_MATRIX, Barcode.FORMAT_QR_CODE)
+                .setBarcodeFormats(formats.first(), *formats.drop(1).toIntArray())
                 .build()
         )
     }

@@ -49,7 +49,6 @@ import com.tomasz.brickscanner.ui.components.CandidateItemRow
 import com.tomasz.brickscanner.ui.components.ColorPredictionRow
 import com.tomasz.brickscanner.ui.components.PhotoCropper
 import com.tomasz.brickscanner.ui.label
-import com.tomasz.brickscanner.ui.shareCatalogItemAsImage
 import com.tomasz.brickscanner.ui.viewmodel.CollectionViewModel
 import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
 import com.tomasz.brickscanner.ui.viewmodel.ScanUiState
@@ -84,7 +83,7 @@ fun ResultsScreen(
     val hideFeedback by settingsViewModel.hideFeedback.collectAsState()
     val hideColors by settingsViewModel.hideColors.collectAsState()
     val isBroadening by viewModel.isBroadening.collectAsState()
-val collectionParts by collectionViewModel.parts.collectAsState()
+    val collectionParts by collectionViewModel.parts.collectAsState()
 
     val partsIds = remember(collectionParts) { collectionParts.map { it.id }.toSet() }
     val minifigIds by collectionViewModel.minifigIds.collectAsState()
@@ -293,12 +292,7 @@ val collectionParts by collectionViewModel.parts.collectAsState()
                             else collectionViewModel.addPart(item.id, item.name, item.img_url)
                         }
                     },
-                    collected = if (canCollect) item.id in minifigIds else item.id in partsIds,
-                    onShareAsImage = {
-                        scope.launch {
-                            shareCatalogItemAsImage(context, item.img_url, item.name, "ID: ${item.id}")
-                        }
-                    }
+                    collected = if (canCollect) item.id in minifigIds else item.id in partsIds
                 )
                 HorizontalDivider()
             }

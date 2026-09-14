@@ -11,12 +11,17 @@ import com.tomasz.brickscanner.data.ALL_INSTRUCTION_SOURCES
 // Settings can store a user-chosen order/visibility list (just the names)
 // without duplicating URL logic.
 private val SOURCE_URL_BUILDERS: Map<String, (bareSetNumber: String, setId: String) -> String> = mapOf(
-    "LEGO" to { bare, _ -> "https://www.lego.com/en-us/service/building-instructions/${Uri.encode(bare)}" },
+    // Goes through LEGO's own search-results page rather than guessing the
+    // direct /building-instructions/<number> product URL is reliable for
+    // every set — the search page is what we actually verified live
+    // (typing a set number there and clicking "View Instructions").
+    "LEGO" to { bare, _ -> "https://www.lego.com/en-us/service/building-instructions/search-results?searchString=${Uri.encode(bare)}&page=1" },
     "Rebrickable" to { _, setId -> "https://rebrickable.com/instructions/${Uri.encode(setId)}/" },
     // This site keys pages by the bare set number, no "-1"/"-2" variant
     // suffix (unlike BrickLink/Rebrickable).
     "BrickInstructions" to { bare, _ -> "https://lego.brickinstructions.com/lego_instructions/set/${Uri.encode(bare)}/" },
     "Brickset" to { _, setId -> "https://brickset.com/sets/${Uri.encode(setId)}" },
+    "BrickOwl" to { bare, _ -> "https://www.brickowl.com/search/catalog?query=${Uri.encode(bare)}" },
     "ToysPeriod" to { bare, _ -> "https://www.toysperiod.com/lego-set-reference/search-results/?keywords=${Uri.encode(bare)}#sets_list" },
     "Let's Build It Again" to { bare, _ -> "https://letsbuilditagain.com/lego-instructions-search.php?q=${Uri.encode(bare)}" }
 )
@@ -36,6 +41,7 @@ fun sourceLabelFor(url: String): String {
     return when {
         host == "rebrickable.com" -> "Rebrickable"
         host == "brickset.com" -> "Brickset"
+        host == "brickowl.com" -> "BrickOwl"
         host.endsWith("brickinstructions.com") -> "BrickInstructions"
         host == "lego.com" -> "LEGO"
         host == "toysperiod.com" -> "ToysPeriod"

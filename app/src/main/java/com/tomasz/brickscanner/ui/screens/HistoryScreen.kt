@@ -38,7 +38,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,7 +58,6 @@ import com.tomasz.brickscanner.ui.components.CategoryBadge
 import com.tomasz.brickscanner.ui.components.ItemActionButtons
 import com.tomasz.brickscanner.ui.components.ItemListRow
 import com.tomasz.brickscanner.ui.label
-import com.tomasz.brickscanner.ui.shareCatalogItemAsImage
 import com.tomasz.brickscanner.ui.viewmodel.CollectionViewModel
 import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
 import com.tomasz.brickscanner.ui.viewmodel.HistoryViewModel
@@ -278,7 +276,6 @@ private fun HistoryRow(
     val category = top?.let { itemTypeToCategory(it.type) }
         ?: runCatching { ScanCategory.valueOf(scan.category) }.getOrNull()
     val seriesLabel = if (top != null) itemTypeToCategory(top.type)?.label() ?: "" else ""
-    val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
     ItemListRow(
@@ -368,17 +365,7 @@ private fun HistoryRow(
                         }
                     },
                     collected = if (top.type == "set" || top.type == "fig") top.id in minifigIds else top.id in partsIds,
-                    onRemove = onDelete,
-                    onShareAsImage = {
-                        scope.launch {
-                            shareCatalogItemAsImage(
-                                context,
-                                if (collectionImageUrl.startsWith("http")) collectionImageUrl else File(collectionImageUrl),
-                                top.name,
-                                "ID: ${top.id}"
-                            )
-                        }
-                    }
+                    onRemove = onDelete
                 )
             } else if (!selectionMode) {
                 IconButton(onClick = onDelete) {

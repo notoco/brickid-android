@@ -5,5 +5,5 @@ package com.tomasz.brickscanner.data
 // which builds the actual URLs) so SettingsRepository can default to it
 // without the data layer depending on ui.
 val ALL_INSTRUCTION_SOURCES: List<String> = listOf(
-    "LEGO", "Rebrickable", "BrickInstructions", "Brickset", "ToysPeriod", "Let's Build It Again"
+    "LEGO", "Rebrickable", "BrickInstructions", "Brickset", "BrickOwl", "ToysPeriod", "Let's Build It Again"
 )

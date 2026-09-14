@@ -15,8 +15,8 @@ private val Context.settingsDataStore by preferencesDataStore(name = "settings")
 
 enum class SortOrder { DATE_DESC, DATE_ASC, NAME_ASC, SCORE_DESC }
 
-// How big the minifigure thumbnail shown over a scanned blind-bag code is
-// relative to the code's on-screen size (before clamping to 1/5 of the view).
+// How big the minifigure thumbnail is in the fixed top-right detection
+// stack — a multiplier on that stack's base thumbnail size.
 enum class MinifigThumbSize(val multiplier: Float) {
     SMALL(1f), MEDIUM(2f), LARGE(3f)
 }

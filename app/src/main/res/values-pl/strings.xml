@@ -27,6 +27,12 @@
     <string name="minifig_scan_hint">Wyceluj w kody — figurki pojawią się w trakcie przejazdu</string>
     <string name="minifig_scan_open_bricklink">Szukaj na BrickLink</string>
 
+    <string name="scan_box_barcode">Skanuj kod kreskowy pudełka</string>
+    <string name="box_barcode_scan_title">Kod kreskowy pudełka</string>
+    <string name="box_barcode_scan_hint">Wyceluj w kod kreskowy na pudełku</string>
+    <string name="box_barcode_scan_detected">Kod kreskowy: %1$s</string>
+    <string name="box_barcode_scan_again">Skanuj kolejny</string>
+
     <string name="error_unknown">Nie udało się rozpoznać zdjęcia</string>
 
     <string name="results_title">Wyniki</string>
@@ -36,7 +42,6 @@
     <string name="results_item_id">ID: %1$s</string>
     <string name="results_id_copied">Skopiowano ID</string>
     <string name="results_share">Udostępnij</string>
-    <string name="results_share_card">Udostępnij jako obrazek</string>
     <string name="results_export_bricklink">Eksportuj do listy życzeń BrickLink (%1$d)</string>
     <string name="results_favorite">Ulubione</string>
     <string name="results_saved_instructions">%1$s</string>

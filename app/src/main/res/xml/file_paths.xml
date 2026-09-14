@@ -1,5 +1,0 @@
-<paths>
-    <cache-path name="captured_images" path="images/" />
-    <cache-path name="shared_cards" path="shared/" />
-    <files-path name="scan_images" path="scans/" />
-</paths>

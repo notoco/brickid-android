@@ -27,6 +27,12 @@
     <string name="minifig_scan_hint">Point at the codes — figures will pop up as you sweep</string>
     <string name="minifig_scan_open_bricklink">Search on BrickLink</string>
 
+    <string name="scan_box_barcode">Scan a set box barcode</string>
+    <string name="box_barcode_scan_title">Set box barcode</string>
+    <string name="box_barcode_scan_hint">Point at the barcode printed on the box</string>
+    <string name="box_barcode_scan_detected">Barcode: %1$s</string>
+    <string name="box_barcode_scan_again">Scan another</string>
+
     <string name="error_unknown">Couldn\'t recognize the photo</string>
 
     <string name="results_title">Results</string>
@@ -36,7 +42,6 @@
     <string name="results_item_id">ID: %1$s</string>
     <string name="results_id_copied">ID copied</string>
     <string name="results_share">Share</string>
-    <string name="results_share_card">Share as image card</string>
     <string name="results_export_bricklink">Export to BrickLink Wanted List (%1$d)</string>
     <string name="results_favorite">Favorite</string>
     <string name="results_saved_instructions">%1$s</string>

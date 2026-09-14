@@ -63,8 +63,7 @@ fun CandidateItemRow(
     instructionSourceOrder: List<String> = ALL_INSTRUCTION_SOURCES,
     buySourceOrder: List<String> = ALL_BUY_SOURCES,
     onToggleCollected: (() -> Unit)? = null,
-    collected: Boolean = false,
-    onShareAsImage: (() -> Unit)? = null
+    collected: Boolean = false
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -163,8 +162,7 @@ fun CandidateItemRow(
                 instructionSourceOrder = instructionSourceOrder,
                 buySourceOrder = buySourceOrder,
                 onToggleCollected = onToggleCollected,
-                collected = collected,
-                onShareAsImage = onShareAsImage
+                collected = collected
             )
         }
 

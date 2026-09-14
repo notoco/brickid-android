@@ -63,6 +63,7 @@ import com.tomasz.brickscanner.ui.camera.copyUriToScanFile
 import com.tomasz.brickscanner.ui.camera.deleteCropFiles
 import com.tomasz.brickscanner.ui.camera.deleteScanFiles
 import com.tomasz.brickscanner.ui.screens.AboutScreen
+import com.tomasz.brickscanner.ui.screens.BoxBarcodeScanScreen
 import com.tomasz.brickscanner.ui.screens.CollectionScreen
 import com.tomasz.brickscanner.ui.screens.FavoritesScreen
 import com.tomasz.brickscanner.ui.screens.HistoryDetailScreen
@@ -92,6 +93,7 @@ private const val ROUTE_COLLECTION = "collection"
 private const val ROUTE_ABOUT = "about"
 private const val ROUTE_SETTINGS = "settings"
 private const val ROUTE_MINIFIG_SCAN = "minifig_scan"
+private const val ROUTE_BOX_BARCODE_SCAN = "box_barcode_scan"
 private const val ROUTE_SAVED_INSTRUCTIONS = "saved_instructions"
 private const val ROUTE_WEB = "web/{title}/{url}/{setId}"
 
@@ -391,6 +393,7 @@ fun AppRoot(
                     settingsViewModel = settingsViewModel,
                     onReview = { navController.navigate(ROUTE_REVIEW) },
                     onScanMinifigBox = { navController.navigate(ROUTE_MINIFIG_SCAN) },
+                    onScanBoxBarcode = { navController.navigate(ROUTE_BOX_BARCODE_SCAN) },
                     onSetSearch = { setNumber ->
                         val bricklinkUrl = "https://www.bricklink.com/v2/catalog/catalogitem.page?S=${Uri.encode(setNumber)}"
                         // Recorded straight into the normal scan history so a
@@ -494,6 +497,12 @@ fun AppRoot(
                     onOpenLink = openLink
                 )
             }
+            composable(ROUTE_BOX_BARCODE_SCAN) {
+                BoxBarcodeScanScreen(
+                    buySourceOrder = buySourceOrder,
+                    onOpenLink = openLink
+                )
+            }
             composable(
                 route = ROUTE_WEB,
                 arguments = listOf(
@@ -537,6 +546,7 @@ private fun screenTitle(route: String, backStackEntry: NavBackStackEntry?): Stri
     route == ROUTE_SETTINGS -> stringResource(R.string.settings_title)
     route == ROUTE_SAVED_INSTRUCTIONS -> stringResource(R.string.saved_instructions_title)
     route == ROUTE_MINIFIG_SCAN -> stringResource(R.string.minifig_scan_title)
+    route == ROUTE_BOX_BARCODE_SCAN -> stringResource(R.string.box_barcode_scan_title)
     route.startsWith("web/") ->
         backStackEntry?.arguments?.getString("title")?.let { Uri.decode(it) } ?: stringResource(R.string.app_name)
     else -> stringResource(R.string.app_name)

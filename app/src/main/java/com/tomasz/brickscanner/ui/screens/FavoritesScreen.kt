@@ -59,7 +59,6 @@ import com.tomasz.brickscanner.ui.components.CategoryBadge
 import com.tomasz.brickscanner.ui.components.ItemActionButtons
 import com.tomasz.brickscanner.ui.components.ItemListRow
 import com.tomasz.brickscanner.ui.label
-import com.tomasz.brickscanner.ui.shareCatalogItemAsImage
 import com.tomasz.brickscanner.ui.viewmodel.CollectionViewModel
 import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
 import kotlinx.coroutines.Dispatchers
@@ -233,9 +232,6 @@ private fun FavoriteRow(
     val imgUrl = remember(favorite) {
         favorite.imgUrl.ifBlank { bricklinkItemImageUrl(favorite.type, favorite.itemId) }
     }
-    val imageModel = remember(imgUrl) { if (imgUrl.startsWith("http")) imgUrl else File(imgUrl) }
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
     Column(modifier = Modifier.fillMaxWidth()) {
         ItemListRow(
             onClick = onClick,
@@ -295,17 +291,7 @@ private fun FavoriteRow(
                     instructionSourceOrder = instructionSourceOrder,
                     buySourceOrder = buySourceOrder,
                     onToggleCollected = onToggleCollected,
-                    collected = collected,
-                    onShareAsImage = {
-                        scope.launch {
-                            shareCatalogItemAsImage(
-                                context,
-                                imageModel,
-                                favorite.name,
-                                "ID: ${favorite.itemId}" + if (favorite.category != null) " · ${favorite.category}" else ""
-                            )
-                        }
-                    }
+                    collected = collected
                 )
             }
         )

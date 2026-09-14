@@ -87,7 +87,8 @@ class CollectionViewModel(
                 _seriesTotals.value = index.values
                     .groupBy { it.second }
                     .mapValues { (_, groups) -> groups.map { it.first.slug }.distinct().size }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.e("CollectionViewModel", "Catalog totals load failed", e)
             }
         }
     }

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Camera
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.foundation.text.KeyboardOptions
@@ -79,6 +80,7 @@ fun ScanScreen(
     settingsViewModel: SettingsViewModel,
     onReview: () -> Unit,
     onScanMinifigBox: () -> Unit,
+    onScanBoxBarcode: () -> Unit,
     onSetSearch: (setNumber: String) -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -251,16 +253,25 @@ fun ScanScreen(
 
         // Sealed blind-bag minifigures can't be photo-recognized — this jumps
         // to a separate barcode-decode mode for the box-bottom Data Matrix code.
-        FilledIconButton(
-            onClick = onScanMinifigBox,
+        // A boxed set's own retail barcode gets the same treatment right below it.
+        Column(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(top = 104.dp, end = 12.dp)
+                .padding(top = 104.dp, end = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(
-                Icons.Filled.QrCodeScanner,
-                contentDescription = stringResource(R.string.scan_minifig_barcode)
-            )
+            FilledIconButton(onClick = onScanMinifigBox) {
+                Icon(
+                    Icons.Filled.QrCodeScanner,
+                    contentDescription = stringResource(R.string.scan_minifig_barcode)
+                )
+            }
+            FilledIconButton(onClick = onScanBoxBarcode) {
+                Icon(
+                    Icons.Filled.QrCode2,
+                    contentDescription = stringResource(R.string.scan_box_barcode)
+                )
+            }
         }
 
         // Search by set number — opens a BrickLink catalog page in the WebView.

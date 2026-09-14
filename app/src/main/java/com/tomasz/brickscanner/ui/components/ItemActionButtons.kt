@@ -10,7 +10,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ShoppingCart
@@ -59,8 +58,7 @@ fun ItemActionButtons(
     buySourceOrder: List<String> = ALL_BUY_SOURCES,
     onToggleCollected: (() -> Unit)? = null,
     collected: Boolean = false,
-    onRemove: (() -> Unit)? = null,
-    onShareAsImage: (() -> Unit)? = null
+    onRemove: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val instructionsTitle = stringResource(R.string.webview_instructions_title, name)
@@ -174,19 +172,6 @@ fun ItemActionButtons(
                 contentDescription = stringResource(R.string.results_share),
                 modifier = Modifier.size(24.dp)
             )
-        }
-        if (onShareAsImage != null) {
-            IconButton(
-                modifier = Modifier.size(48.dp),
-                onClick = onShareAsImage
-            ) {
-                Icon(
-                    Icons.Filled.Image,
-                    contentDescription = stringResource(R.string.results_share_card),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
         }
         if (onRemove != null) {
             IconButton(

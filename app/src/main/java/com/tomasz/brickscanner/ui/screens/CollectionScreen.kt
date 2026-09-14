@@ -69,7 +69,6 @@ import com.tomasz.brickscanner.ui.components.ItemListRow
 import com.tomasz.brickscanner.ui.viewmodel.CatalogFigure
 import com.tomasz.brickscanner.ui.viewmodel.CollectionViewModel
 import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
-import com.tomasz.brickscanner.ui.shareCatalogItemAsImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -436,9 +435,6 @@ private fun CollectedFigureRow(
     val imgUrl = remember(figure) {
         figure.imgUrl.ifBlank { bricklinkItemImageUrl(figure.type, figure.slug) }
     }
-    val imageModel = remember(imgUrl) { if (imgUrl.startsWith("http")) imgUrl else File(imgUrl) }
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
     // Row tap opens the item where it lives (only scan-added collection items
     // carry a link); the action buttons below always work. The item is already
     // in the collection, so the cluster shows the rest of the actions only —
@@ -484,17 +480,7 @@ private fun CollectedFigureRow(
                 onToggleFavorite = { favoritesViewModel.toggleFavorite(candidate) },
                 instructionSourceOrder = instructionSourceOrder,
                 buySourceOrder = buySourceOrder,
-                onRemove = onRemove,
-                onShareAsImage = {
-                    scope.launch {
-                        shareCatalogItemAsImage(
-                            context,
-                            imageModel,
-                            figure.name,
-                            "ID: ${figure.slug} · ${figure.series}"
-                        )
-                    }
-                }
+                onRemove = onRemove
             )
         }
     )
@@ -596,9 +582,6 @@ private fun PartRow(
         )
     }
     val isFavorite = favoriteKeys.contains(favoriteKey(candidate))
-    val imageModel = remember(part) { if (part.imgUrl.startsWith("http")) part.imgUrl else File(part.imgUrl) }
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
     ItemListRow {
         FigureThumbnail(imgUrl = part.imgUrl, description = part.name)
         Spacer(Modifier.width(12.dp))
@@ -624,12 +607,7 @@ private fun PartRow(
             onOpenLink = { _, _, _ -> },
             isFavorite = isFavorite,
             onToggleFavorite = { favoritesViewModel.toggleFavorite(candidate) },
-            onRemove = onRemove,
-            onShareAsImage = {
-                scope.launch {
-                    shareCatalogItemAsImage(context, imageModel, part.name, "ID: ${part.id}")
-                }
-            }
+            onRemove = onRemove
         )
     }
 }
