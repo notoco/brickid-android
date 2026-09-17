@@ -21,6 +21,13 @@
     <string name="scan_set_search_dialog_title">Wpisz numer zestawu</string>
     <string name="scan_set_search_dialog_hint">np. 6689</string>
     <string name="scan_set_search_dialog_confirm">Otwórz</string>
+    <string name="scan_search_mode_set">Zestaw</string>
+    <string name="scan_search_mode_part">Część</string>
+    <string name="scan_part_search_dialog_title">Wpisz numer części</string>
+    <string name="scan_part_search_dialog_hint">np. 3001</string>
+    <string name="part_search_result_title">Część: %1$s</string>
+    <string name="part_search_open_bricklink">Otwórz na BrickLink</string>
+    <string name="part_search_close">Zamknij</string>
     <string name="scan_capture_error">Nie udało się zrobić zdjęcia — spróbuj ponownie</string>
 
     <string name="minifig_scan_title">Kod pudełka figurki</string>
@@ -94,6 +101,7 @@
     <string name="saved_instructions_title">Zapisane instrukcje</string>
     <string name="saved_instructions_empty">Nie masz jeszcze zapisanych instrukcji.</string>
     <string name="saved_instructions_remove">Usuń</string>
+    <string name="saved_instructions_offline">Dostępne offline</string>
     <string name="webview_download_started">Pobieranie:</string>
 
     <string name="back">Wstecz</string>
@@ -177,6 +185,12 @@
     <string name="settings_backup_import_confirm_action">Importuj</string>
     <string name="settings_backup_success">Gotowe</string>
     <string name="settings_backup_failed">Coś poszło nie tak</string>
+
+    <string name="settings_import_collection_title">Import kolekcji</string>
+    <string name="settings_import_collection_desc">Wczytaj zestawy/części/figurki z pliku XML BrickLink (inwentarz lub lista życzeń) albo z eksportu CSV list zestawów/części Rebrickable. Dodaje tylko to, czego jeszcze nie masz — nic istniejącego nie jest zmieniane ani usuwane.</string>
+    <string name="settings_import_collection_button">Wybierz plik do importu</string>
+    <string name="settings_import_collection_result">Dodano %1$d, już było %2$d</string>
+    <string name="settings_import_collection_failed">Nie udało się odczytać tego pliku</string>
     <string name="settings_stats_title">Statystyki</string>
     <string name="settings_stats_total_scans">Skany</string>
     <string name="settings_stats_total_favorites">Ulubione</string>

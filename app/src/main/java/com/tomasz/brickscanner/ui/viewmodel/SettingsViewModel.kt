@@ -8,6 +8,7 @@ import com.tomasz.brickscanner.data.ALL_BUY_SOURCES
 import com.tomasz.brickscanner.data.ALL_INSTRUCTION_SOURCES
 import com.tomasz.brickscanner.data.BackupManager
 import com.tomasz.brickscanner.data.CollectionRepository
+import com.tomasz.brickscanner.data.ImportResult
 import com.tomasz.brickscanner.data.MinifigCatalogRepository
 import com.tomasz.brickscanner.data.MinifigThumbSize
 import com.tomasz.brickscanner.data.ScanCategory
@@ -248,6 +249,21 @@ class SettingsViewModel(
             } catch (e: Exception) {
                 Log.e("SettingsViewModel", "Backup import failed", e)
                 onResult(false)
+            }
+        }
+    }
+
+    // Additive import from a BrickLink XML (set/part inventory or wanted
+    // list) or Rebrickable Set/Part List CSV — unlike backup restore, this
+    // never touches history/favorites/settings and never removes anything
+    // already in the collection.
+    fun importCollection(source: Uri, onResult: (ImportResult?) -> Unit) {
+        viewModelScope.launch {
+            try {
+                onResult(collectionRepository.importFromFile(source))
+            } catch (e: Exception) {
+                Log.e("SettingsViewModel", "Collection import failed", e)
+                onResult(null)
             }
         }
     }

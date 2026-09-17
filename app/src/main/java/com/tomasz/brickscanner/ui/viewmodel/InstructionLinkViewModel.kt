@@ -21,6 +21,12 @@ class InstructionLinkViewModel(private val repository: ScanRepository) : ViewMod
         viewModelScope.launch { repository.saveInstructionLink(setId, url, sourceName, title) }
     }
 
+    // Called once a PDF download kicked off from the WebView finishes queuing
+    // — merges onto whatever's already saved for the set instead of replacing it.
+    fun attachPdf(setId: String, sourceUrl: String, sourceName: String, title: String, localPdfPath: String) {
+        viewModelScope.launch { repository.attachInstructionPdf(setId, sourceUrl, sourceName, title, localPdfPath) }
+    }
+
     fun remove(setId: String) {
         viewModelScope.launch { repository.removeInstructionLink(setId) }
     }

@@ -21,6 +21,13 @@
     <string name="scan_set_search_dialog_title">Enter set number</string>
     <string name="scan_set_search_dialog_hint">e.g. 6689</string>
     <string name="scan_set_search_dialog_confirm">Open</string>
+    <string name="scan_search_mode_set">Set</string>
+    <string name="scan_search_mode_part">Part</string>
+    <string name="scan_part_search_dialog_title">Enter part number</string>
+    <string name="scan_part_search_dialog_hint">e.g. 3001</string>
+    <string name="part_search_result_title">Part: %1$s</string>
+    <string name="part_search_open_bricklink">Open on BrickLink</string>
+    <string name="part_search_close">Close</string>
     <string name="scan_capture_error">Couldn\'t capture the photo — try again</string>
 
     <string name="minifig_scan_title">Minifigure box code</string>
@@ -94,6 +101,7 @@
     <string name="saved_instructions_title">Saved instructions</string>
     <string name="saved_instructions_empty">No saved instructions yet.</string>
     <string name="saved_instructions_remove">Remove</string>
+    <string name="saved_instructions_offline">Available offline</string>
     <string name="webview_download_started">Downloading:</string>
 
     <string name="back">Back</string>
@@ -177,6 +185,12 @@
     <string name="settings_backup_import_confirm_action">Import</string>
     <string name="settings_backup_success">Done</string>
     <string name="settings_backup_failed">Something went wrong</string>
+
+    <string name="settings_import_collection_title">Import collection</string>
+    <string name="settings_import_collection_desc">Bring in sets/parts/minifigs from a BrickLink XML (inventory or wanted list) or a Rebrickable Set/Part List CSV export. Only adds what you don\'t already have — nothing existing is changed or removed.</string>
+    <string name="settings_import_collection_button">Choose file to import</string>
+    <string name="settings_import_collection_result">Added %1$d, already had %2$d</string>
+    <string name="settings_import_collection_failed">Couldn\'t read that file</string>
     <string name="settings_stats_title">Stats</string>
     <string name="settings_stats_total_scans">Scans</string>
     <string name="settings_stats_total_favorites">Favorites</string>

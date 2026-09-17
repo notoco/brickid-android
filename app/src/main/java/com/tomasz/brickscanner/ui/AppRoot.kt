@@ -394,6 +394,8 @@ fun AppRoot(
                     onReview = { navController.navigate(ROUTE_REVIEW) },
                     onScanMinifigBox = { navController.navigate(ROUTE_MINIFIG_SCAN) },
                     onScanBoxBarcode = { navController.navigate(ROUTE_BOX_BARCODE_SCAN) },
+                    buySourceOrder = buySourceOrder,
+                    onOpenLink = openLink,
                     onSetSearch = { setNumber ->
                         val bricklinkUrl = "https://www.bricklink.com/v2/catalog/catalogitem.page?S=${Uri.encode(setNumber)}"
                         // Recorded straight into the normal scan history so a
@@ -517,6 +519,7 @@ fun AppRoot(
                     ?.takeIf { it != "none" }
                 WebViewScreen(
                     url = Uri.decode(encodedUrl),
+                    setId = routeSetId,
                     onPageChanged = { pageTitle, pageUrl ->
                         webViewLiveTitle = pageTitle
                         webViewLiveUrl = pageUrl
@@ -526,6 +529,9 @@ fun AppRoot(
                         if (routeSetId != null) {
                             historyViewModel.stampSetSearch(routeSetId, imageUrl, webViewLiveTitle)
                         }
+                    },
+                    onInstructionsPdfDownloaded = { setId, sourceUrl, sourceName, title, localPath ->
+                        instructionLinkViewModel.attachPdf(setId, sourceUrl, sourceName, title, localPath)
                     }
                 )
             }

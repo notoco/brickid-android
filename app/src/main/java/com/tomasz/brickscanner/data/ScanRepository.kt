@@ -180,19 +180,42 @@ class ScanRepository(
 
     fun observeInstructionLinks(): Flow<List<InstructionLinkEntity>> = instructionLinkDao.observeAll()
 
-    suspend fun saveInstructionLink(setId: String, url: String, sourceName: String, title: String) {
+    suspend fun saveInstructionLink(
+        setId: String,
+        url: String,
+        sourceName: String,
+        title: String,
+        localPdfPath: String? = null
+    ) {
         instructionLinkDao.insert(
             InstructionLinkEntity(
                 setId = setId,
                 url = url,
                 sourceName = sourceName,
                 title = title,
-                savedAt = System.currentTimeMillis()
+                savedAt = System.currentTimeMillis(),
+                localPdfPath = localPdfPath
             )
         )
     }
 
-    suspend fun removeInstructionLink(setId: String) = instructionLinkDao.deleteForSet(setId)
+    // Record a PDF download against whatever's already saved for this set (or
+    // start a fresh entry if nothing was saved yet) without clobbering its
+    // url/sourceName/title.
+    suspend fun attachInstructionPdf(setId: String, sourceUrl: String, sourceName: String, title: String, localPdfPath: String) {
+        val existing = instructionLinkDao.getAll().firstOrNull { it.setId == setId }
+        instructionLinkDao.insert(
+            (existing ?: InstructionLinkEntity(setId, sourceUrl, sourceName, title, System.currentTimeMillis()))
+                .copy(localPdfPath = localPdfPath)
+        )
+    }
+
+    suspend fun removeInstructionLink(setId: String) {
+        instructionLinkDao.getAll().firstOrNull { it.setId == setId }?.localPdfPath?.let { path ->
+            runCatching { File(path).delete() }
+        }
+        instructionLinkDao.deleteForSet(setId)
+    }
 }
 
 fun favoriteKey(item: CandidateItem): String = "${item.type ?: "part"}:${item.id}"

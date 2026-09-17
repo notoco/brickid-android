@@ -1,5 +1,6 @@
 package com.tomasz.brickscanner.ui.screens
 
+import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -26,11 +28,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import com.tomasz.brickscanner.R
 import com.tomasz.brickscanner.data.InstructionLinkEntity
 import com.tomasz.brickscanner.ui.viewmodel.InstructionLinkViewModel
+import java.io.File
 
 @Composable
 fun SavedInstructionsScreen(
@@ -50,11 +55,29 @@ fun SavedInstructionsScreen(
         return
     }
 
+    val context = LocalContext.current
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         items(sorted, key = { it.setId }) { link ->
+            // Prefer the offline copy when it's actually still there on disk
+            // (a manual file-manager cleanup or reinstall could remove it
+            // without the app knowing) — otherwise fall back to the live page.
+            val offlineFile = link.localPdfPath?.let { File(it) }?.takeIf { it.exists() }
             SavedInstructionRow(
                 link = link,
-                onClick = { onOpenLink(link.title, link.url, link.setId) },
+                hasOfflineCopy = offlineFile != null,
+                onClick = {
+                    if (offlineFile != null) {
+                        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", offlineFile)
+                        val intent = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(uri, "application/pdf")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        runCatching { context.startActivity(intent) }
+                            .onFailure { onOpenLink(link.title, link.url, link.setId) }
+                    } else {
+                        onOpenLink(link.title, link.url, link.setId)
+                    }
+                },
                 onRemove = { viewModel.remove(link.setId) }
             )
             HorizontalDivider()
@@ -63,7 +86,12 @@ fun SavedInstructionsScreen(
 }
 
 @Composable
-private fun SavedInstructionRow(link: InstructionLinkEntity, onClick: () -> Unit, onRemove: () -> Unit) {
+private fun SavedInstructionRow(
+    link: InstructionLinkEntity,
+    hasOfflineCopy: Boolean,
+    onClick: () -> Unit,
+    onRemove: () -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -72,8 +100,8 @@ private fun SavedInstructionRow(link: InstructionLinkEntity, onClick: () -> Unit
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            Icons.AutoMirrored.Filled.MenuBook,
-            contentDescription = null,
+            if (hasOfflineCopy) Icons.Filled.OfflinePin else Icons.AutoMirrored.Filled.MenuBook,
+            contentDescription = if (hasOfflineCopy) stringResource(R.string.saved_instructions_offline) else null,
             modifier = Modifier.size(40.dp),
             tint = MaterialTheme.colorScheme.primary
         )

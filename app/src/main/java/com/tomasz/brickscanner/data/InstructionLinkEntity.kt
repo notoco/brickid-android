@@ -11,5 +11,10 @@ data class InstructionLinkEntity(
     val url: String,
     val sourceName: String,
     val title: String,
-    val savedAt: Long
+    val savedAt: Long,
+    // Absolute path to a PDF downloaded straight from the instructions
+    // source's own page (via the WebView's download listener) — lets the
+    // Saved Instructions screen open it straight from disk with no
+    // connection needed. Null until the user actually downloads one.
+    val localPdfPath: String? = null
 )

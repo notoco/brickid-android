@@ -23,8 +23,8 @@ android {
         applicationId = "com.tomasz.brickscanner"
         minSdk = 26
         targetSdk = 35
-        versionCode = 35
-        versionName = "1.11.15"
+        versionCode = 36
+        versionName = "1.12.0"
         resourceConfigurations += listOf("en", "pl")
         // ML Kit's barcode-scanning native lib (libbarhopper_v3.so) ships
         // ~20MB across 4 ABIs — x86/x86_64 are emulator-only, no real phone

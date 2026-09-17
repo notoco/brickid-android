@@ -82,6 +82,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     val failedLabel = stringResource(R.string.settings_backup_failed)
     val cacheRefreshedLabel = stringResource(R.string.settings_cache_refresh_success)
     val cacheFailedLabel = stringResource(R.string.settings_cache_refresh_failed)
+    val importFailedLabel = stringResource(R.string.settings_import_collection_failed)
 
     val context = LocalContext.current
     val activity = context as? Activity
@@ -126,6 +127,20 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 }
             }
         )
+    }
+
+    val importCollectionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.importCollection(uri) { result ->
+                resultMessage = if (result != null) {
+                    context.getString(R.string.settings_import_collection_result, result.added, result.skipped)
+                } else {
+                    importFailedLabel
+                }
+            }
+        }
     }
 
     Column(
@@ -381,6 +396,27 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(stringResource(R.string.settings_backup_import))
+        }
+
+        SectionDivider()
+
+        Text(stringResource(R.string.settings_import_collection_title), style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            stringResource(R.string.settings_import_collection_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(16.dp))
+        OutlinedButton(
+            onClick = {
+                importCollectionLauncher.launch(
+                    arrayOf("text/xml", "application/xml", "text/csv", "text/comma-separated-values", "*/*")
+                )
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(stringResource(R.string.settings_import_collection_button))
         }
 
         resultMessage?.let { message ->

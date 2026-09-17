@@ -1,0 +1,5 @@
+<paths>
+    <!-- Matches getExternalFilesDir("instructions") where downloaded
+         instruction PDFs are stored. -->
+    <external-files-path name="instructions" path="instructions/" />
+</paths>

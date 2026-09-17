@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -37,6 +38,7 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -64,14 +66,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import android.net.Uri
 import com.tomasz.brickscanner.R
+import com.tomasz.brickscanner.data.ALL_BUY_SOURCES
 import com.tomasz.brickscanner.data.ScanCategory
+import com.tomasz.brickscanner.ui.buySourcesForQuery
 import com.tomasz.brickscanner.ui.camera.CameraPreview
 import com.tomasz.brickscanner.ui.camera.captureImage
 import com.tomasz.brickscanner.ui.camera.copyUriToScanFile
 import com.tomasz.brickscanner.ui.label
 import com.tomasz.brickscanner.ui.viewmodel.ScanViewModel
 import com.tomasz.brickscanner.ui.viewmodel.SettingsViewModel
+
+private enum class NumberSearchMode { SET, PART }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,7 +88,9 @@ fun ScanScreen(
     onReview: () -> Unit,
     onScanMinifigBox: () -> Unit,
     onScanBoxBarcode: () -> Unit,
-    onSetSearch: (setNumber: String) -> Unit = {}
+    onSetSearch: (setNumber: String) -> Unit = {},
+    buySourceOrder: List<String> = ALL_BUY_SOURCES,
+    onOpenLink: (title: String, url: String, setId: String?) -> Unit = { _, _, _ -> }
 ) {
     val context = LocalContext.current
     val shutterSoundEnabled by settingsViewModel.shutterSound.collectAsState()
@@ -120,6 +129,8 @@ fun ScanScreen(
 
     var showSetSearchDialog by remember { mutableStateOf(false) }
     var setSearchInput by remember { mutableStateOf("") }
+    var searchMode by remember { mutableStateOf(NumberSearchMode.SET) }
+    var partSearchNumber by remember { mutableStateOf<String?>(null) }
     var captureError by remember { mutableStateOf<String?>(null) }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -274,7 +285,10 @@ fun ScanScreen(
             }
         }
 
-        // Search by set number — opens a BrickLink catalog page in the WebView.
+        // Search by set OR part number — set opens a BrickLink catalog page
+        // in the WebView; part shows a quick buy-source picker (there's no
+        // public catalog of which parts belong to which set to browse
+        // instead, so a lost piece's own number is the fastest way in).
         FilledIconButton(
             onClick = { showSetSearchDialog = true },
             modifier = Modifier
@@ -290,15 +304,48 @@ fun ScanScreen(
         if (showSetSearchDialog) {
             AlertDialog(
                 onDismissRequest = { showSetSearchDialog = false },
-                title = { Text(stringResource(R.string.scan_set_search_dialog_title)) },
-                text = {
-                    TextField(
-                        value = setSearchInput,
-                        onValueChange = { setSearchInput = it },
-                        placeholder = { Text(stringResource(R.string.scan_set_search_dialog_hint)) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                title = {
+                    Text(
+                        stringResource(
+                            if (searchMode == NumberSearchMode.SET) R.string.scan_set_search_dialog_title
+                            else R.string.scan_part_search_dialog_title
+                        )
                     )
+                },
+                text = {
+                    Column {
+                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                            NumberSearchMode.entries.forEachIndexed { index, mode ->
+                                SegmentedButton(
+                                    selected = searchMode == mode,
+                                    onClick = { searchMode = mode },
+                                    shape = SegmentedButtonDefaults.itemShape(index, NumberSearchMode.entries.size)
+                                ) {
+                                    Text(
+                                        stringResource(
+                                            if (mode == NumberSearchMode.SET) R.string.scan_search_mode_set
+                                            else R.string.scan_search_mode_part
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        TextField(
+                            value = setSearchInput,
+                            onValueChange = { setSearchInput = it },
+                            placeholder = {
+                                Text(
+                                    stringResource(
+                                        if (searchMode == NumberSearchMode.SET) R.string.scan_set_search_dialog_hint
+                                        else R.string.scan_part_search_dialog_hint
+                                    )
+                                )
+                            },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                        )
+                    }
                 },
                 confirmButton = {
                     TextButton(
@@ -307,7 +354,7 @@ fun ScanScreen(
                             if (number.isNotBlank()) {
                                 showSetSearchDialog = false
                                 setSearchInput = ""
-                                onSetSearch(number)
+                                if (searchMode == NumberSearchMode.SET) onSetSearch(number) else partSearchNumber = number
                             }
                         }
                     ) { Text(stringResource(R.string.scan_set_search_dialog_confirm)) }
@@ -317,6 +364,19 @@ fun ScanScreen(
                         Text(stringResource(R.string.dialog_cancel))
                     }
                 }
+            )
+        }
+
+        partSearchNumber?.let { partNumber ->
+            PartSearchResultCard(
+                partNumber = partNumber,
+                buySourceOrder = buySourceOrder,
+                onOpenLink = onOpenLink,
+                onDismiss = { partSearchNumber = null },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(16.dp)
             )
         }
 
@@ -334,6 +394,57 @@ fun ScanScreen(
                     color = MaterialTheme.colorScheme.onErrorContainer,
                     style = MaterialTheme.typography.bodyMedium
                 )
+            }
+        }
+    }
+}
+
+// A single missing part's own number is the fastest way to find it again —
+// there's no public "which parts does set X contain" catalog to browse
+// instead, so this skips straight to a buy search on the raw part number
+// (same approach as the box-barcode scan, verified live: marketplaces match
+// a bare number far better than one prefixed with "LEGO").
+@Composable
+private fun PartSearchResultCard(
+    partNumber: String,
+    buySourceOrder: List<String>,
+    onOpenLink: (title: String, url: String, setId: String?) -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val buyTitle = stringResource(R.string.webview_buy_title, partNumber)
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        shadowElevation = 8.dp
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(
+                stringResource(R.string.part_search_result_title, partNumber),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Spacer(Modifier.height(10.dp))
+            OutlinedButton(
+                onClick = {
+                    val bricklinkUrl = "https://www.bricklink.com/v2/catalog/catalogitem.page?P=${Uri.encode(partNumber)}"
+                    onOpenLink("BrickLink – $partNumber", bricklinkUrl, null)
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(stringResource(R.string.part_search_open_bricklink))
+            }
+            Spacer(Modifier.height(6.dp))
+            buySourcesForQuery(partNumber, buySourceOrder).forEach { (sourceName, sourceUrl) ->
+                OutlinedButton(
+                    onClick = { onOpenLink(buyTitle, sourceUrl, null) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(sourceName)
+                }
+                Spacer(Modifier.height(6.dp))
+            }
+            TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.part_search_close))
             }
         }
     }

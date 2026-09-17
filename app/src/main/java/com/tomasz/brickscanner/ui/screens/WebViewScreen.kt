@@ -16,19 +16,29 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.getSystemService
 import com.tomasz.brickscanner.R
+import com.tomasz.brickscanner.ui.sourceLabelFor
 import kotlinx.serialization.json.Json
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun WebViewScreen(
     url: String,
+    setId: String? = null,
     onPageChanged: (title: String, url: String) -> Unit = { _, _ -> },
-    onSetImageFound: (String) -> Unit = {}
+    onSetImageFound: (String) -> Unit = {},
+    // Fired once a PDF download starts from a set's page — the file lands in
+    // app-private storage so it can be reopened with no connection later.
+    onInstructionsPdfDownloaded: (setId: String, sourceUrl: String, sourceName: String, title: String, localPath: String) -> Unit = { _, _, _, _, _ -> }
 ) {
     val downloadStartedLabel = stringResource(R.string.webview_download_started)
     AndroidView(
         modifier = Modifier.fillMaxSize(),
         factory = { context ->
+            // Tracked so a PDF download (which only knows the download URL,
+            // not the page it came from) can still be attributed to the
+            // right source/title.
+            var currentPageUrl = url
+            var currentPageTitle = url
             WebView(context).apply {
                 // Reports the page actually on screen (not just the link that
                 // was first opened) — a source's search page navigates on to
@@ -41,7 +51,9 @@ fun WebViewScreen(
                     override fun onPageFinished(view: WebView?, finishedUrl: String?) {
                         super.onPageFinished(view, finishedUrl)
                         if (finishedUrl != null) {
-                            onPageChanged(view?.title ?: finishedUrl, finishedUrl)
+                            currentPageUrl = finishedUrl
+                            currentPageTitle = view?.title ?: finishedUrl
+                            onPageChanged(currentPageTitle, finishedUrl)
                             // BrickLink set pages serve the catalog image from
                             // img.bricklink.com/ItemImage/... — read its URL off
                             // the DOM so searched sets can carry a thumbnail in
@@ -79,16 +91,38 @@ fun WebViewScreen(
                 // nothing. Hand it to the system download manager instead.
                 setDownloadListener { downloadUrl, userAgent, contentDisposition, mimeType, _ ->
                     val fileName = URLUtil.guessFileName(downloadUrl, contentDisposition, mimeType)
+                    // A PDF downloaded off a set's own page is, in practice,
+                    // always its building instructions — file it away for
+                    // offline use instead of dropping it in public Downloads
+                    // with no link back to the set.
+                    val isInstructionsPdf = setId != null &&
+                        (mimeType == "application/pdf" || fileName.endsWith(".pdf", ignoreCase = true))
                     val request = DownloadManager.Request(Uri.parse(downloadUrl)).apply {
                         setMimeType(mimeType)
                         addRequestHeader("User-Agent", userAgent)
-                        setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+                        if (isInstructionsPdf) {
+                            setDestinationInExternalFilesDir(context, "instructions", "$setId-$fileName")
+                        } else {
+                            setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+                        }
                         setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                         setTitle(fileName)
                     }
                     runCatching {
                         context.getSystemService<DownloadManager>()?.enqueue(request)
                         Toast.makeText(context, "$downloadStartedLabel $fileName", Toast.LENGTH_SHORT).show()
+                        if (isInstructionsPdf && setId != null) {
+                            val localFile = context.getExternalFilesDir("instructions")?.resolve("$setId-$fileName")
+                            if (localFile != null) {
+                                onInstructionsPdfDownloaded(
+                                    setId,
+                                    currentPageUrl,
+                                    sourceLabelFor(currentPageUrl),
+                                    currentPageTitle,
+                                    localFile.absolutePath
+                                )
+                            }
+                        }
                     }
                 }
                 loadUrl(url)
