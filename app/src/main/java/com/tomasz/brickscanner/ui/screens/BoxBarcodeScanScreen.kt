@@ -90,7 +90,7 @@ fun BoxBarcodeScanScreen(
                 }
             )
             Surface(
-                modifier = Modifier.align(Alignment.TopCenter).padding(16.dp),
+                modifier = Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 16.dp, end = 76.dp),
                 color = Color.Black.copy(alpha = 0.6f),
                 shape = MaterialTheme.shapes.medium
             ) {

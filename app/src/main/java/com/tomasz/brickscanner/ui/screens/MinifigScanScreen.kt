@@ -11,6 +11,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,12 +47,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.max
+import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -118,7 +125,7 @@ fun MinifigScanScreen(
                 onCodesDetected = viewModel::onCodesDetected
             )
             Surface(
-                modifier = Modifier.align(Alignment.TopCenter).padding(16.dp),
+                modifier = Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 16.dp, end = 76.dp),
                 color = Color.Black.copy(alpha = 0.6f),
                 shape = MaterialTheme.shapes.medium
             ) {
@@ -143,25 +150,53 @@ fun MinifigScanScreen(
                 }
             }
 
-            // Fixed top-right, stacked in detection order — earlier this
-            // anchored a chip over each code's live position in the frame,
-            // which made the preview feel like it was "jumping" with every
-            // small hand movement instead of just reading calmly.
-            Column(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 116.dp, end = 12.dp)
-                    .widthIn(max = 220.dp),
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                state.detections.forEach { detection ->
-                    MinifigDetectionChip(
-                        detection = detection,
-                        thumbnailDp = BASE_THUMBNAIL_DP * thumbSize.multiplier,
-                        selected = detection.code == state.selectedCode,
-                        onClick = { viewModel.select(detection.code) }
-                    )
+            // Pinned to the right edge (so nothing jumps sideways), but each
+            // chip rides at the height of its own box's code — sorted top to
+            // bottom and pushed apart where two would collide.
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val density = LocalDensity.current
+                val viewW = with(density) { maxWidth.toPx() }
+                val viewH = with(density) { maxHeight.toPx() }
+                val slotPx = with(density) { maxOf(40f, BASE_THUMBNAIL_DP * thumbSize.multiplier + 12f).dp.toPx() }
+                val gapPx = with(density) { 8.dp.toPx() }
+                val minTop = with(density) { 116.dp.toPx() }
+                var prevBottomStart = minTop - gapPx
+                var prevBottomEnd = minTop - gapPx
+                // Chips sit on the side opposite their code; the 40-60% band
+                // keeps whatever side they were on so they don't flip-flop.
+                val sides = remember { HashMap<String, Boolean>() }
+                state.detections.sortedBy { it.y }.forEach { detection ->
+                    // Preview fills the view (FILL_CENTER): the camera frame is
+                    // scaled to cover it, cropping whichever axis overflows.
+                    val scale = max(viewW / detection.frameW, viewH / detection.frameH)
+                    val offsetY = (viewH - detection.frameH * scale) / 2f
+                    val centerY = offsetY + detection.y * detection.frameH * scale
+                    val offsetX = (viewW - detection.frameW * scale) / 2f
+                    val codeX = (offsetX + detection.x * detection.frameW * scale) / viewW
+                    val onLeft = when {
+                        codeX > 0.6f -> true
+                        codeX < 0.4f -> false
+                        else -> sides[detection.code] ?: false
+                    }
+                    sides[detection.code] = onLeft
+                    val prevBottom = if (onLeft) prevBottomStart else prevBottomEnd
+                    val top = max(centerY - slotPx / 2f, prevBottom + gapPx).coerceAtMost(viewH - slotPx)
+                    if (onLeft) prevBottomStart = top + slotPx else prevBottomEnd = top + slotPx
+                    Box(
+                        modifier = Modifier
+                            .align(if (onLeft) Alignment.TopStart else Alignment.TopEnd)
+                            .offset { IntOffset(0, top.roundToInt()) }
+                            .padding(start = if (onLeft) 12.dp else 0.dp, end = if (onLeft) 0.dp else 12.dp)
+                            .widthIn(max = 220.dp)
+                            .alpha(if (detection.stale) 0.45f else 1f)
+                    ) {
+                        MinifigDetectionChip(
+                            detection = detection,
+                            thumbnailDp = BASE_THUMBNAIL_DP * thumbSize.multiplier,
+                            selected = detection.code == state.selectedCode,
+                            onClick = { viewModel.select(detection.code) }
+                        )
+                    }
                 }
             }
 

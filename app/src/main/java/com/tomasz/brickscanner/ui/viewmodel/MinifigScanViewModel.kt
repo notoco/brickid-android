@@ -9,6 +9,7 @@ import com.tomasz.brickscanner.data.CollectionRepository
 import com.tomasz.brickscanner.network.CandidateItem
 import com.tomasz.brickscanner.network.ExternalSite
 import com.tomasz.brickscanner.ui.camera.CodeDetection
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -17,7 +18,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.math.abs
+import java.util.concurrent.atomic.AtomicLong
 
 data class MinifigScanUiState(
     // Every code currently in the camera frame, with the figure it resolved
@@ -36,7 +37,9 @@ data class MinifigDetection(
     val boxW: Float,
     val boxH: Float,
     val frameW: Int,
-    val frameH: Int
+    val frameH: Int,
+    // Not seen for a moment — its position is a guess from before the phone moved.
+    val stale: Boolean = false
 )
 
 class MinifigScanViewModel(
@@ -64,8 +67,17 @@ class MinifigScanViewModel(
     private val resolved = ConcurrentHashMap<String, CandidateItem>()
     private val unknown = ConcurrentHashMap.newKeySet<String>()
 
-    @Volatile
-    private var lastFrame: List<CodeDetection> = emptyList()
+    // A code stays listed for STICKY_NS after it was last seen, in the order
+    // it was first detected — so a figure that flickers out of the frame
+    // while the phone moves doesn't vanish and re-jump the list.
+    private val lastSeenNanos = ConcurrentHashMap<String, Long>()
+    private val firstSeenOrder = ConcurrentHashMap<String, Long>()
+    private val lastGeometry = ConcurrentHashMap<String, CodeDetection>()
+    // Low-pass filtered vertical position so a chip riding beside its box
+    // doesn't shake with every hand tremor.
+    private val smoothY = ConcurrentHashMap<String, Float>()
+    private val smoothX = ConcurrentHashMap<String, Float>()
+    private val orderCounter = AtomicLong()
     private var lastEmitNanos = 0L
 
     init {
@@ -75,11 +87,26 @@ class MinifigScanViewModel(
             runCatching { catalogRepository.getIndex() }
                 .onFailure { Log.e("MinifigScanViewModel", "Catalog prefetch failed", it) }
         }
+        // The analyzer only reports frames that contain codes, so expiry of
+        // stale entries needs its own heartbeat.
+        viewModelScope.launch {
+            while (true) {
+                delay(500)
+                refresh()
+            }
+        }
     }
 
     fun onCodesDetected(detections: List<CodeDetection>) {
-        lastFrame = detections
-        detections.forEach { ensureResolved(it.rawValue) }
+        val now = System.nanoTime()
+        detections.forEach { d ->
+            lastSeenNanos[d.rawValue] = now
+            firstSeenOrder.putIfAbsent(d.rawValue, orderCounter.incrementAndGet())
+            lastGeometry[d.rawValue] = d
+            smoothX[d.rawValue] = smoothX[d.rawValue]?.let { it + (d.x - it) * 0.3f } ?: d.x
+            smoothY[d.rawValue] = smoothY[d.rawValue]?.let { it + (d.y - it) * 0.3f } ?: d.y
+            ensureResolved(d.rawValue)
+        }
         emitThrottled()
     }
 
@@ -138,35 +165,37 @@ class MinifigScanViewModel(
 
     @Synchronized
     private fun refresh() {
-        val frame = lastFrame
+        val now = System.nanoTime()
         val selected = _state.value.selectedCode
-        // Keep the opened chip (if still on screen) and the ones closest to
-        // the frame center first, then cap the total so chips never flood the
-        // view when an entire case is in frame.
-        val sorted = frame.sortedWith(
-            compareByDescending<CodeDetection> { it.rawValue == selected }
-                .thenBy { abs(it.x - 0.5f) + abs(it.y - 0.5f) }
-        )
+        val visible = lastSeenNanos.entries
+            .filter { now - it.value < STICKY_NS }
+            .map { it.key }
+            .sortedBy { firstSeenOrder[it] ?: Long.MAX_VALUE }
+            .take(MAX_DETECTIONS)
         _state.value = MinifigScanUiState(
-            detections = sorted.take(MAX_DETECTIONS).map { d ->
+            detections = visible.mapNotNull { code ->
+                val d = lastGeometry[code] ?: return@mapNotNull null
                 MinifigDetection(
-                    code = d.rawValue,
-                    item = resolved[d.rawValue],
-                    notInCatalog = unknown.contains(d.rawValue),
-                    x = d.x,
-                    y = d.y,
+                    code = code,
+                    item = resolved[code],
+                    notInCatalog = unknown.contains(code),
+                    x = smoothX[code] ?: d.x,
+                    y = smoothY[code] ?: d.y,
                     boxW = d.boxW,
                     boxH = d.boxH,
                     frameW = d.rotW,
-                    frameH = d.rotH
+                    frameH = d.rotH,
+                    stale = now - (lastSeenNanos[code] ?: 0L) > STALE_NS
                 )
             },
-            selectedCode = selected?.takeIf { s -> frame.any { it.rawValue == s } }
+            selectedCode = selected?.takeIf { it in visible }
         )
     }
 }
 
 private const val MAX_DETECTIONS = 5
+private const val STICKY_NS = 3_000_000_000L // keep a code listed 3s after it was last seen
+private const val STALE_NS = 1_000_000_000L
 private const val EMIT_THROTTLE_NS = 80_000_000L // ~12 live position updates per second
 
 private fun extractBaseCode(rawCode: String): String =

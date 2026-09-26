@@ -8,6 +8,7 @@ import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.runtime.Composable
@@ -68,14 +69,13 @@ private fun analyzeFrame(
                     val detections = barcodes.mapNotNull { barcode ->
                         val value = barcode.rawValue?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
                         val box = barcode.boundingBox ?: return@mapNotNull null
-                        // ML Kit reports the box in the un-rotated sensor
-                        // frame; flip it into display (portrait) coordinates.
-                        val cx = (box.left + box.right) / 2f / width
-                        val cy = (box.top + box.bottom) / 2f / height
-                        val (x, y) = rotateToDisplay(cx, cy, rotation)
-                        val bw = (box.right - box.left).toFloat() / width
-                        val bh = (box.bottom - box.top).toFloat() / height
-                        val (boxW, boxH) = if (rotation % 180 == 0) bw to bh else bh to bw
+                        // ML Kit already reports the box in the upright (rotated)
+                        // image's coordinates — rotW/rotH are that image's size —
+                        // so no further rotation is needed.
+                        val x = (box.left + box.right) / 2f / rotW
+                        val y = (box.top + box.bottom) / 2f / rotH
+                        val boxW = (box.right - box.left).toFloat() / rotW
+                        val boxH = (box.bottom - box.top).toFloat() / rotH
                         CodeDetection(value, x, y, boxW, boxH, rotW, rotH)
                     }
                     if (detections.isNotEmpty()) onCodesDetected(detections)
@@ -89,14 +89,6 @@ private fun analyzeFrame(
         imageProxy.close()
     }
 }
-
-private fun rotateToDisplay(cx: Float, cy: Float, rotationDegrees: Int): Pair<Float, Float> =
-    when (rotationDegrees) {
-        90 -> Pair(1f - cy, cx)
-        180 -> Pair(1f - cx, 1f - cy)
-        270 -> Pair(cy, 1f - cx)
-        else -> Pair(cx, cy)
-    }
 
 // The analyzer lambda runs scoped under a different opt-in context, so it has
 // to be wired up inside an annotated function for the lint check to pass.
@@ -196,8 +188,19 @@ fun BarcodeCameraPreview(
                 .setResolutionSelector(resolutionSelector)
                 .build()
                 .also { it.setSurfaceProvider(previewView.surfaceProvider) }
+            // The default analysis size is only 640x480 — too coarse for small
+            // Data Matrix codes, especially several at once — so ask for more.
+            val analysisSelector = ResolutionSelector.Builder()
+                .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+                .setResolutionStrategy(
+                    ResolutionStrategy(
+                        android.util.Size(1440, 1080),
+                        ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER
+                    )
+                )
+                .build()
             val analysis = ImageAnalysis.Builder()
-                .setResolutionSelector(resolutionSelector)
+                .setResolutionSelector(analysisSelector)
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                 .build()
             startAnalysis(analysis, analyzerExecutor, scanner, onCodesDetected)
