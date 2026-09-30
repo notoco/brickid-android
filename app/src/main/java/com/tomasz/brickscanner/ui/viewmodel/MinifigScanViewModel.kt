@@ -60,6 +60,13 @@ class MinifigScanViewModel(
     // session long only counts/notifies once until it leaves the frame.
     private val seenSlugs = ConcurrentHashMap.newKeySet<String>()
 
+    // Slugs the user has explicitly tapped "add" on this session — purely for
+    // the result card's checkmark; the real source of truth is the collection
+    // itself, but a fresh session with nothing scanned yet has no need to
+    // read that back.
+    private val _addedSlugs = MutableStateFlow<Set<String>>(emptySet())
+    val addedSlugs: StateFlow<Set<String>> = _addedSlugs.asStateFlow()
+
     // Resolution caches: base code -> found item, plus a set of codes already
     // confirmed absent from the catalog. Written from the resolution coroutine
     // (main thread) and read from the analyzer's background thread, so plain
@@ -118,6 +125,17 @@ class MinifigScanViewModel(
         _state.value = _state.value.copy(selectedCode = null)
     }
 
+    // The only way a scanned figure reaches the collection — tapping its
+    // photo on the result card. Bumps qty on every tap, same as re-scanning
+    // used to, so tapping again for a genuine second copy still works.
+    fun addToCollection(code: String) {
+        val item = resolved[code] ?: return
+        viewModelScope.launch {
+            collectionRepository.upsertMinifig(item.id, item.name, item.img_url, item.category.orEmpty(), item.type, null)
+        }
+        _addedSlugs.value = _addedSlugs.value + item.id
+    }
+
     private fun ensureResolved(rawCode: String) {
         if (resolved.containsKey(rawCode) || unknown.contains(rawCode)) return
         unknown.add(rawCode) // provisional — also serves as "request in flight"
@@ -141,12 +159,13 @@ class MinifigScanViewModel(
                     score = 1.0
                 )
                 unknown.remove(rawCode)
-                // First resolution of this figure in this session: notify the
-                // UI (sound/haptics) and record it in the collection.
+                // First resolution of this figure in this session: just the
+                // sound/haptics confirmation — NOT an automatic collection
+                // add. Sweeping a shelf of 20 boxes would otherwise dump all
+                // 20 straight into the collection before the user ever
+                // decided which ones they actually own; adding now only
+                // happens when they tap the figure's photo on the result card.
                 if (seenSlugs.add(entry.slug)) {
-                    viewModelScope.launch {
-                        collectionRepository.upsertMinifig(entry.slug, entry.name, imageUrl, series, "fig")
-                    }
                     _matchEvents.tryEmit(entry.slug)
                 }
             }

@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Share
@@ -202,10 +203,13 @@ fun MinifigScanScreen(
 
             val selected = state.detections.firstOrNull { it.code == state.selectedCode }
             if (selected?.item != null) {
+                val addedSlugs by viewModel.addedSlugs.collectAsState()
                 MinifigResultCard(
                     item = selected.item,
                     isFavorite = favoriteKeys.contains(favoriteKey(selected.item)),
                     onToggleFavorite = { favoritesViewModel.toggleFavorite(selected.item) },
+                    collected = selected.item.id in addedSlugs,
+                    onAddToCollection = { viewModel.addToCollection(selected.code) },
                     onDismiss = viewModel::clearSelection,
                     onOpenLink = onOpenLink,
                     modifier = Modifier
@@ -292,6 +296,8 @@ private fun MinifigResultCard(
     item: CandidateItem,
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
+    collected: Boolean,
+    onAddToCollection: () -> Unit,
     onDismiss: () -> Unit,
     onOpenLink: (title: String, url: String, setId: String?) -> Unit,
     modifier: Modifier = Modifier
@@ -299,6 +305,7 @@ private fun MinifigResultCard(
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val idCopiedLabel = stringResource(R.string.results_id_copied)
+    val addedLabel = stringResource(R.string.minifig_scan_added_to_collection, item.name)
     val primarySite = item.external_sites.firstOrNull()
 
     Surface(
@@ -308,14 +315,39 @@ private fun MinifigResultCard(
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AsyncImage(
-                    model = item.img_url,
-                    contentDescription = item.name,
-                    modifier = Modifier
-                        .size(72.dp)
-                        .clip(RoundedCornerShape(8.dp)),
-                    contentScale = ContentScale.Fit
-                )
+                Box {
+                    // Tapping the photo — not an automatic add on recognition
+                    // — is the one thing that puts a scanned figure into the
+                    // collection, so sweeping a shelf of boxes doesn't dump
+                    // every single one in before the user decides what they
+                    // actually want.
+                    AsyncImage(
+                        model = item.img_url,
+                        contentDescription = item.name,
+                        modifier = Modifier
+                            .size(72.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable {
+                                onAddToCollection()
+                                Toast.makeText(context, addedLabel, Toast.LENGTH_SHORT).show()
+                            },
+                        contentScale = ContentScale.Fit
+                    )
+                    if (collected) {
+                        Surface(
+                            modifier = Modifier.align(Alignment.BottomEnd).size(22.dp),
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.primary
+                        ) {
+                            Icon(
+                                Icons.Filled.Check,
+                                contentDescription = stringResource(R.string.minifig_scan_in_collection),
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.padding(3.dp)
+                            )
+                        }
+                    }
+                }
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(

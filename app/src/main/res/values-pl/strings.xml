@@ -33,6 +33,8 @@
     <string name="minifig_scan_title">Kod pudełka figurki</string>
     <string name="minifig_scan_hint">Wyceluj w kody — figurki pojawią się w trakcie przejazdu</string>
     <string name="minifig_scan_open_bricklink">Szukaj na BrickLink</string>
+    <string name="minifig_scan_added_to_collection">Dodano do kolekcji: %1$s</string>
+    <string name="minifig_scan_in_collection">W Twojej kolekcji</string>
 
     <string name="scan_box_barcode">Skanuj kod kreskowy pudełka</string>
     <string name="box_barcode_scan_title">Kod kreskowy pudełka</string>
