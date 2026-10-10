@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -43,9 +42,34 @@ import kotlin.coroutines.suspendCoroutine
 
 private const val TAG = "CameraPreview"
 
+// Survives ScanScreen's dispose/remount across bottom-tab switches (Scan ->
+// History/Collection/Favorites -> Scan used to fully tear down and reopen
+// the camera device every single time, which is what made switching tabs
+// feel laggy). The caller (AppRoot) hoists one instance for the app's
+// lifetime and calls unbind() explicitly when navigating to a genuinely
+// different flow (Review, Results, Settings…) so the camera doesn't stay
+// open — and its privacy indicator lit — indefinitely.
+class CameraSession {
+    internal var provider: ProcessCameraProvider? = null
+    internal var preview: Preview? = null
+    internal var imageCapture: ImageCapture? = null
+    internal var camera: Camera? = null
+    internal var bound: Boolean = false
+
+    fun unbind() {
+        if (!bound) return
+        provider?.let { p ->
+            preview?.let { p.unbind(it) }
+            imageCapture?.let { p.unbind(it) }
+        }
+        bound = false
+    }
+}
+
 @Composable
 fun CameraPreview(
     modifier: Modifier = Modifier,
+    session: CameraSession,
     onImageCaptureReady: (ImageCapture) -> Unit,
     onCameraReady: (Camera) -> Unit = {}
 ) {
@@ -55,19 +79,9 @@ fun CameraPreview(
     // down underneath a screen that just took over.
     val lifecycleOwner = rememberCameraLifecycleOwner()
     val previewView = remember { PreviewView(context) }
-    var camera by remember { mutableStateOf<Camera?>(null) }
+    var camera by remember { mutableStateOf(session.camera) }
     var focusPoint by remember { mutableStateOf<Offset?>(null) }
     var focusKey by remember { mutableIntStateOf(0) }
-    // Held so the camera can be released on dispose — it's bound to the
-    // Activity lifecycle, not the composable's, so without this explicit
-    // unbind it would keep running (streaming frames, holding the flashlight
-    // open) while Review/Results are on screen.
-    var cameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
-    // The specific use cases we bound — on dispose we release exactly these,
-    // never a global unbindAll() which could kill the other camera screen's
-    // freshly bound preview during a navigation transition.
-    var previewUseCase by remember { mutableStateOf<Preview?>(null) }
-    var imageCaptureUseCase by remember { mutableStateOf<ImageCapture?>(null) }
 
     Box(modifier = modifier) {
         AndroidView(
@@ -97,9 +111,22 @@ fun CameraPreview(
     }
 
     LaunchedEffect(Unit) {
+        val existingPreview = session.preview
+        val existingCapture = session.imageCapture
+        val existingCamera = session.camera
+        if (session.bound && existingPreview != null && existingCapture != null && existingCamera != null) {
+            // Already bound from a previous mount — just re-point the live
+            // Preview use case at this new PreviewView's surface. Skips
+            // bindToLifecycle, which is what actually reopens the camera
+            // device and was the source of the lag.
+            existingPreview.setSurfaceProvider(previewView.surfaceProvider)
+            camera = existingCamera
+            onImageCaptureReady(existingCapture)
+            onCameraReady(existingCamera)
+            return@LaunchedEffect
+        }
         try {
             val provider = context.getCameraProvider()
-            cameraProvider = provider
             val preview = Preview.Builder().build().also {
                 it.setSurfaceProvider(previewView.surfaceProvider)
             }
@@ -108,32 +135,28 @@ fun CameraPreview(
                 .build()
 
             provider.unbindAll()
-            previewUseCase = preview
-            imageCaptureUseCase = imageCapture
-            camera = provider.bindToLifecycle(
+            val boundCamera = provider.bindToLifecycle(
                 lifecycleOwner,
                 CameraSelector.DEFAULT_BACK_CAMERA,
                 preview,
                 imageCapture
             )
+            session.provider = provider
+            session.preview = preview
+            session.imageCapture = imageCapture
+            session.camera = boundCamera
+            session.bound = true
+            camera = boundCamera
             onImageCaptureReady(imageCapture)
-            camera?.let(onCameraReady)
+            onCameraReady(boundCamera)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start camera", e)
         }
     }
 
-    DisposableEffect(Unit) {
-        onDispose {
-            // Release only the cases we bound, so a navigation transition
-            // overlapping two camera screens can't unbind the other screen's
-            // preview (a global unbindAll() here would freeze that camera).
-            cameraProvider?.let { provider ->
-                previewUseCase?.let { provider.unbind(it) }
-                imageCaptureUseCase?.let { provider.unbind(it) }
-            }
-        }
-    }
+    // No dispose-time unbind anymore — the binding intentionally survives a
+    // bottom-tab switch away from Scan. AppRoot calls session.unbind() when
+    // navigating to a non-top-level destination instead (see CameraSession).
 }
 
 @Composable

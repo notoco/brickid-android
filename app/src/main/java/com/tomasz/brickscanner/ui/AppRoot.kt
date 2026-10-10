@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -59,6 +60,7 @@ import com.tomasz.brickscanner.data.ScanRepository
 import com.tomasz.brickscanner.data.SettingsRepository
 import com.tomasz.brickscanner.data.bricklinkItemImageUrl
 import com.tomasz.brickscanner.ui.viewmodel.InstructionLinkViewModel
+import com.tomasz.brickscanner.ui.camera.CameraSession
 import com.tomasz.brickscanner.ui.camera.copyUriToScanFile
 import com.tomasz.brickscanner.ui.camera.deleteCropFiles
 import com.tomasz.brickscanner.ui.camera.deleteScanFiles
@@ -110,6 +112,9 @@ fun AppRoot(
 ) {
     val context = LocalContext.current
     val navController = rememberNavController()
+    // Hoisted above the NavHost so it survives ScanScreen's dispose/remount
+    // across bottom-tab switches — see CameraSession for why.
+    val cameraSession = remember { CameraSession() }
     val factory = remember {
         ViewModelFactory(repository, settingsRepository, backupManager, minifigCatalogRepository, collectionRepository)
     }
@@ -158,6 +163,15 @@ fun AppRoot(
         )
     }
     var showClearHistoryDialog by remember { mutableStateOf(false) }
+
+    // The camera binding is kept alive across the 4 bottom tabs (see
+    // CameraSession) so switching back to Scan is instant instead of
+    // reopening the camera device every time — but it still needs to let go
+    // once the user leaves for a genuinely different flow (Review, Results,
+    // Settings…), or it — and its privacy indicator — would stay on forever.
+    LaunchedEffect(isTopLevel) {
+        if (!isTopLevel) cameraSession.unbind()
+    }
 
     LaunchedEffect(sharedImageUri) {
         if (sharedImageUri != null) {
@@ -338,11 +352,19 @@ fun AppRoot(
         bottomBar = {
             if (isTopLevel) {
                 NavigationBar {
+                    // Standard bottom-nav pattern: saveState/restoreState keeps
+                    // each tab's own scroll position & UI state (via
+                    // rememberSaveable) across switches, and popUpTo the graph's
+                    // start destination (instead of each tab popping back to
+                    // itself) keeps exactly one back-stack entry per tab instead
+                    // of growing unbounded when bouncing between tabs directly.
                     NavigationBarItem(
                         selected = currentRoute == ROUTE_SCAN,
                         onClick = {
                             navController.navigate(ROUTE_SCAN) {
-                                popUpTo(ROUTE_SCAN) { inclusive = true }
+                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
                             }
                         },
                         icon = { Icon(Icons.Filled.CameraAlt, contentDescription = null) },
@@ -351,7 +373,11 @@ fun AppRoot(
                     NavigationBarItem(
                         selected = currentRoute == ROUTE_HISTORY,
                         onClick = {
-                            navController.navigate(ROUTE_HISTORY) { launchSingleTop = true }
+                            navController.navigate(ROUTE_HISTORY) {
+                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
                         },
                         icon = { Icon(Icons.Filled.History, contentDescription = null) },
                         label = { Text(stringResource(R.string.nav_history)) }
@@ -359,7 +385,11 @@ fun AppRoot(
                     NavigationBarItem(
                         selected = currentRoute == ROUTE_COLLECTION,
                         onClick = {
-                            navController.navigate(ROUTE_COLLECTION) { launchSingleTop = true }
+                            navController.navigate(ROUTE_COLLECTION) {
+                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
                         },
                         icon = { Icon(Icons.Filled.Inventory2, contentDescription = null) },
                         label = { Text(stringResource(R.string.nav_collection)) }
@@ -367,7 +397,11 @@ fun AppRoot(
                     NavigationBarItem(
                         selected = currentRoute == ROUTE_FAVORITES,
                         onClick = {
-                            navController.navigate(ROUTE_FAVORITES) { launchSingleTop = true }
+                            navController.navigate(ROUTE_FAVORITES) {
+                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
                         },
                         icon = { Icon(Icons.Filled.Star, contentDescription = null) },
                         label = { Text(stringResource(R.string.nav_favorites)) }
@@ -391,6 +425,7 @@ fun AppRoot(
                 ScanScreen(
                     viewModel = scanViewModel,
                     settingsViewModel = settingsViewModel,
+                    cameraSession = cameraSession,
                     onReview = { navController.navigate(ROUTE_REVIEW) },
                     onScanMinifigBox = { navController.navigate(ROUTE_MINIFIG_SCAN) },
                     onScanBoxBarcode = { navController.navigate(ROUTE_BOX_BARCODE_SCAN) },

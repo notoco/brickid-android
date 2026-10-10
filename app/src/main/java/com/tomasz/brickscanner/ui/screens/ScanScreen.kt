@@ -72,6 +72,7 @@ import com.tomasz.brickscanner.data.ALL_BUY_SOURCES
 import com.tomasz.brickscanner.data.ScanCategory
 import com.tomasz.brickscanner.ui.buySourcesForQuery
 import com.tomasz.brickscanner.ui.camera.CameraPreview
+import com.tomasz.brickscanner.ui.camera.CameraSession
 import com.tomasz.brickscanner.ui.camera.captureImage
 import com.tomasz.brickscanner.ui.camera.copyUriToScanFile
 import com.tomasz.brickscanner.ui.label
@@ -85,6 +86,7 @@ private enum class NumberSearchMode { SET, PART }
 fun ScanScreen(
     viewModel: ScanViewModel,
     settingsViewModel: SettingsViewModel,
+    cameraSession: CameraSession,
     onReview: () -> Unit,
     onScanMinifigBox: () -> Unit,
     onScanBoxBarcode: () -> Unit,
@@ -137,6 +139,7 @@ fun ScanScreen(
         if (hasCameraPermission) {
             CameraPreview(
                 modifier = Modifier.fillMaxSize(),
+                session = cameraSession,
                 onImageCaptureReady = { imageCapture = it },
                 onCameraReady = { camera = it }
             )
