@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Camera
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
@@ -90,6 +91,7 @@ fun ScanScreen(
     onReview: () -> Unit,
     onScanMinifigBox: () -> Unit,
     onScanBoxBarcode: () -> Unit,
+    onScanInstructionsQr: () -> Unit,
     onSetSearch: (setNumber: String) -> Unit = {},
     buySourceOrder: List<String> = ALL_BUY_SOURCES,
     onOpenLink: (title: String, url: String, setId: String?) -> Unit = { _, _, _ -> }
@@ -284,6 +286,12 @@ fun ScanScreen(
                 Icon(
                     Icons.Filled.QrCode2,
                     contentDescription = stringResource(R.string.scan_box_barcode)
+                )
+            }
+            FilledIconButton(onClick = onScanInstructionsQr) {
+                Icon(
+                    Icons.Filled.QrCode,
+                    contentDescription = stringResource(R.string.scan_instructions_qr)
                 )
             }
         }

@@ -33,6 +33,16 @@ fun instructionSources(setId: String, order: List<String> = ALL_INSTRUCTION_SOUR
     return order.mapNotNull { name -> SOURCE_URL_BUILDERS[name]?.let { name to it(bareSetNumber, setId) } }
 }
 
+// Same LEGO building-instructions page as the "LEGO" source above, but meant
+// to be opened in the device's own browser (ACTION_VIEW) instead of the
+// in-app WebView — logging into a LEGO account there sticks in that
+// browser's normal persistent session, unlike our WebView's separate cookie
+// jar which would ask for a fresh login every time.
+fun legoBuilderUrl(setId: String): String {
+    val bareSetNumber = setId.substringBefore("-")
+    return "https://www.lego.com/en-us/service/building-instructions/search-results?searchString=${Uri.encode(bareSetNumber)}&page=1"
+}
+
 // Short display name for the "saved instructions" star/checkmark — derived
 // from the host so it stays in sync automatically as sources get opened,
 // without threading a separate source-name string through every call site.

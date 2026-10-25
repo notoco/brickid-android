@@ -42,6 +42,10 @@
     <string name="box_barcode_scan_detected">Kod kreskowy: %1$s</string>
     <string name="box_barcode_scan_again">Skanuj kolejny</string>
 
+    <string name="scan_instructions_qr">Zeskanuj kod QR z instrukcji</string>
+    <string name="instructions_qr_scan_title">Kod QR instrukcji</string>
+    <string name="instructions_qr_scan_hint">Wyceluj w kod QR na instrukcji budowy</string>
+
     <string name="error_unknown">Nie udało się rozpoznać zdjęcia</string>
 
     <string name="results_title">Wyniki</string>
@@ -95,6 +99,7 @@
 
     <string name="webview_share">Udostępnij link</string>
     <string name="webview_find_instructions">Znajdź instrukcję budowy</string>
+    <string name="lego_builder_open">Otwórz instrukcję LEGO w przeglądarce</string>
     <string name="webview_instructions_title">Instrukcja – %1$s</string>
     <string name="webview_favorite_set">Dodaj zestaw do ulubionych</string>
     <string name="webview_unfavorite_set">Usuń zestaw z ulubionych</string>

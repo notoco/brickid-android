@@ -70,6 +70,7 @@ import com.tomasz.brickscanner.ui.screens.CollectionScreen
 import com.tomasz.brickscanner.ui.screens.FavoritesScreen
 import com.tomasz.brickscanner.ui.screens.HistoryDetailScreen
 import com.tomasz.brickscanner.ui.screens.HistoryScreen
+import com.tomasz.brickscanner.ui.screens.InstructionsQrScanScreen
 import com.tomasz.brickscanner.ui.screens.MinifigScanScreen
 import com.tomasz.brickscanner.ui.screens.ResultsScreen
 import com.tomasz.brickscanner.ui.screens.ReviewScreen
@@ -96,6 +97,7 @@ private const val ROUTE_ABOUT = "about"
 private const val ROUTE_SETTINGS = "settings"
 private const val ROUTE_MINIFIG_SCAN = "minifig_scan"
 private const val ROUTE_BOX_BARCODE_SCAN = "box_barcode_scan"
+private const val ROUTE_INSTRUCTIONS_QR_SCAN = "instructions_qr_scan"
 private const val ROUTE_SAVED_INSTRUCTIONS = "saved_instructions"
 private const val ROUTE_WEB = "web/{title}/{url}/{setId}"
 
@@ -429,6 +431,7 @@ fun AppRoot(
                     onReview = { navController.navigate(ROUTE_REVIEW) },
                     onScanMinifigBox = { navController.navigate(ROUTE_MINIFIG_SCAN) },
                     onScanBoxBarcode = { navController.navigate(ROUTE_BOX_BARCODE_SCAN) },
+                    onScanInstructionsQr = { navController.navigate(ROUTE_INSTRUCTIONS_QR_SCAN) },
                     buySourceOrder = buySourceOrder,
                     onOpenLink = openLink,
                     onSetSearch = { setNumber ->
@@ -540,6 +543,9 @@ fun AppRoot(
                     onOpenLink = openLink
                 )
             }
+            composable(ROUTE_INSTRUCTIONS_QR_SCAN) {
+                InstructionsQrScanScreen()
+            }
             composable(
                 route = ROUTE_WEB,
                 arguments = listOf(
@@ -588,6 +594,7 @@ private fun screenTitle(route: String, backStackEntry: NavBackStackEntry?): Stri
     route == ROUTE_SAVED_INSTRUCTIONS -> stringResource(R.string.saved_instructions_title)
     route == ROUTE_MINIFIG_SCAN -> stringResource(R.string.minifig_scan_title)
     route == ROUTE_BOX_BARCODE_SCAN -> stringResource(R.string.box_barcode_scan_title)
+    route == ROUTE_INSTRUCTIONS_QR_SCAN -> stringResource(R.string.instructions_qr_scan_title)
     route.startsWith("web/") ->
         backStackEntry?.arguments?.getString("title")?.let { Uri.decode(it) } ?: stringResource(R.string.app_name)
     else -> stringResource(R.string.app_name)

@@ -42,6 +42,10 @@
     <string name="box_barcode_scan_detected">Barcode: %1$s</string>
     <string name="box_barcode_scan_again">Scan another</string>
 
+    <string name="scan_instructions_qr">Scan an instructions QR code</string>
+    <string name="instructions_qr_scan_title">Instructions QR code</string>
+    <string name="instructions_qr_scan_hint">Point at the QR code on the instruction booklet</string>
+
     <string name="error_unknown">Couldn\'t recognize the photo</string>
 
     <string name="results_title">Results</string>
@@ -95,6 +99,7 @@
 
     <string name="webview_share">Share link</string>
     <string name="webview_find_instructions">Find building instructions</string>
+    <string name="lego_builder_open">Open LEGO building instructions in browser</string>
     <string name="webview_instructions_title">Instructions – %1$s</string>
     <string name="webview_favorite_set">Add this set to favorites</string>
     <string name="webview_unfavorite_set">Remove this set from favorites</string>

@@ -147,7 +147,7 @@ fun CandidateItemRow(
                     )
                 }
             }
-            // Capped to three 48dp icons per line (see ItemActionButtons), so
+            // Capped to four 48dp icons per line (see ItemActionButtons), so
             // the cluster wraps to a couple of tidy lines instead of squeezing
             // the name column.
             ItemActionButtons(

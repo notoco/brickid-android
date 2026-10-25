@@ -11,6 +11,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Star
@@ -35,6 +36,8 @@ import com.tomasz.brickscanner.data.ALL_BUY_SOURCES
 import com.tomasz.brickscanner.data.ALL_INSTRUCTION_SOURCES
 import com.tomasz.brickscanner.ui.buySources
 import com.tomasz.brickscanner.ui.instructionSources
+import com.tomasz.brickscanner.ui.legoBuilderUrl
+import com.tomasz.brickscanner.ui.openInBrowser
 
 // One identical action cluster everywhere (scan results, scan details,
 // favorites, the collection): star + (menu) instructions + (menu) buy +
@@ -66,7 +69,11 @@ fun ItemActionButtons(
     var showInstructionsMenu by remember { mutableStateOf(false) }
     var showBuyMenu by remember { mutableStateOf(false) }
 
-    FlowRow(modifier = Modifier.width(150.dp)) {
+    // Widened from 150dp (3 icons/row) to fit 4: the LEGO Builder button
+    // brought a set's max icon count to 7, which at 3/row wrapped into an
+    // uneven 3rd row of just one icon — the same awkward wrap v1.10.1 fixed
+    // for a different cluster.
+    FlowRow(modifier = Modifier.width(200.dp)) {
         if (onToggleFavorite != null) {
             IconButton(onClick = onToggleFavorite, modifier = Modifier.size(48.dp)) {
                 Icon(
@@ -106,6 +113,16 @@ fun ItemActionButtons(
                         )
                     }
                 }
+            }
+            IconButton(
+                modifier = Modifier.size(48.dp),
+                onClick = { openInBrowser(context, legoBuilderUrl(id)) }
+            ) {
+                Icon(
+                    Icons.Filled.OpenInBrowser,
+                    contentDescription = stringResource(R.string.lego_builder_open),
+                    modifier = Modifier.size(24.dp)
+                )
             }
             Box {
                 IconButton(
