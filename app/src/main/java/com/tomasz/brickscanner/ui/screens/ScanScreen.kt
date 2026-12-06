@@ -22,14 +22,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Camera
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.QrCode
-import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.ViewWeek
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -269,7 +269,10 @@ fun ScanScreen(
 
         // Sealed blind-bag minifigures can't be photo-recognized — this jumps
         // to a separate barcode-decode mode for the box-bottom Data Matrix code.
-        // A boxed set's own retail barcode gets the same treatment right below it.
+        // A boxed set's own retail barcode, and the instruction booklet's own
+        // QR code, get the same treatment right below it. Deliberately three
+        // visually distinct icons (scanner / bars / book) rather than three
+        // near-identical QR-glyph variants, which were hard to tell apart.
         Column(
             modifier = Modifier
                 .align(Alignment.TopEnd)
@@ -284,13 +287,13 @@ fun ScanScreen(
             }
             FilledIconButton(onClick = onScanBoxBarcode) {
                 Icon(
-                    Icons.Filled.QrCode2,
+                    Icons.Filled.ViewWeek,
                     contentDescription = stringResource(R.string.scan_box_barcode)
                 )
             }
             FilledIconButton(onClick = onScanInstructionsQr) {
                 Icon(
-                    Icons.Filled.QrCode,
+                    Icons.AutoMirrored.Filled.MenuBook,
                     contentDescription = stringResource(R.string.scan_instructions_qr)
                 )
             }

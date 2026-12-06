@@ -53,6 +53,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.tomasz.brickscanner.R
+import com.tomasz.brickscanner.data.ALL_INSTRUCTION_SOURCES
 import com.tomasz.brickscanner.data.BackupManager
 import com.tomasz.brickscanner.data.CollectionRepository
 import com.tomasz.brickscanner.data.MinifigCatalogRepository
@@ -132,6 +133,16 @@ fun AppRoot(
     // It's scoped to the minifig_scan destination instead.
     val instructionLinks by instructionLinkViewModel.links.collectAsState()
     val instructionSourceOrder by settingsViewModel.instructionSourceOrder.collectAsState()
+    val lastUsedInstructionSource by settingsViewModel.lastUsedInstructionSource.collectAsState()
+    // What every instructions picker actually displays — the user's
+    // configured order with their most recently picked source floated to the
+    // front, so repeating the same source (the common case) costs one less
+    // scroll/tap next time. The raw instructionSourceOrder is left alone for
+    // Settings' own reorder screen, which must keep showing the true
+    // configured priority, not this dynamic view of it.
+    val effectiveInstructionSourceOrder = remember(instructionSourceOrder, lastUsedInstructionSource) {
+        withLastUsedFirst(instructionSourceOrder, lastUsedInstructionSource)
+    }
     val buySourceOrder by settingsViewModel.buySourceOrder.collectAsState()
     val hideFavoritesExport by settingsViewModel.hideFavoritesExport.collectAsState()
     val hideCollectionExport by settingsViewModel.hideCollectionExport.collectAsState()
@@ -173,6 +184,33 @@ fun AppRoot(
     // Settings…), or it — and its privacy indicator — would stay on forever.
     LaunchedEffect(isTopLevel) {
         if (!isTopLevel) cameraSession.unbind()
+    }
+
+    // setId of whatever "web/" page is currently live, same parsing as the
+    // top bar's own "find instructions" block below — used here just to spot
+    // "this live page is a set's instructions source" for the last-used
+    // tracking right after.
+    val currentWebSetId = if (currentRoute.startsWith("web/")) {
+        backStackEntry?.arguments?.getString("setId")?.let { Uri.decode(it) }?.takeIf { it != "none" }
+    } else {
+        null
+    }
+    // Records whichever instruction source the live WebView page actually
+    // belongs to as "last used" — fires for every path that can land on one
+    // (the instructions picker, the saved-instructions list, re-opening a
+    // starred page), with no extra plumbing into any of them, since they all
+    // already flow through this same live-URL tracking. Buy-source pages and
+    // manual set/part lookups never carry a setId here (or resolve to
+    // BrickLink, which isn't in ALL_INSTRUCTION_SOURCES), so they're not
+    // mistaken for an instructions visit.
+    LaunchedEffect(webViewLiveUrl, currentWebSetId) {
+        val url = webViewLiveUrl
+        if (url != null && currentWebSetId != null) {
+            val label = sourceLabelFor(url)
+            if (label in ALL_INSTRUCTION_SOURCES) {
+                settingsViewModel.setLastUsedInstructionSource(label)
+            }
+        }
     }
 
     LaunchedEffect(sharedImageUri) {
@@ -285,7 +323,7 @@ fun AppRoot(
                                         expanded = showInstructionsMenu,
                                         onDismissRequest = { showInstructionsMenu = false }
                                     ) {
-                                        instructionSources(setId, instructionSourceOrder).forEach { (sourceName, sourceUrl) ->
+                                        instructionSources(setId, effectiveInstructionSourceOrder).forEach { (sourceName, sourceUrl) ->
                                             DropdownMenuItem(
                                                 text = { Text(sourceName) },
                                                 onClick = { openInstructions(sourceUrl) },
@@ -462,7 +500,7 @@ fun AppRoot(
                     settingsViewModel = settingsViewModel,
                     collectionViewModel = collectionViewModel,
                     instructionLinks = instructionLinks,
-                    instructionSourceOrder = instructionSourceOrder,
+                    instructionSourceOrder = effectiveInstructionSourceOrder,
                     buySourceOrder = buySourceOrder,
                     onOpenLink = openLink,
                     hideBrickLinkExport = hideResultsExport
@@ -473,7 +511,7 @@ fun AppRoot(
                     viewModel = historyViewModel,
                     favoritesViewModel = favoritesViewModel,
                     collectionViewModel = collectionViewModel,
-                    instructionSourceOrder = instructionSourceOrder,
+                    instructionSourceOrder = effectiveInstructionSourceOrder,
                     buySourceOrder = buySourceOrder,
                     onOpenLink = openLink,
                     onOpenDetail = { id -> navController.navigate("history_detail/$id") }
@@ -492,7 +530,7 @@ fun AppRoot(
                     settingsViewModel = settingsViewModel,
                     collectionViewModel = collectionViewModel,
                     instructionLinks = instructionLinks,
-                    instructionSourceOrder = instructionSourceOrder,
+                    instructionSourceOrder = effectiveInstructionSourceOrder,
                     buySourceOrder = buySourceOrder,
                     onOpenLink = openLink,
                     onRescan = { navController.navigate(ROUTE_RESULTS) }
@@ -503,7 +541,7 @@ fun AppRoot(
                     viewModel = favoritesViewModel,
                     collectionViewModel = collectionViewModel,
                     instructionLinks = instructionLinks,
-                    instructionSourceOrder = instructionSourceOrder,
+                    instructionSourceOrder = effectiveInstructionSourceOrder,
                     buySourceOrder = buySourceOrder,
                     hideBrickLinkExport = hideFavoritesExport,
                     onOpenLink = openLink
@@ -513,7 +551,7 @@ fun AppRoot(
                 CollectionScreen(
                     viewModel = collectionViewModel,
                     favoritesViewModel = favoritesViewModel,
-                    instructionSourceOrder = instructionSourceOrder,
+                    instructionSourceOrder = effectiveInstructionSourceOrder,
                     buySourceOrder = buySourceOrder,
                     hideBrickLinkExport = hideCollectionExport,
                     onOpenLink = openLink

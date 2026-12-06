@@ -68,6 +68,9 @@ class SettingsViewModel(
     val instructionSourceOrder: StateFlow<List<String>> = settingsRepository.instructionSourceOrder
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ALL_INSTRUCTION_SOURCES)
 
+    val lastUsedInstructionSource: StateFlow<String?> = settingsRepository.lastUsedInstructionSource
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
     val historySort: StateFlow<SortOrder> = settingsRepository.historySort
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SortOrder.DATE_DESC)
 
@@ -141,6 +144,10 @@ class SettingsViewModel(
 
     fun setShutterVibration(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setShutterVibration(enabled) }
+    }
+
+    fun setLastUsedInstructionSource(name: String) {
+        viewModelScope.launch { settingsRepository.setLastUsedInstructionSource(name) }
     }
 
     fun setInstructionSourceEnabled(name: String, enabled: Boolean) {

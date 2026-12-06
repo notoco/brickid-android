@@ -56,6 +56,7 @@ class SettingsRepository(private val context: Context) {
         val FAVORITES_SORT = stringPreferencesKey("favorites_sort") // SortOrder.name
         val MINIFIG_THUMB_SIZE = stringPreferencesKey("minifig_thumb_size") // MinifigThumbSize.name
         val BUY_SOURCE_ORDER = stringPreferencesKey("buy_source_order") // comma-joined
+        val LAST_USED_INSTRUCTION_SOURCE = stringPreferencesKey("last_used_instruction_source")
         val HIDE_FAVORITES_EXPORT = booleanPreferencesKey("hide_favorites_export")
         val HIDE_COLLECTION_EXPORT = booleanPreferencesKey("hide_collection_export")
         val HIDE_RESULTS_EXPORT = booleanPreferencesKey("hide_results_export")
@@ -123,6 +124,13 @@ class SettingsRepository(private val context: Context) {
                 ?: ALL_BUY_SOURCES
         }
 
+    // Whichever instruction source the user picked most recently (across any
+    // set) — not a user-facing setting, just a convenience so the picker can
+    // float it to the top next time instead of always showing the static
+    // configured order. Null until the first pick.
+    val lastUsedInstructionSource: Flow<String?> =
+        context.settingsDataStore.data.map { it[Keys.LAST_USED_INSTRUCTION_SOURCE] }
+
     val hideFavoritesExport: Flow<Boolean> =
         context.settingsDataStore.data.map { it[Keys.HIDE_FAVORITES_EXPORT] ?: false }
 
@@ -158,6 +166,10 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setShutterVibration(enabled: Boolean) {
         context.settingsDataStore.edit { it[Keys.SHUTTER_VIBRATION] = enabled }
+    }
+
+    suspend fun setLastUsedInstructionSource(name: String) {
+        context.settingsDataStore.edit { it[Keys.LAST_USED_INSTRUCTION_SOURCE] = name }
     }
 
     suspend fun setInstructionSourceOrder(order: List<String>) {
