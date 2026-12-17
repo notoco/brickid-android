@@ -81,6 +81,8 @@ LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize, or e
 - Don't mass-deploy this app to many users; it wasn't built with that in mind and neither was their API.
 - If you're doing something more serious with the API, reach out via their [Contact](https://brickognize.com/about) page first rather than assuming it's fine.
 
+Brickognize's author has been informed about this project and is supportive of it.
+
 ## Sources & credits
 
 - Recognition API: [brickognize.com](https://brickognize.com) ([About](https://brickognize.com/about), [Terms of Service](https://brickognize.com/terms-of-service), [API docs](https://api.brickognize.com/docs)) — an early-beta, unofficial API reverse-engineered from its published OpenAPI schema (`https://api.brickognize.com/openapi.json`); endpoints may change without notice.
