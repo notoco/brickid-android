@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- peeron.com (and its belay.peeron.com scan-image subdomain) is an old fan
+     archive of vintage LEGO instruction scans that never added HTTPS — the
+     only cleartext exception the app needs. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">peeron.com</domain>
+    </domain-config>
+</network-security-config>

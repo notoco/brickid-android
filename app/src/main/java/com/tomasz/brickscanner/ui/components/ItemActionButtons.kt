@@ -1,6 +1,7 @@
 package com.tomasz.brickscanner.ui.components
 
 import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.OpenInBrowser
@@ -66,13 +68,14 @@ fun ItemActionButtons(
     val context = LocalContext.current
     val instructionsTitle = stringResource(R.string.webview_instructions_title, name)
     val buyTitle = stringResource(R.string.webview_buy_title, name)
+    val partsListTitle = stringResource(R.string.webview_parts_list_title, name)
     var showInstructionsMenu by remember { mutableStateOf(false) }
     var showBuyMenu by remember { mutableStateOf(false) }
 
-    // Widened from 150dp (3 icons/row) to fit 4: the LEGO Builder button
-    // brought a set's max icon count to 7, which at 3/row wrapped into an
-    // uneven 3rd row of just one icon — the same awkward wrap v1.10.1 fixed
-    // for a different cluster.
+    // Widened from 150dp (3 icons/row) to fit 4: a set's max icon count is 8
+    // now (favorite, instructions, LEGO Builder, buy, parts list, collect,
+    // share, remove) — at 4/row that's two full, even rows instead of an
+    // awkward trailing single icon, the same wrap v1.10.1 fixed before.
     FlowRow(modifier = Modifier.width(200.dp)) {
         if (onToggleFavorite != null) {
             IconButton(onClick = onToggleFavorite, modifier = Modifier.size(48.dp)) {
@@ -121,6 +124,23 @@ fun ItemActionButtons(
                 Icon(
                     Icons.Filled.OpenInBrowser,
                     contentDescription = stringResource(R.string.lego_builder_open),
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            IconButton(
+                modifier = Modifier.size(48.dp),
+                onClick = {
+                    // BrickLink's inventory page is a plain public catalog
+                    // page (no login/captcha wall, verified live) — opens in
+                    // our own WebView like any other catalog link, same as
+                    // the set's main BrickLink page.
+                    val partsListUrl = "https://www.bricklink.com/catalogItemInv.asp?S=${Uri.encode(id)}"
+                    onOpenLink(partsListTitle, partsListUrl, id)
+                }
+            ) {
+                Icon(
+                    Icons.Filled.Checklist,
+                    contentDescription = stringResource(R.string.results_parts_list),
                     modifier = Modifier.size(24.dp)
                 )
             }

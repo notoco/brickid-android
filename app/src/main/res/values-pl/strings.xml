@@ -103,8 +103,12 @@
     <string name="webview_instructions_title">Instrukcja – %1$s</string>
     <string name="webview_favorite_set">Dodaj zestaw do ulubionych</string>
     <string name="webview_unfavorite_set">Usuń zestaw z ulubionych</string>
+    <string name="webview_save_instructions">Zapisz tę instrukcję</string>
+    <string name="webview_unsave_instructions">Usuń zapisaną instrukcję</string>
     <string name="results_buy">Szukaj do zakupu</string>
     <string name="webview_buy_title">Zakup – %1$s</string>
+    <string name="webview_parts_list_title">Części – %1$s</string>
+    <string name="results_parts_list">Zobacz listę części</string>
     <string name="saved_instructions_title">Zapisane instrukcje</string>
     <string name="saved_instructions_empty">Nie masz jeszcze zapisanych instrukcji.</string>
     <string name="saved_instructions_remove">Usuń</string>
@@ -119,7 +123,7 @@
     <string name="about_credit_title">Rozpoznawanie</string>
     <string name="about_credit_body">Rozpoznawanie części, zestawów i minifigurek działa w oparciu o (nieoficjalne, beta) API serwisu brickognize.com. Kody figurek z blind-bagów są dopasowywane do otwartego katalogu z github.com/le0pard/lego-scanner (licencja MIT). Ta aplikacja nie jest powiązana z żadnym z nich ani przez nie autoryzowana.</string>
     <string name="about_disclaimer_title">Zastrzeżenie</string>
-    <string name="about_disclaimer_body">To prywatna, niekomercyjna aplikacja do użytku osobistego. Nie jest powiązana, stowarzyszona ani autoryzowana przez BrickLink, BrickOwl, Rebrickable, Brickset, BrickInstructions, ToysPeriod, Let\'s Build It Again, Brickognize ani LEGO Group, ani żadną z ich spółek zależnych czy powiązanych.</string>
+    <string name="about_disclaimer_body">To prywatna, niekomercyjna aplikacja do użytku osobistego. Nie jest powiązana, stowarzyszona ani autoryzowana przez BrickLink, BrickOwl, Rebrickable, Brickset, BrickInstructions, ToysPeriod, Let\'s Build It Again, Peeron, WorldBricks, Brickognize ani LEGO Group, ani żadną z ich spółek zależnych czy powiązanych.</string>
     <string name="about_lego_disclaimer">LEGO® jest znakiem towarowym LEGO Group, która nie sponsoruje, nie autoryzuje ani nie popiera tej aplikacji.</string>
     <string name="about_links_title">Powiązane serwisy</string>
 

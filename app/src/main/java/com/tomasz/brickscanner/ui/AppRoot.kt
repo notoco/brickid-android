@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.History
@@ -19,6 +20,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -333,6 +335,27 @@ fun AppRoot(
                                             )
                                         }
                                     }
+                                }
+                                // Separate from the "favorite this set" star below —
+                                // this saves the specific instructions PAGE currently on
+                                // screen (once the user has actually looked at it and
+                                // judged it's a good one), so Saved Instructions and the
+                                // checkmark above remember it next time.
+                                val isSavedInstructions = instructionLinks[setId]?.url == liveUrl
+                                IconButton(onClick = {
+                                    if (isSavedInstructions) {
+                                        instructionLinkViewModel.remove(setId)
+                                    } else {
+                                        instructionLinkViewModel.save(setId, liveUrl, sourceLabelFor(liveUrl), liveTitle)
+                                    }
+                                }) {
+                                    Icon(
+                                        if (isSavedInstructions) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                                        contentDescription = stringResource(
+                                            if (isSavedInstructions) R.string.webview_unsave_instructions else R.string.webview_save_instructions
+                                        ),
+                                        tint = if (isSavedInstructions) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                 }
                                 val isSetFavorite = favoriteKeys.contains("set:$setId")
                                 val setImageUrl = webViewLiveImageUrl.orEmpty()

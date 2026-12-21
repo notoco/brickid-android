@@ -23,7 +23,22 @@ private val SOURCE_URL_BUILDERS: Map<String, (bareSetNumber: String, setId: Stri
     "Brickset" to { _, setId -> "https://brickset.com/sets/${Uri.encode(setId)}" },
     "BrickOwl" to { bare, _ -> "https://www.brickowl.com/search/catalog?query=${Uri.encode(bare)}" },
     "ToysPeriod" to { bare, _ -> "https://www.toysperiod.com/lego-set-reference/search-results/?keywords=${Uri.encode(bare)}#sets_list" },
-    "Let's Build It Again" to { bare, _ -> "https://letsbuilditagain.com/lego-instructions-search.php?q=${Uri.encode(bare)}" }
+    "Let's Build It Again" to { bare, _ -> "https://letsbuilditagain.com/lego-instructions-search.php?q=${Uri.encode(bare)}" },
+    // A fan-run scan archive from the early 2000s, strongest for vintage sets
+    // (verified live with a real 1968 set — many current sources have
+    // nothing that old). No HTTPS support at all on their end (see the
+    // cleartext exception in network_security_config.xml) and a miss just
+    // falls back to their library's main index instead of a clean 404, same
+    // as several of the sources above.
+    "Peeron" to { bare, _ -> "http://www.peeron.com/scans/${Uri.encode(bare)}/" },
+    // A large, actively-maintained instructions+catalog library (449 search-
+    // result pages at last check, 1961 through present) — verified live with
+    // a real, popular PDF (5959 downloads) for the same 1968 set used to
+    // verify Peeron above. No simple per-set URL (the real page embeds a
+    // name slug and a 100-number range bucket neither of which we have), so
+    // this links to their search results instead, same as the "LEGO" and
+    // "ToysPeriod" sources above.
+    "WorldBricks" to { bare, _ -> "https://www.worldbricks.com/en/all.html?cm=0&cid=0&search=${Uri.encode(bare)}" }
 )
 
 // [order] is the user's chosen, filtered subset+priority (from Settings);
@@ -64,6 +79,8 @@ fun sourceLabelFor(url: String): String {
         host == "toysperiod.com" -> "ToysPeriod"
         host == "letsbuilditagain.com" -> "Let's Build It Again"
         host == "bricklink.com" -> "BrickLink"
+        host == "peeron.com" -> "Peeron"
+        host == "worldbricks.com" -> "WorldBricks"
         else -> host
     }
 }

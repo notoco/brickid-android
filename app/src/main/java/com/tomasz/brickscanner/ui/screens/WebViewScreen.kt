@@ -17,6 +17,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.getSystemService
 import com.tomasz.brickscanner.R
 import com.tomasz.brickscanner.ui.sourceLabelFor
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 @SuppressLint("SetJavaScriptEnabled")
@@ -71,6 +72,40 @@ fun WebViewScreen(
                                 val decoded = runCatching { Json.decodeFromString<String>(result) }
                                     .getOrNull().orEmpty()
                                 if (decoded.isNotBlank()) onSetImageFound(decoded)
+                            }
+                            // WorldBricks has no direct per-set URL (the real
+                            // page needs a name slug we don't have) — its
+                            // "LEGO nr." instructions source link lands here
+                            // on a search-results page instead. Each result's
+                            // title attribute is "<number> <name>" verbatim
+                            // (confirmed live), so a prefix match on the bare
+                            // set number picks out the right one and jumps
+                            // straight there, same as tapping it by hand.
+                            val finishedUri = Uri.parse(finishedUrl)
+                            val bareSetNumber = setId?.substringBefore("-")
+                            if (finishedUri.host == "www.worldbricks.com" &&
+                                finishedUri.path == "/en/all.html" &&
+                                !bareSetNumber.isNullOrBlank()
+                            ) {
+                                val titlePrefix = Json.encodeToString("$bareSetNumber ")
+                                evaluateJavascript(
+                                    """(function(){
+                                        var prefix = $titlePrefix;
+                                        var links = document.querySelectorAll('a[title]');
+                                        for (var i = 0; i < links.length; i++) {
+                                            if (links[i].title.indexOf(prefix) === 0) {
+                                                return links[i].getAttribute('href') || '';
+                                            }
+                                        }
+                                        return '';
+                                    })()"""
+                                ) { hrefResult ->
+                                    val href = runCatching { Json.decodeFromString<String>(hrefResult) }
+                                        .getOrNull().orEmpty()
+                                    if (href.isNotBlank()) {
+                                        loadUrl("https://${finishedUri.host}$href")
+                                    }
+                                }
                             }
                         }
                     }
