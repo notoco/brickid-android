@@ -12,9 +12,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FlashOff
-import androidx.compose.material.icons.filled.FlashOn
+import compose.icons.TablerIcons
+import compose.icons.tablericons.Bolt
+import compose.icons.tablericons.BoltOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -107,7 +107,7 @@ fun InstructionsQrScanScreen() {
                         .padding(top = 24.dp, end = 12.dp)
                 ) {
                     Icon(
-                        if (torchOn) Icons.Filled.FlashOn else Icons.Filled.FlashOff,
+                        if (torchOn) TablerIcons.Bolt else TablerIcons.BoltOff,
                         contentDescription = stringResource(R.string.scan_toggle_flash)
                     )
                 }

@@ -24,13 +24,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.FlashOff
-import androidx.compose.material.icons.filled.FlashOn
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.StarOutline
+import compose.icons.TablerIcons
+import compose.icons.tablericons.Bolt
+import compose.icons.tablericons.BoltOff
+import compose.icons.tablericons.Check
+import compose.icons.tablericons.Share
+import compose.icons.tablericons.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -145,7 +144,7 @@ fun MinifigScanScreen(
                         .padding(top = 24.dp, end = 12.dp)
                 ) {
                     Icon(
-                        if (torchOn) Icons.Filled.FlashOn else Icons.Filled.FlashOff,
+                        if (torchOn) TablerIcons.Bolt else TablerIcons.BoltOff,
                         contentDescription = stringResource(R.string.scan_toggle_flash)
                     )
                 }
@@ -340,7 +339,7 @@ private fun MinifigResultCard(
                             color = MaterialTheme.colorScheme.primary
                         ) {
                             Icon(
-                                Icons.Filled.Check,
+                                TablerIcons.Check,
                                 contentDescription = stringResource(R.string.minifig_scan_in_collection),
                                 tint = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.padding(3.dp)
@@ -381,7 +380,7 @@ private fun MinifigResultCard(
             ) {
                 OutlinedIconButton(onClick = onToggleFavorite) {
                     Icon(
-                        if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                        TablerIcons.Star,
                         contentDescription = stringResource(R.string.results_favorite),
                         tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -401,7 +400,7 @@ private fun MinifigResultCard(
                     }
                     context.startActivity(Intent.createChooser(shareIntent, null))
                 }) {
-                    Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.results_share))
+                    Icon(TablerIcons.Share, contentDescription = stringResource(R.string.results_share))
                 }
                 Spacer(Modifier.weight(1f))
                 if (primarySite != null) {

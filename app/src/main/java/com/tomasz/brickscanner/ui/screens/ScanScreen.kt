@@ -21,15 +21,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.Camera
-import androidx.compose.material.icons.filled.FlashOff
-import androidx.compose.material.icons.filled.FlashOn
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.ViewWeek
+import compose.icons.TablerIcons
+import compose.icons.tablericons.Barcode
+import compose.icons.tablericons.Bolt
+import compose.icons.tablericons.BoltOff
+import compose.icons.tablericons.Book
+import compose.icons.tablericons.Camera
+import compose.icons.tablericons.Photo
+import compose.icons.tablericons.Qrcode
+import compose.icons.tablericons.Search
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -217,7 +217,7 @@ fun ScanScreen(
         ) {
             IconButton(onClick = { galleryLauncher.launch("image/*") }) {
                 Icon(
-                    Icons.Filled.PhotoLibrary,
+                    TablerIcons.Photo,
                     contentDescription = stringResource(R.string.scan_pick_from_gallery),
                     tint = Color.White
                 )
@@ -245,7 +245,7 @@ fun ScanScreen(
                 }
             ) {
                 Icon(
-                    Icons.Filled.Camera,
+                    TablerIcons.Camera,
                     contentDescription = stringResource(R.string.scan_take_photo),
                     modifier = Modifier.size(36.dp)
                 )
@@ -257,7 +257,7 @@ fun ScanScreen(
                     camera?.cameraControl?.enableTorch(torchOn)
                 }) {
                     Icon(
-                        if (torchOn) Icons.Filled.FlashOn else Icons.Filled.FlashOff,
+                        if (torchOn) TablerIcons.Bolt else TablerIcons.BoltOff,
                         contentDescription = stringResource(R.string.scan_toggle_flash),
                         tint = Color.White
                     )
@@ -281,19 +281,19 @@ fun ScanScreen(
         ) {
             FilledIconButton(onClick = onScanMinifigBox) {
                 Icon(
-                    Icons.Filled.QrCodeScanner,
+                    TablerIcons.Qrcode,
                     contentDescription = stringResource(R.string.scan_minifig_barcode)
                 )
             }
             FilledIconButton(onClick = onScanBoxBarcode) {
                 Icon(
-                    Icons.Filled.ViewWeek,
+                    TablerIcons.Barcode,
                     contentDescription = stringResource(R.string.scan_box_barcode)
                 )
             }
             FilledIconButton(onClick = onScanInstructionsQr) {
                 Icon(
-                    Icons.AutoMirrored.Filled.MenuBook,
+                    TablerIcons.Book,
                     contentDescription = stringResource(R.string.scan_instructions_qr)
                 )
             }
@@ -310,7 +310,7 @@ fun ScanScreen(
                 .padding(top = 104.dp, start = 12.dp)
         ) {
             Icon(
-                Icons.Filled.Search,
+                TablerIcons.Search,
                 contentDescription = stringResource(R.string.scan_set_search)
             )
         }

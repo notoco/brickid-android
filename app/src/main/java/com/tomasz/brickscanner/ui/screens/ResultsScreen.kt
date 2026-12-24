@@ -13,8 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Crop
+import compose.icons.TablerIcons
+import compose.icons.tablericons.Crop
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -179,7 +179,7 @@ fun ResultsScreen(
                             .align(Alignment.TopEnd)
                             .padding(8.dp)
                     ) {
-                        Icon(Icons.Filled.Crop, contentDescription = stringResource(R.string.review_crop))
+                        Icon(TablerIcons.Crop, contentDescription = stringResource(R.string.review_crop))
                     }
                 }
                 Spacer(Modifier.height(16.dp))

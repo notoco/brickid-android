@@ -6,22 +6,24 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.Inventory2
-import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import compose.icons.TablerIcons
+import compose.icons.tablericons.ArrowBack
+import compose.icons.tablericons.Book
+import compose.icons.tablericons.Bookmark
+import compose.icons.tablericons.Camera
+import compose.icons.tablericons.Check
+import compose.icons.tablericons.ClearAll
+import compose.icons.tablericons.History
+import compose.icons.tablericons.InfoCircle
+import compose.icons.tablericons.Package
+import compose.icons.tablericons.Qrcode
+import compose.icons.tablericons.Settings
+import compose.icons.tablericons.Share
+import compose.icons.tablericons.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -260,31 +262,31 @@ fun AppRoot(
                                 if (currentRoute == ROUTE_RESULTS || currentRoute == ROUTE_REVIEW) scanViewModel.reset()
                                 navController.popBackStack()
                             }) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                                Icon(TablerIcons.ArrowBack, contentDescription = stringResource(R.string.back))
                             }
                         }
                     },
                     actions = {
                         if (currentRoute == ROUTE_HISTORY) {
                             IconButton(onClick = { showClearHistoryDialog = true }) {
-                                Icon(Icons.Filled.DeleteSweep, contentDescription = stringResource(R.string.history_clear_all))
+                                Icon(TablerIcons.ClearAll, contentDescription = stringResource(R.string.history_clear_all))
                             }
                         }
                         if (currentRoute == ROUTE_HISTORY || currentRoute == ROUTE_FAVORITES) {
                             IconButton(onClick = { navController.navigate(ROUTE_SAVED_INSTRUCTIONS) }) {
-                                Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = stringResource(R.string.saved_instructions_title))
+                                Icon(TablerIcons.Book, contentDescription = stringResource(R.string.saved_instructions_title))
                             }
                             IconButton(onClick = { navController.navigate(ROUTE_SETTINGS) }) {
-                                Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title))
+                                Icon(TablerIcons.Settings, contentDescription = stringResource(R.string.settings_title))
                             }
                             IconButton(onClick = { navController.navigate(ROUTE_ABOUT) }) {
-                                Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.about_title))
+                                Icon(TablerIcons.InfoCircle, contentDescription = stringResource(R.string.about_title))
                             }
                         }
                         if (currentRoute == ROUTE_COLLECTION) {
                             IconButton(onClick = { navController.navigate(ROUTE_MINIFIG_SCAN) }) {
                                 Icon(
-                                    Icons.Filled.QrCodeScanner,
+                                    TablerIcons.Qrcode,
                                     contentDescription = stringResource(R.string.scan_minifig_barcode)
                                 )
                             }
@@ -319,7 +321,7 @@ fun AppRoot(
                                 val savedSourceName = instructionLinks[setId]?.sourceName
                                 Box {
                                     IconButton(onClick = { showInstructionsMenu = true }) {
-                                        Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = stringResource(R.string.webview_find_instructions))
+                                        Icon(TablerIcons.Book, contentDescription = stringResource(R.string.webview_find_instructions))
                                     }
                                     DropdownMenu(
                                         expanded = showInstructionsMenu,
@@ -330,7 +332,7 @@ fun AppRoot(
                                                 text = { Text(sourceName) },
                                                 onClick = { openInstructions(sourceUrl) },
                                                 trailingIcon = if (sourceName == savedSourceName) {
-                                                    { Icon(Icons.Filled.Check, contentDescription = null) }
+                                                    { Icon(TablerIcons.Check, contentDescription = null) }
                                                 } else null
                                             )
                                         }
@@ -350,7 +352,7 @@ fun AppRoot(
                                     }
                                 }) {
                                     Icon(
-                                        if (isSavedInstructions) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                                        TablerIcons.Bookmark,
                                         contentDescription = stringResource(
                                             if (isSavedInstructions) R.string.webview_unsave_instructions else R.string.webview_save_instructions
                                         ),
@@ -364,10 +366,13 @@ fun AppRoot(
                                     favoritesViewModel.toggleSetFavorite(setId, liveTitle, liveUrl, setImageUrl)
                                 }) {
                                     Icon(
-                                        if (isSetFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                                        TablerIcons.Star,
                                         contentDescription = stringResource(
                                             if (isSetFavorite) R.string.webview_unfavorite_set else R.string.webview_favorite_set
-                                        )
+                                        ),
+                                        // Tabler has no separate filled/outline star — tint alone
+                                        // now carries the favorited state (shape no longer does).
+                                        tint = if (isSetFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                                 val isCollectedSet = minifigIds.contains(setId)
@@ -388,7 +393,7 @@ fun AppRoot(
                                     )
                                 }) {
                                     Icon(
-                                        Icons.Filled.Inventory2,
+                                        TablerIcons.Package,
                                         contentDescription = stringResource(R.string.collection_add_figure),
                                         tint = if (isCollectedSet) {
                                             MaterialTheme.colorScheme.primary
@@ -405,7 +410,7 @@ fun AppRoot(
                                 }
                                 context.startActivity(Intent.createChooser(shareIntent, null))
                             }) {
-                                Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.webview_share))
+                                Icon(TablerIcons.Share, contentDescription = stringResource(R.string.webview_share))
                             }
                         }
                     }
@@ -414,7 +419,23 @@ fun AppRoot(
         },
         bottomBar = {
             if (isTopLevel) {
-                NavigationBar {
+                // A floating, inset pill instead of an edge-to-edge bar — same
+                // feel as Przepisnik/Memiarnia's bottom tab bar. True backdrop
+                // blur needs API 31+ or an extra library, so this uses a plain
+                // (slightly translucent) tonal surface with a shadow instead.
+                Surface(
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp)
+                        .navigationBarsPadding()
+                        .padding(bottom = 8.dp, top = 4.dp),
+                    shape = RoundedCornerShape(28.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                    shadowElevation = 6.dp
+                ) {
+                NavigationBar(
+                    containerColor = Color.Transparent,
+                    windowInsets = WindowInsets(0, 0, 0, 0)
+                ) {
                     // Standard bottom-nav pattern: saveState/restoreState keeps
                     // each tab's own scroll position & UI state (via
                     // rememberSaveable) across switches, and popUpTo the graph's
@@ -430,7 +451,7 @@ fun AppRoot(
                                 restoreState = true
                             }
                         },
-                        icon = { Icon(Icons.Filled.CameraAlt, contentDescription = null) },
+                        icon = { Icon(TablerIcons.Camera, contentDescription = null) },
                         label = { Text(stringResource(R.string.nav_scan)) }
                     )
                     NavigationBarItem(
@@ -442,7 +463,7 @@ fun AppRoot(
                                 restoreState = true
                             }
                         },
-                        icon = { Icon(Icons.Filled.History, contentDescription = null) },
+                        icon = { Icon(TablerIcons.History, contentDescription = null) },
                         label = { Text(stringResource(R.string.nav_history)) }
                     )
                     NavigationBarItem(
@@ -454,7 +475,7 @@ fun AppRoot(
                                 restoreState = true
                             }
                         },
-                        icon = { Icon(Icons.Filled.Inventory2, contentDescription = null) },
+                        icon = { Icon(TablerIcons.Package, contentDescription = null) },
                         label = { Text(stringResource(R.string.nav_collection)) }
                     )
                     NavigationBarItem(
@@ -466,9 +487,10 @@ fun AppRoot(
                                 restoreState = true
                             }
                         },
-                        icon = { Icon(Icons.Filled.Star, contentDescription = null) },
+                        icon = { Icon(TablerIcons.Star, contentDescription = null) },
                         label = { Text(stringResource(R.string.nav_favorites)) }
                     )
+                }
                 }
             }
         }

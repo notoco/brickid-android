@@ -10,9 +10,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Crop
-import androidx.compose.material.icons.filled.Refresh
+import compose.icons.TablerIcons
+import compose.icons.tablericons.Crop
+import compose.icons.tablericons.Refresh
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -133,10 +133,10 @@ fun HistoryDetailScreen(
                                 FilledTonalIconButton(onClick = {
                                     rescan(scanViewModel, scan.category, File(scan.imagePath), onRescan)
                                 }) {
-                                    Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.history_rescan))
+                                    Icon(TablerIcons.Refresh, contentDescription = stringResource(R.string.history_rescan))
                                 }
                                 FilledTonalIconButton(onClick = { isCropping = true }) {
-                                    Icon(Icons.Filled.Crop, contentDescription = stringResource(R.string.review_crop))
+                                    Icon(TablerIcons.Crop, contentDescription = stringResource(R.string.review_crop))
                                 }
                             }
                         }

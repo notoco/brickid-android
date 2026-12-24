@@ -15,11 +15,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.ThumbDown
-import androidx.compose.material.icons.filled.ThumbUp
+import compose.icons.TablerIcons
+import compose.icons.tablericons.Book
+import compose.icons.tablericons.Search
+import compose.icons.tablericons.ThumbDown
+import compose.icons.tablericons.ThumbUp
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Icon
@@ -97,7 +97,7 @@ fun CandidateItemRow(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            Icons.Filled.Search,
+                            TablerIcons.Search,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -187,7 +187,7 @@ fun CandidateItemRow(
                             )
                         },
                         leadingIcon = {
-                            Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(TablerIcons.Book, contentDescription = null, modifier = Modifier.size(16.dp))
                         }
                     )
                 }
@@ -197,19 +197,19 @@ fun CandidateItemRow(
                             AssistChip(
                                 onClick = { onFeedback(true) },
                                 label = { Text(stringResource(R.string.results_feedback_correct), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                leadingIcon = { Icon(Icons.Filled.ThumbUp, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                                leadingIcon = { Icon(TablerIcons.ThumbUp, contentDescription = null, modifier = Modifier.size(16.dp)) }
                             )
                             AssistChip(
                                 onClick = { onFeedback(false) },
                                 label = { Text(stringResource(R.string.results_feedback_incorrect), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                leadingIcon = { Icon(Icons.Filled.ThumbDown, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                                leadingIcon = { Icon(TablerIcons.ThumbDown, contentDescription = null, modifier = Modifier.size(16.dp)) }
                             )
                         }
                         true -> AssistChip(
                             onClick = {},
                             enabled = false,
                             label = { Text(stringResource(R.string.results_feedback_correct)) },
-                            leadingIcon = { Icon(Icons.Filled.ThumbUp, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                            leadingIcon = { Icon(TablerIcons.ThumbUp, contentDescription = null, modifier = Modifier.size(16.dp)) },
                             colors = AssistChipDefaults.assistChipColors(
                                 disabledContainerColor = MaterialTheme.colorScheme.primaryContainer,
                                 disabledLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -220,7 +220,7 @@ fun CandidateItemRow(
                             onClick = {},
                             enabled = false,
                             label = { Text(stringResource(R.string.results_feedback_incorrect)) },
-                            leadingIcon = { Icon(Icons.Filled.ThumbDown, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                            leadingIcon = { Icon(TablerIcons.ThumbDown, contentDescription = null, modifier = Modifier.size(16.dp)) },
                             colors = AssistChipDefaults.assistChipColors(
                                 disabledContainerColor = MaterialTheme.colorScheme.errorContainer,
                                 disabledLabelColor = MaterialTheme.colorScheme.onErrorContainer,

@@ -16,9 +16,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
+import compose.icons.TablerIcons
+import compose.icons.tablericons.ArrowDown
+import compose.icons.tablericons.ArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
@@ -307,13 +307,13 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                     enabled = enabled && position > 0,
                     onClick = { viewModel.moveInstructionSource(name, -1) }
                 ) {
-                    Icon(Icons.Filled.ArrowUpward, contentDescription = stringResource(R.string.settings_move_up))
+                    Icon(TablerIcons.ArrowUp, contentDescription = stringResource(R.string.settings_move_up))
                 }
                 IconButton(
                     enabled = enabled && position < instructionSourceOrder.size - 1,
                     onClick = { viewModel.moveInstructionSource(name, 1) }
                 ) {
-                    Icon(Icons.Filled.ArrowDownward, contentDescription = stringResource(R.string.settings_move_down))
+                    Icon(TablerIcons.ArrowDown, contentDescription = stringResource(R.string.settings_move_down))
                 }
             }
         }
@@ -345,13 +345,13 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                     enabled = enabled && position > 0,
                     onClick = { viewModel.moveBuySource(name, -1) }
                 ) {
-                    Icon(Icons.Filled.ArrowUpward, contentDescription = stringResource(R.string.settings_move_up))
+                    Icon(TablerIcons.ArrowUp, contentDescription = stringResource(R.string.settings_move_up))
                 }
                 IconButton(
                     enabled = enabled && position < buySourceOrder.size - 1,
                     onClick = { viewModel.moveBuySource(name, 1) }
                 ) {
-                    Icon(Icons.Filled.ArrowDownward, contentDescription = stringResource(R.string.settings_move_down))
+                    Icon(TablerIcons.ArrowDown, contentDescription = stringResource(R.string.settings_move_down))
                 }
             }
         }

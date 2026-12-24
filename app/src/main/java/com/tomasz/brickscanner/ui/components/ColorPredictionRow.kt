@@ -7,9 +7,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ThumbDown
-import androidx.compose.material.icons.filled.ThumbUp
+import compose.icons.TablerIcons
+import compose.icons.tablericons.ThumbDown
+import compose.icons.tablericons.ThumbUp
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Icon
@@ -62,19 +62,19 @@ fun ColorPredictionRow(
                         AssistChip(
                             onClick = { onFeedback(topColor, true) },
                             label = { Text(stringResource(R.string.results_feedback_correct), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            leadingIcon = { Icon(Icons.Filled.ThumbUp, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                            leadingIcon = { Icon(TablerIcons.ThumbUp, contentDescription = null, modifier = Modifier.size(16.dp)) }
                         )
                         AssistChip(
                             onClick = { onFeedback(topColor, false) },
                             label = { Text(stringResource(R.string.results_feedback_incorrect), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            leadingIcon = { Icon(Icons.Filled.ThumbDown, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                            leadingIcon = { Icon(TablerIcons.ThumbDown, contentDescription = null, modifier = Modifier.size(16.dp)) }
                         )
                     }
                     true -> AssistChip(
                         onClick = {},
                         enabled = false,
                         label = { Text(stringResource(R.string.results_feedback_correct)) },
-                        leadingIcon = { Icon(Icons.Filled.ThumbUp, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                        leadingIcon = { Icon(TablerIcons.ThumbUp, contentDescription = null, modifier = Modifier.size(16.dp)) },
                         colors = AssistChipDefaults.assistChipColors(
                             disabledContainerColor = MaterialTheme.colorScheme.primaryContainer,
                             disabledLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -85,7 +85,7 @@ fun ColorPredictionRow(
                         onClick = {},
                         enabled = false,
                         label = { Text(stringResource(R.string.results_feedback_incorrect)) },
-                        leadingIcon = { Icon(Icons.Filled.ThumbDown, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                        leadingIcon = { Icon(TablerIcons.ThumbDown, contentDescription = null, modifier = Modifier.size(16.dp)) },
                         colors = AssistChipDefaults.assistChipColors(
                             disabledContainerColor = MaterialTheme.colorScheme.errorContainer,
                             disabledLabelColor = MaterialTheme.colorScheme.onErrorContainer,

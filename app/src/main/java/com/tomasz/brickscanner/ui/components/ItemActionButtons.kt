@@ -7,17 +7,16 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Checklist
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Inventory2
-import androidx.compose.material.icons.filled.OpenInBrowser
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.StarOutline
+import compose.icons.TablerIcons
+import compose.icons.tablericons.Book
+import compose.icons.tablericons.Check
+import compose.icons.tablericons.ExternalLink
+import compose.icons.tablericons.ListCheck
+import compose.icons.tablericons.Package
+import compose.icons.tablericons.Share
+import compose.icons.tablericons.ShoppingCart
+import compose.icons.tablericons.Star
+import compose.icons.tablericons.Trash
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -80,7 +79,7 @@ fun ItemActionButtons(
         if (onToggleFavorite != null) {
             IconButton(onClick = onToggleFavorite, modifier = Modifier.size(48.dp)) {
                 Icon(
-                    if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                    TablerIcons.Star,
                     contentDescription = stringResource(R.string.results_favorite),
                     tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(24.dp)
@@ -94,7 +93,7 @@ fun ItemActionButtons(
                     onClick = { showInstructionsMenu = true }
                 ) {
                     Icon(
-                        Icons.AutoMirrored.Filled.MenuBook,
+                        TablerIcons.Book,
                         contentDescription = stringResource(R.string.webview_find_instructions),
                         modifier = Modifier.size(24.dp)
                     )
@@ -111,7 +110,7 @@ fun ItemActionButtons(
                                 onOpenLink(instructionsTitle, sourceUrl, id)
                             },
                             trailingIcon = if (sourceName == savedInstructionSource) {
-                                { Icon(Icons.Filled.Check, contentDescription = null) }
+                                { Icon(TablerIcons.Check, contentDescription = null) }
                             } else null
                         )
                     }
@@ -122,7 +121,7 @@ fun ItemActionButtons(
                 onClick = { openInBrowser(context, legoBuilderUrl(id)) }
             ) {
                 Icon(
-                    Icons.Filled.OpenInBrowser,
+                    TablerIcons.ExternalLink,
                     contentDescription = stringResource(R.string.lego_builder_open),
                     modifier = Modifier.size(24.dp)
                 )
@@ -139,7 +138,7 @@ fun ItemActionButtons(
                 }
             ) {
                 Icon(
-                    Icons.Filled.Checklist,
+                    TablerIcons.ListCheck,
                     contentDescription = stringResource(R.string.results_parts_list),
                     modifier = Modifier.size(24.dp)
                 )
@@ -150,7 +149,7 @@ fun ItemActionButtons(
                     onClick = { showBuyMenu = true }
                 ) {
                     Icon(
-                        Icons.Filled.ShoppingCart,
+                        TablerIcons.ShoppingCart,
                         contentDescription = stringResource(R.string.results_buy),
                         modifier = Modifier.size(24.dp)
                     )
@@ -179,7 +178,7 @@ fun ItemActionButtons(
                 onClick = { onToggleCollected() }
             ) {
                 Icon(
-                    Icons.Filled.Inventory2,
+                    TablerIcons.Package,
                     contentDescription = stringResource(R.string.collection_add_figure),
                     tint = if (collected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(24.dp)
@@ -205,7 +204,7 @@ fun ItemActionButtons(
             }
         ) {
             Icon(
-                Icons.Filled.Share,
+                TablerIcons.Share,
                 contentDescription = stringResource(R.string.results_share),
                 modifier = Modifier.size(24.dp)
             )
@@ -216,7 +215,7 @@ fun ItemActionButtons(
                 onClick = { onRemove() }
             ) {
                 Icon(
-                    Icons.Filled.Delete,
+                    TablerIcons.Trash,
                     contentDescription = stringResource(R.string.collection_remove_fig),
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(24.dp)

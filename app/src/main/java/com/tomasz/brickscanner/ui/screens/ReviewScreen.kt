@@ -8,10 +8,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Crop
-import androidx.compose.material.icons.filled.Replay
+import compose.icons.TablerIcons
+import compose.icons.tablericons.Check
+import compose.icons.tablericons.Crop
+import compose.icons.tablericons.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -107,14 +107,14 @@ fun ReviewScreen(
                 enabled = uiState !is ScanUiState.Loading,
                 modifier = Modifier.size(56.dp)
             ) {
-                Icon(Icons.Filled.Replay, contentDescription = stringResource(R.string.review_retake))
+                Icon(TablerIcons.Refresh, contentDescription = stringResource(R.string.review_retake))
             }
             OutlinedIconButton(
                 onClick = { isCropping = true },
                 enabled = uiState !is ScanUiState.Loading,
                 modifier = Modifier.size(56.dp)
             ) {
-                Icon(Icons.Filled.Crop, contentDescription = stringResource(R.string.review_crop))
+                Icon(TablerIcons.Crop, contentDescription = stringResource(R.string.review_crop))
             }
             FilledIconButton(
                 onClick = { viewModel.submitImage(file) },
@@ -122,7 +122,7 @@ fun ReviewScreen(
                 modifier = Modifier.size(56.dp)
             ) {
                 Icon(
-                    Icons.Filled.Check,
+                    TablerIcons.Check,
                     contentDescription = stringResource(R.string.review_use_photo)
                 )
             }

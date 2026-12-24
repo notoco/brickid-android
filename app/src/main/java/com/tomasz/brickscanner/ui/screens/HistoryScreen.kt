@@ -17,10 +17,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Search
+import compose.icons.TablerIcons
+import compose.icons.tablericons.Search
+import compose.icons.tablericons.Trash
+import compose.icons.tablericons.X
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -137,10 +137,10 @@ fun HistoryScreen(
                 )
                 Row {
                     IconButton(onClick = { showDeleteSelectedConfirm = true }) {
-                        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.history_delete))
+                        Icon(TablerIcons.Trash, contentDescription = stringResource(R.string.history_delete))
                     }
                     IconButton(onClick = { selectedIds = emptySet() }) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.dialog_cancel))
+                        Icon(TablerIcons.X, contentDescription = stringResource(R.string.dialog_cancel))
                     }
                 }
             }
@@ -150,7 +150,7 @@ fun HistoryScreen(
                 onValueChange = { query = it },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 placeholder = { Text(stringResource(R.string.history_search_hint)) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                leadingIcon = { Icon(TablerIcons.Search, contentDescription = null) },
                 singleLine = true
             )
             LazyRow(
@@ -281,6 +281,50 @@ private fun HistoryRow(
     ItemListRow(
         onClick = onClick,
         onLongClick = onLongClick,
+        actions = if (selectionMode) null else {
+            {
+                if (top != null) {
+                    // Collected items from a history scan fall back to the scan's
+                    // own photo when the match carries no image of its own
+                    // (scanned photos are local files alongside the results).
+                    val collectionImageUrl = top.img_url.ifBlank { scan.imagePath }
+                    ItemActionButtons(
+                        isSet = top.type == "set",
+                        name = top.name,
+                        id = top.id,
+                        shareUrl = top.external_sites.firstOrNull()?.url,
+                        onOpenLink = onOpenLink,
+                        isFavorite = favoriteKeys.contains(favoriteKey(top)),
+                        onToggleFavorite = { favoritesViewModel.toggleFavorite(top) },
+                        instructionSourceOrder = instructionSourceOrder,
+                        buySourceOrder = buySourceOrder,
+                        onToggleCollected = if (top.type == "set" || top.type == "fig") {
+                            {
+                                collectionViewModel.toggleCollectedItem(
+                                    id = top.id,
+                                    name = top.name,
+                                    imgUrl = collectionImageUrl,
+                                    series = seriesLabel,
+                                    type = top.type,
+                                    url = top.external_sites.firstOrNull()?.url
+                                )
+                            }
+                        } else {
+                            {
+                                if (top.id in partsIds) collectionViewModel.removePart(top.id)
+                                else collectionViewModel.addPart(top.id, top.name, collectionImageUrl)
+                            }
+                        },
+                        collected = if (top.type == "set" || top.type == "fig") top.id in minifigIds else top.id in partsIds,
+                        onRemove = onDelete
+                    )
+                } else {
+                    IconButton(onClick = onDelete) {
+                        Icon(TablerIcons.Trash, contentDescription = stringResource(R.string.history_delete))
+                    }
+                }
+            }
+        },
         content = {
             if (selectionMode) {
                 Checkbox(checked = selected, onCheckedChange = { onClick() })
@@ -295,7 +339,7 @@ private fun HistoryRow(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        Icons.Filled.Search,
+                        TablerIcons.Search,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -330,46 +374,6 @@ private fun HistoryRow(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                }
-            }
-            if (top != null && !selectionMode) {
-                // Collected items from a history scan fall back to the scan's
-                // own photo when the match carries no image of its own
-                // (scanned photos are local files alongside the results).
-                val collectionImageUrl = top.img_url.ifBlank { scan.imagePath }
-                ItemActionButtons(
-                    isSet = top.type == "set",
-                    name = top.name,
-                    id = top.id,
-                    shareUrl = top.external_sites.firstOrNull()?.url,
-                    onOpenLink = onOpenLink,
-                    isFavorite = favoriteKeys.contains(favoriteKey(top)),
-                    onToggleFavorite = { favoritesViewModel.toggleFavorite(top) },
-                    instructionSourceOrder = instructionSourceOrder,
-                    buySourceOrder = buySourceOrder,
-                    onToggleCollected = if (top.type == "set" || top.type == "fig") {
-                        {
-                            collectionViewModel.toggleCollectedItem(
-                                id = top.id,
-                                name = top.name,
-                                imgUrl = collectionImageUrl,
-                                series = seriesLabel,
-                                type = top.type,
-                                url = top.external_sites.firstOrNull()?.url
-                            )
-                        }
-                    } else {
-                        {
-                            if (top.id in partsIds) collectionViewModel.removePart(top.id)
-                            else collectionViewModel.addPart(top.id, top.name, collectionImageUrl)
-                        }
-                    },
-                    collected = if (top.type == "set" || top.type == "fig") top.id in minifigIds else top.id in partsIds,
-                    onRemove = onDelete
-                )
-            } else if (!selectionMode) {
-                IconButton(onClick = onDelete) {
-                    Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.history_delete))
                 }
             }
         }

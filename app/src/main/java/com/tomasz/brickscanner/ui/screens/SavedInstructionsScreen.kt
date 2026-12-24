@@ -13,10 +13,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.OfflinePin
-import androidx.compose.material.icons.filled.Star
+import compose.icons.TablerIcons
+import compose.icons.tablericons.Book
+import compose.icons.tablericons.DeviceFloppy
+import compose.icons.tablericons.Star
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -100,7 +100,7 @@ private fun SavedInstructionRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            if (hasOfflineCopy) Icons.Filled.OfflinePin else Icons.AutoMirrored.Filled.MenuBook,
+            if (hasOfflineCopy) TablerIcons.DeviceFloppy else TablerIcons.Book,
             contentDescription = if (hasOfflineCopy) stringResource(R.string.saved_instructions_offline) else null,
             modifier = Modifier.size(40.dp),
             tint = MaterialTheme.colorScheme.primary
@@ -116,7 +116,7 @@ private fun SavedInstructionRow(
         }
         IconButton(onClick = onRemove) {
             Icon(
-                Icons.Filled.Star,
+                TablerIcons.Star,
                 contentDescription = stringResource(R.string.saved_instructions_remove),
                 tint = MaterialTheme.colorScheme.primary
             )

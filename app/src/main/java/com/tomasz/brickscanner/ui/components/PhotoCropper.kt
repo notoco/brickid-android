@@ -16,9 +16,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
+import compose.icons.TablerIcons
+import compose.icons.tablericons.Check
+import compose.icons.tablericons.X
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -317,7 +317,7 @@ fun PhotoCropper(
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
             OutlinedIconButton(onClick = onCancel, modifier = Modifier.size(56.dp)) {
-                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.dialog_cancel))
+                Icon(TablerIcons.X, contentDescription = stringResource(R.string.dialog_cancel))
             }
             FilledIconButton(
                 onClick = {
@@ -335,7 +335,7 @@ fun PhotoCropper(
                 modifier = Modifier.size(56.dp)
             ) {
                 Icon(
-                    Icons.Filled.Check,
+                    TablerIcons.Check,
                     contentDescription = stringResource(R.string.review_use_photo)
                 )
             }

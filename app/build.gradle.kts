@@ -23,8 +23,8 @@ android {
         applicationId = "com.tomasz.brickscanner"
         minSdk = 26
         targetSdk = 35
-        versionCode = 50
-        versionName = "1.14.2"
+        versionCode = 51
+        versionName = "1.14.3"
         resourceConfigurations += listOf("en", "pl")
         // ML Kit's barcode-scanning native lib (libbarhopper_v3.so) ships
         // ~20MB across 4 ABIs — x86/x86_64 are emulator-only, no real phone
@@ -100,7 +100,9 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-extended")
+    // Tabler Icons (MIT) via the devsrsouza Compose Icons wrapper (also MIT) —
+    // replaces Material's own icon set app-wide.
+    implementation("br.com.devsrsouza.compose.icons:tabler-icons:1.1.1")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     implementation("androidx.navigation:navigation-compose:2.8.0")

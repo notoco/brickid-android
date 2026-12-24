@@ -19,9 +19,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.Search
+import compose.icons.TablerIcons
+import compose.icons.tablericons.Book
+import compose.icons.tablericons.Search
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -131,7 +131,7 @@ val collectionParts by collectionViewModel.parts.collectAsState()
             onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             placeholder = { Text(stringResource(R.string.history_search_hint)) },
-            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+            leadingIcon = { Icon(TablerIcons.Search, contentDescription = null) },
             singleLine = true
         )
         LazyRow(
@@ -236,6 +236,23 @@ private fun FavoriteRow(
         ItemListRow(
             onClick = onClick,
             enabled = favorite.url != null,
+            actions = {
+                // Same cluster as scan results/details — one shared component.
+                ItemActionButtons(
+                    isSet = favorite.type == "set",
+                    name = favorite.name,
+                    id = favorite.itemId,
+                    shareUrl = favorite.url,
+                    onOpenLink = onOpenLink,
+                    isFavorite = true,
+                    onToggleFavorite = onRemove,
+                    savedInstructionSource = savedInstructionSource,
+                    instructionSourceOrder = instructionSourceOrder,
+                    buySourceOrder = buySourceOrder,
+                    onToggleCollected = onToggleCollected,
+                    collected = collected
+                )
+            },
             content = {
                 if (imgUrl.isBlank()) {
                     Box(
@@ -246,7 +263,7 @@ private fun FavoriteRow(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            Icons.Filled.Search,
+                            TablerIcons.Search,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -278,21 +295,6 @@ private fun FavoriteRow(
                         )
                     }
                 }
-                // Same cluster as scan results/details — one shared component.
-                ItemActionButtons(
-                    isSet = favorite.type == "set",
-                    name = favorite.name,
-                    id = favorite.itemId,
-                    shareUrl = favorite.url,
-                    onOpenLink = onOpenLink,
-                    isFavorite = true,
-                    onToggleFavorite = onRemove,
-                    savedInstructionSource = savedInstructionSource,
-                    instructionSourceOrder = instructionSourceOrder,
-                    buySourceOrder = buySourceOrder,
-                    onToggleCollected = onToggleCollected,
-                    collected = collected
-                )
             }
         )
         if (savedInstructionSource != null && onOpenSavedInstructions != null) {
@@ -307,7 +309,7 @@ private fun FavoriteRow(
                     )
                 },
                 leadingIcon = {
-                    Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(TablerIcons.Book, contentDescription = null, modifier = Modifier.size(16.dp))
                 }
             )
         }

@@ -19,13 +19,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.Search
+import compose.icons.TablerIcons
+import compose.icons.tablericons.ArrowBack
+import compose.icons.tablericons.Check
+import compose.icons.tablericons.Minus
+import compose.icons.tablericons.Plus
+import compose.icons.tablericons.Search
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -184,7 +183,7 @@ fun CollectionScreen(
         Column(Modifier.fillMaxSize()) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
                 IconButton(onClick = { showChecklist = false }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                    Icon(TablerIcons.ArrowBack, contentDescription = stringResource(R.string.back))
                 }
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -233,7 +232,7 @@ fun CollectionScreen(
                 onValueChange = { query = it },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 placeholder = { Text(stringResource(R.string.history_search_hint)) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                leadingIcon = { Icon(TablerIcons.Search, contentDescription = null) },
                 singleLine = true
             )
             // Category filter chip row — the same four words as the Scan
@@ -441,6 +440,30 @@ private fun CollectedFigureRow(
     // no pointless "add to collection" box and no delete duplicate.
     ItemListRow(
         onClick = figure.url?.let { url -> { onOpenLink(figure.name, url, null) } },
+        actions = {
+            // Blind-bag figures are quantities, not unique items — the stepper
+            // replaces the ×N text in the row so counts can be fixed by hand.
+            if (figure.type == null || figure.type == "fig") {
+                QtyStepper(
+                    qty = figure.qty,
+                    onDecrease = { if (figure.qty > 1) onChangeQty?.invoke(figure.qty - 1) },
+                    onIncrease = { onChangeQty?.invoke(figure.qty + 1) }
+                )
+                Spacer(Modifier.width(4.dp))
+            }
+            ItemActionButtons(
+                isSet = figure.type == "set",
+                name = figure.name,
+                id = figure.slug,
+                shareUrl = figure.url,
+                onOpenLink = onOpenLink,
+                isFavorite = isFavorite,
+                onToggleFavorite = { favoritesViewModel.toggleFavorite(candidate) },
+                instructionSourceOrder = instructionSourceOrder,
+                buySourceOrder = buySourceOrder,
+                onRemove = onRemove
+            )
+        },
         content = {
             FigureThumbnail(imgUrl = imgUrl, description = figure.name)
             Spacer(Modifier.width(12.dp))
@@ -460,28 +483,6 @@ private fun CollectedFigureRow(
                     )
                 }
             }
-            // Blind-bag figures are quantities, not unique items — the stepper
-            // replaces the ×N text in the row so counts can be fixed by hand.
-            if (figure.type == null || figure.type == "fig") {
-                Spacer(Modifier.width(4.dp))
-                QtyStepper(
-                    qty = figure.qty,
-                    onDecrease = { if (figure.qty > 1) onChangeQty?.invoke(figure.qty - 1) },
-                    onIncrease = { onChangeQty?.invoke(figure.qty + 1) }
-                )
-            }
-            ItemActionButtons(
-                isSet = figure.type == "set",
-                name = figure.name,
-                id = figure.slug,
-                shareUrl = figure.url,
-                onOpenLink = onOpenLink,
-                isFavorite = isFavorite,
-                onToggleFavorite = { favoritesViewModel.toggleFavorite(candidate) },
-                instructionSourceOrder = instructionSourceOrder,
-                buySourceOrder = buySourceOrder,
-                onRemove = onRemove
-            )
         }
     )
 }
@@ -512,7 +513,7 @@ private fun PlaceholderThumbnail() {
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            Icons.Filled.Search,
+            TablerIcons.Search,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -555,7 +556,7 @@ private fun SeriesFigureRow(figure: CatalogFigure, onClick: () -> Unit) {
                 color = MaterialTheme.colorScheme.primaryContainer
             ) {
                 Icon(
-                    Icons.Filled.Check,
+                    TablerIcons.Check,
                     contentDescription = stringResource(R.string.collection_collected),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.padding(6.dp).size(18.dp)
@@ -621,7 +622,7 @@ private fun QtyStepper(qty: Int, onDecrease: () -> Unit, onIncrease: () -> Unit)
             modifier = Modifier.size(32.dp)
         ) {
             Icon(
-                Icons.Filled.Remove,
+                TablerIcons.Minus,
                 contentDescription = stringResource(R.string.collection_qty_decrease),
                 modifier = Modifier.size(18.dp)
             )
@@ -637,7 +638,7 @@ private fun QtyStepper(qty: Int, onDecrease: () -> Unit, onIncrease: () -> Unit)
             modifier = Modifier.size(32.dp)
         ) {
             Icon(
-                Icons.Filled.Add,
+                TablerIcons.Plus,
                 contentDescription = stringResource(R.string.collection_qty_increase),
                 modifier = Modifier.size(18.dp)
             )
