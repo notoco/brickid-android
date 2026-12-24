@@ -46,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -130,10 +131,11 @@ fun AppRoot(
     val collectionViewModel: CollectionViewModel = viewModel(factory = factory)
     val settingsViewModel: SettingsViewModel = viewModel(factory = factory)
     val instructionLinkViewModel: InstructionLinkViewModel = viewModel(factory = factory)
-    // NOTE: MinifigScanViewModel is intentionally NOT created here — its init
-    // block prefetches the minifig catalog from GitHub, which shouldn't run
-    // at app start (or ever) unless the user actually opens that screen.
-    // It's scoped to the minifig_scan destination instead.
+    // Hoisted here (not scoped to the minifig_scan destination) since the
+    // default Scan screen's own always-on barcode auto-detect needs it too —
+    // its init block's GitHub catalog prefetch now effectively runs at app
+    // start, but the result is cached locally for 24h either way.
+    val minifigScanViewModel: MinifigScanViewModel = viewModel(factory = factory)
     val instructionLinks by instructionLinkViewModel.links.collectAsState()
     val instructionSourceOrder by settingsViewModel.instructionSourceOrder.collectAsState()
     val lastUsedInstructionSource by settingsViewModel.lastUsedInstructionSource.collectAsState()
@@ -254,7 +256,13 @@ fun AppRoot(
         topBar = {
             if (currentRoute != ROUTE_SCAN) {
                 TopAppBar(
-                    title = { Text(screenTitle(currentRoute, backStackEntry)) },
+                    title = {
+                        Text(
+                            screenTitle(currentRoute, backStackEntry),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
                     navigationIcon = {
                         if (!isTopLevel) {
                             IconButton(onClick = {
@@ -507,6 +515,8 @@ fun AppRoot(
                     viewModel = scanViewModel,
                     settingsViewModel = settingsViewModel,
                     cameraSession = cameraSession,
+                    minifigScanViewModel = minifigScanViewModel,
+                    favoritesViewModel = favoritesViewModel,
                     onReview = { navController.navigate(ROUTE_REVIEW) },
                     onScanMinifigBox = { navController.navigate(ROUTE_MINIFIG_SCAN) },
                     onScanBoxBarcode = { navController.navigate(ROUTE_BOX_BARCODE_SCAN) },
@@ -611,7 +621,6 @@ fun AppRoot(
                 SavedInstructionsScreen(viewModel = instructionLinkViewModel, onOpenLink = openLink)
             }
             composable(ROUTE_MINIFIG_SCAN) {
-                val minifigScanViewModel: MinifigScanViewModel = viewModel(factory = factory)
                 MinifigScanScreen(
                     viewModel = minifigScanViewModel,
                     settingsViewModel = settingsViewModel,

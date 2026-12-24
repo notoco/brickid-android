@@ -136,28 +136,32 @@ class MinifigScanViewModel(
         _addedSlugs.value = _addedSlugs.value + item.id
     }
 
+    private suspend fun resolveFromCatalog(rawCode: String): CandidateItem? {
+        val code = extractBaseCode(rawCode)
+        val index = runCatching { catalogRepository.getIndex() }
+            .onFailure { Log.e("MinifigScanViewModel", "Catalog load failed", it) }
+            .getOrDefault(emptyMap())
+        val (entry, series) = index[code] ?: return null
+        val imageUrl = catalogRepository.imageUrl(entry)
+        val searchUrl = "https://www.bricklink.com/catalogList.asp?catType=M&q=" + Uri.encode(entry.name)
+        return CandidateItem(
+            id = entry.slug,
+            name = entry.name,
+            img_url = imageUrl,
+            external_sites = listOf(ExternalSite("bricklink", searchUrl)),
+            category = series,
+            type = "fig",
+            score = 1.0
+        )
+    }
+
     private fun ensureResolved(rawCode: String) {
         if (resolved.containsKey(rawCode) || unknown.contains(rawCode)) return
         unknown.add(rawCode) // provisional — also serves as "request in flight"
         viewModelScope.launch {
-            val code = extractBaseCode(rawCode)
-            val index = runCatching { catalogRepository.getIndex() }
-                .onFailure { Log.e("MinifigScanViewModel", "Catalog load failed", it) }
-                .getOrDefault(emptyMap())
-            val match = index[code]
-            if (match != null) {
-                val (entry, series) = match
-                val imageUrl = catalogRepository.imageUrl(entry)
-                val searchUrl = "https://www.bricklink.com/catalogList.asp?catType=M&q=" + Uri.encode(entry.name)
-                resolved[rawCode] = CandidateItem(
-                    id = entry.slug,
-                    name = entry.name,
-                    img_url = imageUrl,
-                    external_sites = listOf(ExternalSite("bricklink", searchUrl)),
-                    category = series,
-                    type = "fig",
-                    score = 1.0
-                )
+            val item = resolveFromCatalog(rawCode)
+            if (item != null) {
+                resolved[rawCode] = item
                 unknown.remove(rawCode)
                 // First resolution of this figure in this session: just the
                 // sound/haptics confirmation — NOT an automatic collection
@@ -165,12 +169,25 @@ class MinifigScanViewModel(
                 // 20 straight into the collection before the user ever
                 // decided which ones they actually own; adding now only
                 // happens when they tap the figure's photo on the result card.
-                if (seenSlugs.add(entry.slug)) {
-                    _matchEvents.tryEmit(entry.slug)
+                if (seenSlugs.add(item.id)) {
+                    _matchEvents.tryEmit(item.id)
                 }
             }
             // Push the (possibly upgraded) result for this code into the UI.
             refresh()
+        }
+    }
+
+    // Single-shot resolve for the main Scan screen's always-on barcode
+    // auto-detect — reuses the same resolver (and its result cache) as the
+    // dedicated multi-box scanner above, but skips its chip/sticky-position
+    // tracking since that screen only ever shows one result at a time.
+    fun resolveSingle(rawCode: String, onResult: (CandidateItem?) -> Unit) {
+        resolved[rawCode]?.let { onResult(it); return }
+        viewModelScope.launch {
+            val item = resolveFromCatalog(rawCode)
+            if (item != null) resolved[rawCode] = item
+            onResult(item)
         }
     }
 

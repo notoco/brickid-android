@@ -193,13 +193,10 @@ fun HistoryScreen(
                         instructionSourceOrder = instructionSourceOrder,
                         buySourceOrder = buySourceOrder,
                         onOpenLink = onOpenLink,
-                        onClick = {
-                            if (selectedIds.isNotEmpty()) {
-                                selectedIds = if (scan.id in selectedIds) selectedIds - scan.id else selectedIds + scan.id
-                            } else {
-                                onOpenDetail(scan.id)
-                            }
+                        onToggleSelect = {
+                            selectedIds = if (scan.id in selectedIds) selectedIds - scan.id else selectedIds + scan.id
                         },
+                        onOpenDetail = { onOpenDetail(scan.id) },
                         onLongClick = { selectedIds = selectedIds + scan.id },
                         onDelete = {
                             pendingUndo = listOf(scan)
@@ -258,7 +255,8 @@ private fun HistoryRow(
     instructionSourceOrder: List<String>,
     buySourceOrder: List<String>,
     onOpenLink: (title: String, url: String, setId: String?) -> Unit,
-    onClick: () -> Unit,
+    onToggleSelect: () -> Unit,
+    onOpenDetail: () -> Unit,
     onLongClick: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -272,9 +270,19 @@ private fun HistoryRow(
         ?: runCatching { ScanCategory.valueOf(scan.category) }.getOrNull()
     val seriesLabel = if (top != null) itemTypeToCategory(top.type)?.label() ?: "" else ""
     val context = LocalContext.current
+    // A set's own BrickLink page already has everything the scan-details
+    // screen would show (name, photo, parts list, buy links) — skip the
+    // middleman and jump straight there instead of a candidates list.
+    val setUrl = top?.takeIf { it.type == "set" }?.external_sites?.firstOrNull()?.url
 
     ItemListRow(
-        onClick = onClick,
+        onClick = {
+            when {
+                selectionMode -> onToggleSelect()
+                setUrl != null -> onOpenLink(top.name, setUrl, top.id)
+                else -> onOpenDetail()
+            }
+        },
         onLongClick = onLongClick,
         actions = if (selectionMode) null else {
             {
@@ -322,7 +330,7 @@ private fun HistoryRow(
         },
         content = {
             if (selectionMode) {
-                Checkbox(checked = selected, onCheckedChange = { onClick() })
+                Checkbox(checked = selected, onCheckedChange = { onToggleSelect() })
                 Spacer(modifier = Modifier.width(4.dp))
             }
             ItemThumbnail(imgUrl = scan.imagePath, description = null)

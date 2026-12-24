@@ -23,8 +23,8 @@ android {
         applicationId = "com.tomasz.brickscanner"
         minSdk = 26
         targetSdk = 35
-        versionCode = 52
-        versionName = "1.15.0"
+        versionCode = 53
+        versionName = "1.15.1"
         resourceConfigurations += listOf("en", "pl")
         // ML Kit's barcode-scanning native lib (libbarhopper_v3.so) ships
         // ~20MB across 4 ABIs — x86/x86_64 are emulator-only, no real phone
@@ -120,6 +120,11 @@ dependencies {
     // downloads it through Play Services on first use instead (device-wide
     // shared cache, not per-app).
     implementation("com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1")
+
+    // Text recognition (set numbers printed under a photo in a catalog/
+    // instructions book) — same Play Services-delivered model, same reason:
+    // no bundled native model, device-wide shared download.
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
 
     // Networking
     implementation("com.squareup.retrofit2:retrofit:2.11.0")

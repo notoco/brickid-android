@@ -4,11 +4,15 @@ import android.content.Context
 import android.util.Log
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.FocusMeteringAction
+import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import com.google.mlkit.vision.barcode.BarcodeScanner
+import com.google.mlkit.vision.text.TextRecognizer
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
@@ -53,27 +57,47 @@ class CameraSession {
     internal var provider: ProcessCameraProvider? = null
     internal var preview: Preview? = null
     internal var imageCapture: ImageCapture? = null
+    internal var analysis: ImageAnalysis? = null
     internal var camera: Camera? = null
     internal var bound: Boolean = false
+
+    // Kept here, not inside the composable, so the set-number debounce
+    // history and the recognizer survive a tab switch instead of resetting
+    // every time Scan remounts.
+    internal var setNumberRecognizer: TextRecognizer? = null
+    internal var setNumberDetector: SetNumberDetector? = null
+    internal var minifigBarcodeScanner: BarcodeScanner? = null
+    internal var minifigBarcodeDetector: BarcodeDetector? = null
+    internal var analyzerExecutor: java.util.concurrent.ExecutorService? = null
 
     fun unbind() {
         if (!bound) return
         provider?.let { p ->
             preview?.let { p.unbind(it) }
             imageCapture?.let { p.unbind(it) }
+            analysis?.let { p.unbind(it) }
         }
         bound = false
     }
 }
 
+@androidx.annotation.OptIn(ExperimentalGetImage::class)
 @Composable
 fun CameraPreview(
     modifier: Modifier = Modifier,
     session: CameraSession,
     onImageCaptureReady: (ImageCapture) -> Unit,
-    onCameraReady: (Camera) -> Unit = {}
+    onCameraReady: (Camera) -> Unit = {},
+    // Always on, no toggle — it's just watching for a set number printed
+    // under a photo (catalog/instructions book) the same way a barcode
+    // scanner watches for a code, and only ever reports a confident match.
+    onSetNumberDetected: (String) -> Unit = {},
+    // Same always-on treatment for a minifig blind-bag's own Data Matrix/QR
+    // code — whatever the frame holds, this reports it.
+    onMinifigBarcodeDetected: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val mainExecutor = remember { ContextCompat.getMainExecutor(context) }
     // Bind to the Activity lifecycle, not this destination's NavBackStackEntry
     // (see CameraLifecycle.kt) so navigation never tears our camera binding
     // down underneath a screen that just took over.
@@ -110,6 +134,15 @@ fun CameraPreview(
         }
     }
 
+    // The set-number detector's debounce history lives on the session so it
+    // survives a tab-switch remount instead of forgetting mid-read.
+    val setNumberDetector = remember(session) {
+        session.setNumberDetector ?: SetNumberDetector().also { session.setNumberDetector = it }
+    }
+    val minifigBarcodeDetector = remember(session) {
+        session.minifigBarcodeDetector ?: BarcodeDetector().also { session.minifigBarcodeDetector = it }
+    }
+
     LaunchedEffect(Unit) {
         val existingPreview = session.preview
         val existingCapture = session.imageCapture
@@ -134,16 +167,42 @@ fun CameraPreview(
                 .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
                 .build()
 
+            val recognizer = session.setNumberRecognizer
+                ?: newSetNumberRecognizer(context).also { session.setNumberRecognizer = it }
+            val barcodeScanner = session.minifigBarcodeScanner
+                ?: newMinifigBarcodeScanner(context).also { session.minifigBarcodeScanner = it }
+            val analyzerExecutor = session.analyzerExecutor
+                ?: java.util.concurrent.Executors.newSingleThreadExecutor().also { session.analyzerExecutor = it }
+            val analysis = ImageAnalysis.Builder()
+                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                .build()
+            startSetNumberAnalysis(
+                analysis,
+                analyzerExecutor,
+                recognizer,
+                barcodeScanner,
+                onCandidates = { candidates ->
+                    val number = setNumberDetector.onFrame(candidates)
+                    if (number != null) mainExecutor.execute { onSetNumberDetected(number) }
+                },
+                onBarcodesDetected = { codes ->
+                    val code = minifigBarcodeDetector.onFrame(codes)
+                    if (code != null) mainExecutor.execute { onMinifigBarcodeDetected(code) }
+                }
+            )
+
             provider.unbindAll()
             val boundCamera = provider.bindToLifecycle(
                 lifecycleOwner,
                 CameraSelector.DEFAULT_BACK_CAMERA,
                 preview,
-                imageCapture
+                imageCapture,
+                analysis
             )
             session.provider = provider
             session.preview = preview
             session.imageCapture = imageCapture
+            session.analysis = analysis
             session.camera = boundCamera
             session.bound = true
             camera = boundCamera

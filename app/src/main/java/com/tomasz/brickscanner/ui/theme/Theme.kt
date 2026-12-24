@@ -30,22 +30,30 @@ class AccentTone(accent: Long, soft: Long, onAccent: Long) {
 }
 
 enum class Accent(val key: String, val light: AccentTone, val dark: AccentTone) {
-    GREEN("green", AccentTone(0xFF2F7040, 0xFFD8ECD6, 0xFFFFFFFF), AccentTone(0xFFA4DC9F, 0xFF24402C, 0xFF10240F)),
+    // GREEN/BLUE/RED/YELLOW are nudged to the official LDraw base brick hues
+    // (codes 2/1/4/14 — the lowest, foundational color codes, i.e. the
+    // colors that "always existed") instead of DESIGN.md's generic palette —
+    // verified against LDConfig.ldr: github.com/pybricks/ldraw, Red #B40000,
+    // Blue #1E5AA8, Green #00852B, Yellow #FAC80A. Worth being recognizably
+    // "LEGO" in an app about LEGO. Yellow's light onAccent is dark instead
+    // of white (same as its dark-mode tone already was) since true LEGO
+    // yellow is too bright for white text.
+    GREEN("green", AccentTone(0xFF00852B, 0xFFD8ECD6, 0xFFFFFFFF), AccentTone(0xFFA4DC9F, 0xFF24402C, 0xFF10240F)),
     EMERALD("emerald", AccentTone(0xFF00743C, 0xFFC6EFD0, 0xFFFFFFFF), AccentTone(0xFF00FC89, 0xFF044A25, 0xFF011C0A)),
     TEAL("teal", AccentTone(0xFF037266, 0xFFB7F1E6, 0xFFFFFFFF), AccentTone(0xFF07FAE1, 0xFF014840, 0xFF001B17)),
     CYAN("cyan", AccentTone(0xFF02707E, 0xFFB5EFF9, 0xFFFFFFFF), AccentTone(0xFF0FE3FE, 0xFF01464F, 0xFF001A1E)),
     AZURE("azure", AccentTone(0xFF056B9F, 0xFFCAE8FE, 0xFFFFFFFF), AccentTone(0xFF29B2FF, 0xFF014263, 0xFF001829)),
-    BLUE("blue", AccentTone(0xFF0056EF, 0xFFD5E4FE, 0xFFFFFFFF), AccentTone(0xFF77A6FE, 0xFF223B6C, 0xFF09152C)),
+    BLUE("blue", AccentTone(0xFF1E5AA8, 0xFFD5E4FE, 0xFFFFFFFF), AccentTone(0xFF77A6FE, 0xFF223B6C, 0xFF09152C)),
     INDIGO("indigo", AccentTone(0xFF520BFF, 0xFFDDE1FE, 0xFFFFFFFF), AccentTone(0xFF959DFE, 0xFF34366B, 0xFF12132C)),
     VIOLET("violet", AccentTone(0xFF8500FD, 0xFFE5DDFF, 0xFFFFFFFF), AccentTone(0xFFB393FE, 0xFF423166, 0xFF18102A)),
     PURPLE("purple", AccentTone(0xFFA303D6, 0xFFF1D8FF, 0xFFFFFFFF), AccentTone(0xFFD680FF, 0xFF4E2D5E, 0xFF1E0E26)),
     MAGENTA("magenta", AccentTone(0xFFB300A4, 0xFFFCD5F4, 0xFFFFFFFF), AccentTone(0xFFFF69EB, 0xFF582951, 0xFF230C20)),
     PINK("pink", AccentTone(0xFFC10174, 0xFFFED6E5, 0xFFFFFFFF), AccentTone(0xFFFF73B3, 0xFF602640, 0xFF270B18)),
     CRIMSON("crimson", AccentTone(0xFFC7054A, 0xFFFFD8DB, 0xFFFFFFFF), AccentTone(0xFFFF778D, 0xFF632530, 0xFF280B10)),
-    RED("red", AccentTone(0xFFCB0015, 0xFFFED9D4, 0xFFFFFFFF), AccentTone(0xFFFF7C70, 0xFF642722, 0xFF290B09)),
+    RED("red", AccentTone(0xFFB40000, 0xFFFED9D4, 0xFFFFFFFF), AccentTone(0xFFFF7C70, 0xFF642722, 0xFF290B09)),
     ORANGE("orange", AccentTone(0xFFA64701, 0xFFFEDAC9, 0xFFFFFFFF), AccentTone(0xFFFF8139, 0xFF622B0A, 0xFF280D02)),
     AMBER("amber", AccentTone(0xFF8C5A03, 0xFFFCDDB8, 0xFFFFFFFF), AccentTone(0xFFFEA702, 0xFF553502, 0xFF221200)),
-    YELLOW("yellow", AccentTone(0xFF716400, 0xFFECE5B7, 0xFFFFFFFF), AccentTone(0xFFF6DA00, 0xFF463D01, 0xFF1B1600)),
+    YELLOW("yellow", AccentTone(0xFFFAC80A, 0xFFECE5B7, 0xFF2B2300), AccentTone(0xFFFAC80A, 0xFF463D01, 0xFF1B1600)),
     LIME("lime", AccentTone(0xFF4F7002, 0xFFD8EBC0, 0xFFFFFFFF), AccentTone(0xFFB0F302, 0xFF304503, 0xFF101A01)),
     GRAPHITE("graphite", AccentTone(0xFF4A4F55, 0xFFDFE2E6, 0xFFFFFFFF), AccentTone(0xFFD3D8DE, 0xFF3A3F45, 0xFF15181B));
 

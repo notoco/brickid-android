@@ -30,6 +30,7 @@ import compose.icons.tablericons.Camera
 import compose.icons.tablericons.Photo
 import compose.icons.tablericons.Qrcode
 import compose.icons.tablericons.Search
+import compose.icons.tablericons.X
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -76,9 +77,15 @@ import com.tomasz.brickscanner.ui.camera.CameraPreview
 import com.tomasz.brickscanner.ui.camera.CameraSession
 import com.tomasz.brickscanner.ui.camera.captureImage
 import com.tomasz.brickscanner.ui.camera.copyUriToScanFile
+import com.tomasz.brickscanner.ui.components.MinifigResultCard
 import com.tomasz.brickscanner.ui.label
+import com.tomasz.brickscanner.data.favoriteKey
+import com.tomasz.brickscanner.network.CandidateItem
+import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
+import com.tomasz.brickscanner.ui.viewmodel.MinifigScanViewModel
 import com.tomasz.brickscanner.ui.viewmodel.ScanViewModel
 import com.tomasz.brickscanner.ui.viewmodel.SettingsViewModel
+import kotlinx.coroutines.delay
 
 private enum class NumberSearchMode { SET, PART }
 
@@ -88,6 +95,8 @@ fun ScanScreen(
     viewModel: ScanViewModel,
     settingsViewModel: SettingsViewModel,
     cameraSession: CameraSession,
+    minifigScanViewModel: MinifigScanViewModel,
+    favoritesViewModel: FavoritesViewModel,
     onReview: () -> Unit,
     onScanMinifigBox: () -> Unit,
     onScanBoxBarcode: () -> Unit,
@@ -136,6 +145,12 @@ fun ScanScreen(
     var searchMode by remember { mutableStateOf(NumberSearchMode.SET) }
     var partSearchNumber by remember { mutableStateOf<String?>(null) }
     var captureError by remember { mutableStateOf<String?>(null) }
+    var detectedSetNumber by remember { mutableStateOf<String?>(null) }
+    // The raw barcode is kept alongside its resolved item — addToCollection()
+    // caches/keys by the raw code, not the item id.
+    var detectedMinifig by remember { mutableStateOf<Pair<String, CandidateItem>?>(null) }
+    val favoriteKeys by favoritesViewModel.favoriteKeys.collectAsState()
+    val addedMinifigSlugs by minifigScanViewModel.addedSlugs.collectAsState()
 
     Box(modifier = Modifier.fillMaxSize()) {
         if (hasCameraPermission) {
@@ -143,7 +158,13 @@ fun ScanScreen(
                 modifier = Modifier.fillMaxSize(),
                 session = cameraSession,
                 onImageCaptureReady = { imageCapture = it },
-                onCameraReady = { camera = it }
+                onCameraReady = { camera = it },
+                onSetNumberDetected = { number -> detectedSetNumber = number },
+                onMinifigBarcodeDetected = { code ->
+                    minifigScanViewModel.resolveSingle(code) { item ->
+                        if (item != null) detectedMinifig = code to item
+                    }
+                }
             )
         } else {
             Column(
@@ -267,12 +288,15 @@ fun ScanScreen(
             }
         }
 
-        // Sealed blind-bag minifigures can't be photo-recognized — this jumps
-        // to a separate barcode-decode mode for the box-bottom Data Matrix code.
-        // A boxed set's own retail barcode, and the instruction booklet's own
-        // QR code, get the same treatment right below it. Deliberately three
-        // visually distinct icons (scanner / bars / book) rather than three
-        // near-identical QR-glyph variants, which were hard to tell apart.
+        // A sealed blind-bag minifigure's own Data Matrix/QR code is also
+        // read automatically by the camera above (same always-on treatment
+        // as the set-number OCR), but this icon still jumps to the
+        // dedicated multi-box scanner for sweeping a whole shelf of boxes at
+        // once — the default camera only ever shows one result at a time.
+        // A boxed set's own retail barcode, and the instruction booklet's
+        // own QR code, keep their own dedicated mode too (reading those
+        // continuously by default would be far more prone to misfires than
+        // a minifig's error-corrected code).
         Column(
             modifier = Modifier
                 .align(Alignment.TopEnd)
@@ -394,6 +418,55 @@ fun ScanScreen(
             )
         }
 
+        // A catalog/instructions book prints a set's number right under its
+        // photo — the live camera watches for it the same way it watches
+        // for a barcode, no separate mode to switch into. One bad read
+        // can't jump here by itself (SetNumberDetector already needs
+        // several agreeing frames); this is just "are you sure" before
+        // leaving the camera.
+        if (partSearchNumber == null) detectedSetNumber?.let { number ->
+            LaunchedEffect(number) {
+                delay(6000)
+                detectedSetNumber = null
+            }
+            SetNumberDetectedCard(
+                setNumber = number,
+                onOpen = {
+                    detectedSetNumber = null
+                    onSetSearch(number)
+                },
+                onDismiss = { detectedSetNumber = null },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(16.dp)
+            )
+        }
+
+        // Same always-on treatment for a minifig blind-bag's own Data
+        // Matrix/QR code — reuses the exact result card the dedicated
+        // multi-box scanner shows, so this is just that screen's single-code
+        // case folded into the default camera instead of a separate mode.
+        if (partSearchNumber == null && detectedSetNumber == null) detectedMinifig?.let { (code, item) ->
+            LaunchedEffect(code) {
+                delay(6000)
+                detectedMinifig = null
+            }
+            MinifigResultCard(
+                item = item,
+                isFavorite = favoriteKeys.contains(favoriteKey(item)),
+                onToggleFavorite = { favoritesViewModel.toggleFavorite(item) },
+                collected = item.id in addedMinifigSlugs,
+                onAddToCollection = { minifigScanViewModel.addToCollection(code) },
+                onDismiss = { detectedMinifig = null },
+                onOpenLink = onOpenLink,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(16.dp)
+            )
+        }
+
         captureError?.let { message ->
             Surface(
                 modifier = Modifier
@@ -459,6 +532,40 @@ private fun PartSearchResultCard(
             }
             TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.part_search_close))
+            }
+        }
+    }
+}
+
+// Shown when the live camera reads a set number off a catalog/instructions
+// book page (see SetNumberDetector) — a quick "is this right?" instead of
+// silently jumping away from the camera on an OCR guess.
+@Composable
+private fun SetNumberDetectedCard(
+    setNumber: String,
+    onOpen: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        shadowElevation = 8.dp
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                stringResource(R.string.scan_detected_set_title, setNumber),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = onOpen) {
+                Text(stringResource(R.string.scan_detected_set_open))
+            }
+            IconButton(onClick = onDismiss) {
+                Icon(TablerIcons.X, contentDescription = stringResource(R.string.dialog_cancel))
             }
         }
     }

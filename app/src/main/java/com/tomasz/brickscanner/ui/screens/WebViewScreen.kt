@@ -55,6 +55,28 @@ fun WebViewScreen(
                             currentPageUrl = finishedUrl
                             currentPageTitle = view?.title ?: finishedUrl
                             onPageChanged(currentPageTitle, finishedUrl)
+                            // Several sources (BrickLink included) ship their own
+                            // <meta name="viewport"> with a low maximum-scale —
+                            // fine for reading text, but it caps pinch-zoom well
+                            // before a product photo's detail is readable.
+                            // Loosening just that cap (not touching
+                            // useWideViewPort/loadWithOverviewMode, which stay
+                            // off — see settings.textZoom above) keeps the
+                            // already-reliable initial fit and only widens how
+                            // far zooming in can go from there.
+                            evaluateJavascript(
+                                """(function(){
+                                    var content = 'width=device-width, initial-scale=1.0, maximum-scale=10.0, user-scalable=yes';
+                                    var vp = document.querySelector('meta[name="viewport"]');
+                                    if (!vp) {
+                                        vp = document.createElement('meta');
+                                        vp.name = 'viewport';
+                                        document.head.appendChild(vp);
+                                    }
+                                    vp.setAttribute('content', content);
+                                })()""",
+                                null
+                            )
                             // BrickLink set pages serve the catalog image from
                             // img.bricklink.com/ItemImage/... — read its URL off
                             // the DOM so searched sets can carry a thumbnail in

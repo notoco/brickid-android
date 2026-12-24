@@ -48,16 +48,6 @@ fun instructionSources(setId: String, order: List<String> = ALL_INSTRUCTION_SOUR
     return order.mapNotNull { name -> SOURCE_URL_BUILDERS[name]?.let { name to it(bareSetNumber, setId) } }
 }
 
-// Same LEGO building-instructions page as the "LEGO" source above, but meant
-// to be opened in the device's own browser (ACTION_VIEW) instead of the
-// in-app WebView — logging into a LEGO account there sticks in that
-// browser's normal persistent session, unlike our WebView's separate cookie
-// jar which would ask for a fresh login every time.
-fun legoBuilderUrl(setId: String): String {
-    val bareSetNumber = setId.substringBefore("-")
-    return "https://www.lego.com/en-us/service/building-instructions/search-results?searchString=${Uri.encode(bareSetNumber)}&page=1"
-}
-
 // Floats the most recently used source to the front of the picker (if it's
 // present at all), keeping everything else in the user's configured order —
 // picking the same source again, the common case, means one less scroll next

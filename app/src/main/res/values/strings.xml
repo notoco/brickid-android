@@ -28,6 +28,8 @@
     <string name="part_search_result_title">Part: %1$s</string>
     <string name="part_search_open_bricklink">Open on BrickLink</string>
     <string name="part_search_close">Close</string>
+    <string name="scan_detected_set_title">Set %1$s detected</string>
+    <string name="scan_detected_set_open">Open</string>
     <string name="scan_capture_error">Couldn\'t capture the photo — try again</string>
 
     <string name="minifig_scan_title">Minifigure box code</string>
@@ -99,7 +101,7 @@
 
     <string name="webview_share">Share link</string>
     <string name="webview_find_instructions">Find building instructions</string>
-    <string name="lego_builder_open">Open LEGO building instructions in browser</string>
+    <string name="results_open_bricklink">Open on BrickLink</string>
     <string name="webview_instructions_title">Instructions – %1$s</string>
     <string name="webview_favorite_set">Add this set to favorites</string>
     <string name="webview_unfavorite_set">Remove this set from favorites</string>

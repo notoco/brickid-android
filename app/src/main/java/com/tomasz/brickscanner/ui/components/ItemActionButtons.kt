@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -38,16 +39,12 @@ import com.tomasz.brickscanner.data.ALL_BUY_SOURCES
 import com.tomasz.brickscanner.data.ALL_INSTRUCTION_SOURCES
 import com.tomasz.brickscanner.ui.buySources
 import com.tomasz.brickscanner.ui.instructionSources
-import com.tomasz.brickscanner.ui.legoBuilderUrl
-import com.tomasz.brickscanner.ui.openInBrowser
 
 // One identical action cluster everywhere (scan results, scan details,
 // favorites, the collection): star + (menu) instructions + (menu) buy +
 // add-to-collection + share + (collection) remove. The box icon is THE
 // collection toggle for every item type — a figurine/set is collected as a
-// figurine/set, a brick as a part. Capped to three 48dp icons per line so
-// the cluster wraps to at most two tidy lines instead of squeezing the name
-// column.
+// figurine/set, a brick as a part.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ItemActionButtons(
@@ -76,11 +73,29 @@ fun ItemActionButtons(
     var showInstructionsMenu by remember { mutableStateOf(false) }
     var showBuyMenu by remember { mutableStateOf(false) }
 
-    // Spans the tile's full width (DESIGN.md) instead of a fixed column, so
-    // the icons spread out evenly instead of bunching in one corner.
-    FlowRow(modifier = modifier, horizontalArrangement = Arrangement.SpaceEvenly) {
+    // Packed tightly and centered across the tile's full width instead of a
+    // fixed column (so it's not stuck bunched in one corner) and instead of
+    // SpaceEvenly (which stretches a handful of icons into huge gaps). 40dp
+    // touch targets — just under the usual 48dp — so a set's full 8-icon
+    // cluster still fits on one row on most phones instead of wrapping.
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)
+    ) {
+        if (isSet && shareUrl != null) {
+            IconButton(
+                modifier = Modifier.size(40.dp),
+                onClick = { onOpenLink(name, shareUrl, id) }
+            ) {
+                Icon(
+                    TablerIcons.ExternalLink,
+                    contentDescription = stringResource(R.string.results_open_bricklink),
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+        }
         if (onToggleFavorite != null) {
-            IconButton(onClick = onToggleFavorite, modifier = Modifier.size(48.dp)) {
+            IconButton(onClick = onToggleFavorite, modifier = Modifier.size(40.dp)) {
                 Icon(
                     TablerIcons.Star,
                     contentDescription = stringResource(R.string.results_favorite),
@@ -92,7 +107,7 @@ fun ItemActionButtons(
         if (isSet) {
             Box {
                 IconButton(
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier.size(40.dp),
                     onClick = { showInstructionsMenu = true }
                 ) {
                     Icon(
@@ -120,17 +135,7 @@ fun ItemActionButtons(
                 }
             }
             IconButton(
-                modifier = Modifier.size(48.dp),
-                onClick = { openInBrowser(context, legoBuilderUrl(id)) }
-            ) {
-                Icon(
-                    TablerIcons.ExternalLink,
-                    contentDescription = stringResource(R.string.lego_builder_open),
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-            IconButton(
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier.size(40.dp),
                 onClick = {
                     // BrickLink's inventory page is a plain public catalog
                     // page (no login/captcha wall, verified live) — opens in
@@ -148,7 +153,7 @@ fun ItemActionButtons(
             }
             Box {
                 IconButton(
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier.size(40.dp),
                     onClick = { showBuyMenu = true }
                 ) {
                     Icon(
@@ -177,7 +182,7 @@ fun ItemActionButtons(
         }
         if (onToggleCollected != null) {
             IconButton(
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier.size(40.dp),
                 onClick = { onToggleCollected() }
             ) {
                 Icon(
@@ -189,7 +194,7 @@ fun ItemActionButtons(
             }
         }
         IconButton(
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(40.dp),
             onClick = {
                 val shareText = buildString {
                     append(name)
@@ -214,7 +219,7 @@ fun ItemActionButtons(
         }
         if (onRemove != null) {
             IconButton(
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier.size(40.dp),
                 onClick = { onRemove() }
             ) {
                 Icon(
