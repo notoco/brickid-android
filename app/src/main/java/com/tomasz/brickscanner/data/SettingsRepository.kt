@@ -29,6 +29,8 @@ data class BackupSettings(
     val hideColors: Boolean = false,
     val language: String = "system",
     val theme: String = "system",
+    val accent: String = "green",
+    val textScale: Float = 1f,
     val defaultScanCategory: String? = null,
     val shutterSound: Boolean = true,
     val shutterVibration: Boolean = true,
@@ -48,6 +50,8 @@ class SettingsRepository(private val context: Context) {
         val HIDE_COLORS = booleanPreferencesKey("hide_colors")
         val LANGUAGE = stringPreferencesKey("language") // "system" | "pl" | "en"
         val THEME = stringPreferencesKey("theme") // "system" | "light" | "dark"
+        val ACCENT = stringPreferencesKey("accent") // Accent.key, DESIGN.md ch. 2
+        val TEXT_SCALE = stringPreferencesKey("text_scale") // 0.9 | 1 | 1.15 | 1.3, as a string
         val DEFAULT_SCAN_CATEGORY = stringPreferencesKey("default_scan_category") // ScanCategory.name
         val SHUTTER_SOUND = booleanPreferencesKey("shutter_sound")
         val SHUTTER_VIBRATION = booleanPreferencesKey("shutter_vibration")
@@ -73,6 +77,14 @@ class SettingsRepository(private val context: Context) {
 
     val theme: Flow<String> =
         context.settingsDataStore.data.map { it[Keys.THEME] ?: "system" }
+
+    // An unknown/missing key (e.g. from an old backup) falls back to green —
+    // DESIGN.md ch. 2.
+    val accent: Flow<String> =
+        context.settingsDataStore.data.map { it[Keys.ACCENT] ?: "green" }
+
+    val textScale: Flow<Float> =
+        context.settingsDataStore.data.map { it[Keys.TEXT_SCALE]?.toFloatOrNull() ?: 1f }
 
     val defaultScanCategory: Flow<ScanCategory> =
         context.settingsDataStore.data.map { prefs ->
@@ -156,6 +168,14 @@ class SettingsRepository(private val context: Context) {
         context.settingsDataStore.edit { it[Keys.THEME] = theme }
     }
 
+    suspend fun setAccent(accentKey: String) {
+        context.settingsDataStore.edit { it[Keys.ACCENT] = accentKey }
+    }
+
+    suspend fun setTextScale(scale: Float) {
+        context.settingsDataStore.edit { it[Keys.TEXT_SCALE] = scale.toString() }
+    }
+
     suspend fun setDefaultScanCategory(category: ScanCategory) {
         context.settingsDataStore.edit { it[Keys.DEFAULT_SCAN_CATEGORY] = category.name }
     }
@@ -213,6 +233,8 @@ class SettingsRepository(private val context: Context) {
             hideColors = prefs[Keys.HIDE_COLORS] ?: false,
             language = prefs[Keys.LANGUAGE] ?: "system",
             theme = prefs[Keys.THEME] ?: "system",
+            accent = prefs[Keys.ACCENT] ?: "green",
+            textScale = prefs[Keys.TEXT_SCALE]?.toFloatOrNull() ?: 1f,
             defaultScanCategory = prefs[Keys.DEFAULT_SCAN_CATEGORY],
             shutterSound = prefs[Keys.SHUTTER_SOUND] ?: true,
             shutterVibration = prefs[Keys.SHUTTER_VIBRATION] ?: true,
@@ -233,6 +255,8 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.HIDE_COLORS] = snap.hideColors
             prefs[Keys.LANGUAGE] = snap.language
             prefs[Keys.THEME] = snap.theme
+            prefs[Keys.ACCENT] = snap.accent
+            prefs[Keys.TEXT_SCALE] = snap.textScale.toString()
             if (snap.defaultScanCategory != null) prefs[Keys.DEFAULT_SCAN_CATEGORY] = snap.defaultScanCategory
             prefs[Keys.SHUTTER_SOUND] = snap.shutterSound
             prefs[Keys.SHUTTER_VIBRATION] = snap.shutterVibration

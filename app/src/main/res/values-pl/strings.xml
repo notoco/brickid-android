@@ -134,7 +134,7 @@
     <string name="settings_hide_colors">Ukryj przewidywany kolor</string>
     <string name="settings_hide_colors_desc">Ukrywa przewidywany kolor klocka w wynikach</string>
 
-    <string name="settings_export_title">Eksport do BrickLink</string>
+    <string name="settings_export_title">Wyniki i eksport</string>
     <string name="settings_hide_favorites_export">Ukryj eksport w Ulubionych</string>
     <string name="settings_hide_favorites_export_desc">Ukrywa przycisk eksportu do listy życzeń BrickLink na ekranie Ulubionych</string>
     <string name="settings_hide_collection_export">Ukryj eksport w Kolekcji</string>
@@ -143,14 +143,49 @@
     <string name="settings_hide_results_export_desc">Ukrywa przycisk eksportu do listy życzeń BrickLink na ekranie wyników skanu</string>
 
     <string name="settings_language_title">Język</string>
-    <string name="settings_language_system">Automatycznie (systemowy)</string>
+    <string name="settings_language_system">Jak w telefonie</string>
     <string name="settings_language_pl">Polski</string>
     <string name="settings_language_en">English</string>
 
     <string name="settings_theme_title">Wygląd</string>
-    <string name="settings_theme_system">Automatycznie (systemowy)</string>
+    <string name="settings_theme_system">Jak w telefonie</string>
     <string name="settings_theme_light">Jasny</string>
     <string name="settings_theme_dark">Ciemny</string>
+
+    <string name="settings_accent_title">Kolor akcentu</string>
+    <string-array name="accent_names">
+        <item>Zielony</item>
+        <item>Szmaragdowy</item>
+        <item>Morski</item>
+        <item>Turkusowy</item>
+        <item>Błękitny</item>
+        <item>Niebieski</item>
+        <item>Indygo</item>
+        <item>Fioletowy</item>
+        <item>Purpurowy</item>
+        <item>Fuksja</item>
+        <item>Różowy</item>
+        <item>Malinowy</item>
+        <item>Czerwony</item>
+        <item>Pomarańczowy</item>
+        <item>Bursztynowy</item>
+        <item>Żółty</item>
+        <item>Limonkowy</item>
+        <item>Grafitowy</item>
+    </string-array>
+
+    <string name="settings_text_scale_title">Wielkość tekstu</string>
+    <string name="settings_text_scale_small">Mała</string>
+    <string name="settings_text_scale_normal">Zwykła</string>
+    <string name="settings_text_scale_large">Duża</string>
+    <string name="settings_text_scale_xlarge">Bardzo duża</string>
+
+    <string name="settings_sources_title">Źródła</string>
+    <string name="settings_sources_instructions">Instrukcje</string>
+    <string name="settings_sources_buy">Sklepy</string>
+    <string name="settings_count_of_total">%1$d/%2$d</string>
+
+    <string name="settings_collection_import_chip">Importuj z pliku</string>
 
     <string name="settings_scan_title">Skanowanie</string>
     <string name="settings_default_category">Domyślna kategoria przy starcie</string>
@@ -183,14 +218,14 @@
 
     <string name="settings_cache_title">Baza figurek</string>
     <string name="settings_cache_desc">Baza kodów blind-bagów odświeża się automatycznie raz dziennie — tu możesz wymusić odświeżenie od razu</string>
-    <string name="settings_cache_refresh">Odśwież teraz</string>
+    <string name="settings_cache_refresh">Odśwież katalog figurek</string>
     <string name="settings_cache_refresh_success">Baza zaktualizowana</string>
     <string name="settings_cache_refresh_failed">Odświeżenie nie powiodło się — sprawdź połączenie</string>
 
     <string name="settings_backup_title">Kopia zapasowa</string>
     <string name="settings_backup_desc">Kopia zapasowa ustawień, kolekcji, ulubionych i historii skanów</string>
-    <string name="settings_backup_export">Eksportuj kopię zapasową</string>
-    <string name="settings_backup_import">Importuj kopię zapasową</string>
+    <string name="settings_backup_export">Zapisz</string>
+    <string name="settings_backup_import">Wczytaj</string>
     <string name="settings_backup_import_confirm_title">Zaimportować kopię zapasową?</string>
     <string name="settings_backup_import_confirm_body">To zastąpi obecną historię i ulubione zawartością pliku kopii zapasowej. Tej operacji nie można cofnąć.</string>
     <string name="settings_backup_import_confirm_action">Importuj</string>

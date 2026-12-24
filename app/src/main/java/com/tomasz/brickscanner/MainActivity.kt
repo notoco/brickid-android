@@ -27,7 +27,9 @@ class MainActivity : ComponentActivity() {
         val app = application as BrickScanApp
         setContent {
             val themeOverride by app.settingsRepository.theme.collectAsState(initial = "system")
-            BrickScanTheme(themeOverride = themeOverride) {
+            val accent by app.settingsRepository.accent.collectAsState(initial = "green")
+            val textScale by app.settingsRepository.textScale.collectAsState(initial = 1f)
+            BrickScanTheme(themeOverride = themeOverride, accent = accent, textScale = textScale) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     AppRoot(
                         repository = app.repository,

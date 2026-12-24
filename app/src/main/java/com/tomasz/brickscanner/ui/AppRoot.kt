@@ -18,7 +18,6 @@ import compose.icons.tablericons.Camera
 import compose.icons.tablericons.Check
 import compose.icons.tablericons.ClearAll
 import compose.icons.tablericons.History
-import compose.icons.tablericons.InfoCircle
 import compose.icons.tablericons.Package
 import compose.icons.tablericons.Qrcode
 import compose.icons.tablericons.Settings
@@ -278,9 +277,6 @@ fun AppRoot(
                             }
                             IconButton(onClick = { navController.navigate(ROUTE_SETTINGS) }) {
                                 Icon(TablerIcons.Settings, contentDescription = stringResource(R.string.settings_title))
-                            }
-                            IconButton(onClick = { navController.navigate(ROUTE_ABOUT) }) {
-                                Icon(TablerIcons.InfoCircle, contentDescription = stringResource(R.string.about_title))
                             }
                         }
                         if (currentRoute == ROUTE_COLLECTION) {
@@ -606,7 +602,10 @@ fun AppRoot(
                 AboutScreen(onOpenLink = openLink)
             }
             composable(ROUTE_SETTINGS) {
-                SettingsScreen(viewModel = settingsViewModel)
+                SettingsScreen(
+                    viewModel = settingsViewModel,
+                    onOpenAbout = { navController.navigate(ROUTE_ABOUT) }
+                )
             }
             composable(ROUTE_SAVED_INSTRUCTIONS) {
                 SavedInstructionsScreen(viewModel = instructionLinkViewModel, onOpenLink = openLink)

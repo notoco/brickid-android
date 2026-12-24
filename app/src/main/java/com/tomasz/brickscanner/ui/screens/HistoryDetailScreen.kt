@@ -14,9 +14,7 @@ import compose.icons.TablerIcons
 import compose.icons.tablericons.Crop
 import compose.icons.tablericons.Refresh
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -50,7 +48,6 @@ import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
 import com.tomasz.brickscanner.ui.viewmodel.HistoryViewModel
 import com.tomasz.brickscanner.ui.viewmodel.ScanViewModel
 import com.tomasz.brickscanner.ui.viewmodel.SettingsViewModel
-import kotlinx.coroutines.launch
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -211,7 +208,6 @@ fun HistoryDetailScreen(
                     },
                     collected = if (canCollect) item.id in minifigIds else item.id in partsIds
                 )
-                HorizontalDivider()
             }
         }
 

@@ -2,11 +2,12 @@ package com.tomasz.brickscanner.ui.components
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import compose.icons.TablerIcons
 import compose.icons.tablericons.Book
 import compose.icons.tablericons.Check
@@ -62,7 +63,11 @@ fun ItemActionButtons(
     buySourceOrder: List<String> = ALL_BUY_SOURCES,
     onToggleCollected: (() -> Unit)? = null,
     collected: Boolean = false,
-    onRemove: (() -> Unit)? = null
+    onRemove: (() -> Unit)? = null,
+    // Callers with a sibling in the same row (e.g. CollectedFigureRow's qty
+    // stepper) pass Modifier.weight(1f) instead, so that sibling keeps its
+    // own natural width.
+    modifier: Modifier = Modifier.fillMaxWidth()
 ) {
     val context = LocalContext.current
     val instructionsTitle = stringResource(R.string.webview_instructions_title, name)
@@ -71,11 +76,9 @@ fun ItemActionButtons(
     var showInstructionsMenu by remember { mutableStateOf(false) }
     var showBuyMenu by remember { mutableStateOf(false) }
 
-    // Widened from 150dp (3 icons/row) to fit 4: a set's max icon count is 8
-    // now (favorite, instructions, LEGO Builder, buy, parts list, collect,
-    // share, remove) — at 4/row that's two full, even rows instead of an
-    // awkward trailing single icon, the same wrap v1.10.1 fixed before.
-    FlowRow(modifier = Modifier.width(200.dp)) {
+    // Spans the tile's full width (DESIGN.md) instead of a fixed column, so
+    // the icons spread out evenly instead of bunching in one corner.
+    FlowRow(modifier = modifier, horizontalArrangement = Arrangement.SpaceEvenly) {
         if (onToggleFavorite != null) {
             IconButton(onClick = onToggleFavorite, modifier = Modifier.size(48.dp)) {
                 Icon(

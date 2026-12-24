@@ -1,0 +1,360 @@
+package com.tomasz.brickscanner.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.tomasz.brickscanner.ui.theme.Accent
+import compose.icons.TablerIcons
+import compose.icons.tablericons.ArrowDown
+import compose.icons.tablericons.ArrowUp
+import compose.icons.tablericons.Check
+import compose.icons.tablericons.ChevronRight
+
+@Composable
+fun SettingsSectionHeader(title: String) {
+    Text(
+        title,
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(top = 28.dp, bottom = 8.dp)
+    )
+}
+
+// Every settings row is its own rounded tile, no shared card and no
+// dividers between rows — DESIGN.md ch. 4/5.
+@Composable
+fun SettingsToggleTile(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    description: String? = null
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .clickable(role = Role.Checkbox) { onCheckedChange(!checked) },
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 48.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AppCheckbox(checked = checked)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge)
+                if (description != null) {
+                    Text(
+                        description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+// "Więcej możliwości albo długie nazwy": name, current value below, chevron
+// — opens a sheet. DESIGN.md ch. 6.
+@Composable
+fun SettingsNavTile(title: String, value: String? = null, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .clickable(onClick = onClick),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 48.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge)
+                if (value != null) {
+                    Text(
+                        value,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Icon(
+                TablerIcons.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+// Icon-only or short-text chip row, single-select — DESIGN.md ch. 6
+// ("2–4 krótkie możliwości → rząd chipów").
+@Composable
+fun <T> SettingsChipRow(
+    options: List<T>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    label: (@Composable (T) -> Unit)? = null,
+    icon: ((T) -> ImageVector)? = null,
+    contentDescriptionFor: ((T) -> String)? = null
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+        options.forEach { option ->
+            val isSelected = option == selected
+            var chipModifier: Modifier = Modifier.defaultMinSize(minHeight = 38.dp)
+            if (contentDescriptionFor != null) {
+                val description = contentDescriptionFor(option)
+                chipModifier = chipModifier.semantics(mergeDescendants = true) { this.contentDescription = description }
+            }
+            FilterChip(
+                selected = isSelected,
+                onClick = { onSelect(option) },
+                label = { label?.invoke(option) ?: Text("") },
+                leadingIcon = icon?.let { getIcon ->
+                    { Icon(getIcon(option), contentDescription = null, modifier = Modifier.size(20.dp)) }
+                },
+                modifier = chipModifier
+            )
+        }
+    }
+}
+
+@Composable
+fun SettingsActionChip(label: String, icon: ImageVector, onClick: () -> Unit) {
+    AssistChip(
+        onClick = onClick,
+        label = { Text(label) },
+        leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp)) },
+        colors = AssistChipDefaults.assistChipColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            labelColor = MaterialTheme.colorScheme.primary,
+            leadingIconContentColor = MaterialTheme.colorScheme.primary
+        ),
+        border = null,
+        modifier = Modifier.defaultMinSize(minHeight = 38.dp).padding(vertical = 4.dp)
+    )
+}
+
+// 18 circles, 6 per row, filled with that accent's tone for the current
+// theme — DESIGN.md ch. 6 "Wybór akcentu".
+@Composable
+fun AccentPicker(selected: String, dark: Boolean, onSelect: (String) -> Unit, nameFor: (Accent) -> String) {
+    // Only 18 fixed swatches — a plain chunked grid, not LazyVerticalGrid,
+    // since this sits inside the settings screen's own verticalScroll and a
+    // lazy layout there measures with an infinite height and crashes.
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Accent.entries.chunked(6).forEach { row ->
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                row.forEach { accent ->
+                    val isSelected = accent.key == selected
+                    val tone = accent.tone(dark)
+                    val name = nameFor(accent)
+                    Box(
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .clickable(role = Role.RadioButton) { onSelect(accent.key) }
+                            .semantics { contentDescription = name },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .then(if (isSelected) Modifier.border(2.dp, tone.accent, CircleShape) else Modifier),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier.size(38.dp).background(tone.accent, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (isSelected) {
+                                    Icon(TablerIcons.Check, contentDescription = null, tint = tone.onAccent, modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsBottomSheet(onDismissRequest: () -> Unit, content: @Composable () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        sheetState = rememberModalBottomSheetState(),
+        shape = MaterialTheme.shapes.large,
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+        ) {
+            content()
+        }
+    }
+}
+
+// "Potwierdzenie: arkusz od dołu z pytaniem i jednym przyciskiem głównym" —
+// DESIGN.md ch. 5, replaces AlertDialog confirmations.
+@Composable
+fun SettingsConfirmSheet(
+    title: String,
+    body: String,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    onDismissRequest: () -> Unit
+) {
+    SettingsBottomSheet(onDismissRequest = onDismissRequest) {
+        Text(title, style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(8.dp))
+        Text(body, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(20.dp))
+        Button(
+            onClick = onConfirm,
+            modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp),
+            shape = MaterialTheme.shapes.extraLarge
+        ) {
+            Text(confirmLabel)
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+// "Lista do włączania lub układania (serwisy, źródła)": checkbox, name,
+// up/down arrows — DESIGN.md ch. 6.
+@Composable
+fun SettingsManageListRow(
+    name: String,
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
+    moveUpDescription: String,
+    moveDownDescription: String
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
+            .clickable(role = Role.Checkbox) { onToggle(!enabled) }
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AppCheckbox(checked = enabled)
+        Spacer(Modifier.width(12.dp))
+        Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        SettingsRoundIconButton(
+            icon = TablerIcons.ArrowUp,
+            contentDescription = moveUpDescription,
+            enabled = enabled && canMoveUp,
+            onClick = onMoveUp
+        )
+        SettingsRoundIconButton(
+            icon = TablerIcons.ArrowDown,
+            contentDescription = moveDownDescription,
+            enabled = enabled && canMoveDown,
+            onClick = onMoveDown
+        )
+    }
+}
+
+@Composable
+private fun SettingsRoundIconButton(icon: ImageVector, contentDescription: String, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .defaultMinSize(minWidth = 40.dp, minHeight = 40.dp)
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            icon,
+            contentDescription = contentDescription,
+            tint = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline
+        )
+    }
+}
+
+// A single pickable row inside a list-picker sheet — the current choice
+// sits on the soft/container background, DESIGN.md ch. 6 ("pozycje to
+// kafelki, bieżąca na tle delikatnym").
+@Composable
+fun SettingsPickRow(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp)
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .background(
+                if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                MaterialTheme.shapes.small
+            )
+            .defaultMinSize(minHeight = 48.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
+        )
+        if (selected) {
+            Icon(TablerIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        }
+    }
+}

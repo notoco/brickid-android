@@ -1,13 +1,12 @@
 package com.tomasz.brickscanner.ui.screens
 
 import android.app.Activity
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,49 +14,60 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import compose.icons.TablerIcons
-import compose.icons.tablericons.ArrowDown
-import compose.icons.tablericons.ArrowUp
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.os.LocaleListCompat
+import com.tomasz.brickscanner.BuildConfig
 import com.tomasz.brickscanner.R
+import com.tomasz.brickscanner.data.ALL_BUY_SOURCES
 import com.tomasz.brickscanner.data.ALL_INSTRUCTION_SOURCES
+import com.tomasz.brickscanner.data.MinifigThumbSize
 import com.tomasz.brickscanner.data.ScanCategory
 import com.tomasz.brickscanner.data.SortOrder
-import com.tomasz.brickscanner.data.ALL_BUY_SOURCES
-import com.tomasz.brickscanner.data.MinifigThumbSize
+import com.tomasz.brickscanner.ui.components.AccentPicker
+import com.tomasz.brickscanner.ui.components.SettingsActionChip
+import com.tomasz.brickscanner.ui.components.SettingsBottomSheet
+import com.tomasz.brickscanner.ui.components.SettingsChipRow
+import com.tomasz.brickscanner.ui.components.SettingsConfirmSheet
+import com.tomasz.brickscanner.ui.components.SettingsManageListRow
+import com.tomasz.brickscanner.ui.components.SettingsNavTile
+import com.tomasz.brickscanner.ui.components.SettingsPickRow
+import com.tomasz.brickscanner.ui.components.SettingsSectionHeader
+import com.tomasz.brickscanner.ui.components.SettingsToggleTile
 import com.tomasz.brickscanner.ui.label
 import com.tomasz.brickscanner.ui.viewmodel.SettingsViewModel
-import kotlinx.coroutines.delay
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import compose.icons.TablerIcons
+import compose.icons.tablericons.DeviceMobile
+import compose.icons.tablericons.Download
+import compose.icons.tablericons.Moon
+import compose.icons.tablericons.Refresh
+import compose.icons.tablericons.Sun
+import compose.icons.tablericons.Upload
+import kotlinx.coroutines.launch
 
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel) {
+fun SettingsScreen(viewModel: SettingsViewModel, onOpenAbout: () -> Unit) {
     val hideFeedback by viewModel.hideFeedback.collectAsState()
     val hideColors by viewModel.hideColors.collectAsState()
     val hideFavoritesExport by viewModel.hideFavoritesExport.collectAsState()
@@ -65,6 +75,8 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     val hideResultsExport by viewModel.hideResultsExport.collectAsState()
     val language by viewModel.language.collectAsState()
     val theme by viewModel.theme.collectAsState()
+    val accent by viewModel.accent.collectAsState()
+    val textScale by viewModel.textScale.collectAsState()
     val defaultCategory by viewModel.defaultScanCategory.collectAsState()
     val shutterSound by viewModel.shutterSound.collectAsState()
     val shutterVibration by viewModel.shutterVibration.collectAsState()
@@ -73,8 +85,15 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     val favoritesSort by viewModel.favoritesSort.collectAsState()
     val minifigThumbSize by viewModel.minifigThumbSize.collectAsState()
     val buySourceOrder by viewModel.buySourceOrder.collectAsState()
+    val stats by viewModel.stats.collectAsState()
+    val collectionStats by viewModel.collectionStats.collectAsState()
 
-    var resultMessage by remember { mutableStateOf<String?>(null) }
+    var showCategorySheet by remember { mutableStateOf(false) }
+    var showInstructionSourcesSheet by remember { mutableStateOf(false) }
+    var showBuySourcesSheet by remember { mutableStateOf(false) }
+    var showHistorySortSheet by remember { mutableStateOf(false) }
+    var showFavoritesSortSheet by remember { mutableStateOf(false) }
+    var showStatsSheet by remember { mutableStateOf(false) }
     var showImportConfirm by remember { mutableStateOf(false) }
     var pendingImportUri by remember { mutableStateOf<android.net.Uri?>(null) }
 
@@ -86,14 +105,17 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
 
     val context = LocalContext.current
     val activity = context as? Activity
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    fun notify(message: String) {
+        scope.launch { snackbarHostState.showSnackbar(message) }
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/zip")
     ) { uri ->
         if (uri != null) {
-            viewModel.exportBackup(uri) { success ->
-                resultMessage = if (success) successLabel else failedLabel
-            }
+            viewModel.exportBackup(uri) { success -> notify(if (success) successLabel else failedLabel) }
         }
     }
 
@@ -106,376 +128,359 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
         }
     }
 
-    if (showImportConfirm) {
-        AlertDialog(
-            onDismissRequest = { showImportConfirm = false },
-            title = { Text(stringResource(R.string.settings_backup_import_confirm_title)) },
-            text = { Text(stringResource(R.string.settings_backup_import_confirm_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showImportConfirm = false
-                    pendingImportUri?.let { uri ->
-                        viewModel.importBackup(uri) { success ->
-                            resultMessage = if (success) successLabel else failedLabel
-                        }
-                    }
-                }) { Text(stringResource(R.string.settings_backup_import_confirm_action)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showImportConfirm = false }) {
-                    Text(stringResource(R.string.dialog_cancel))
-                }
-            }
-        )
-    }
-
     val importCollectionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
             viewModel.importCollection(uri) { result ->
-                resultMessage = if (result != null) {
-                    context.getString(R.string.settings_import_collection_result, result.added, result.skipped)
-                } else {
-                    importFailedLabel
-                }
+                notify(
+                    if (result != null) {
+                        context.getString(R.string.settings_import_collection_result, result.added, result.skipped)
+                    } else {
+                        importFailedLabel
+                    }
+                )
             }
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp)
-    ) {
-        Text(stringResource(R.string.settings_display_title), style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(8.dp))
+    val dark = when (theme) {
+        "light" -> false
+        "dark" -> true
+        else -> isSystemInDarkTheme()
+    }
 
-        SettingRow(
-            title = stringResource(R.string.settings_hide_feedback),
-            description = stringResource(R.string.settings_hide_feedback_desc),
-            checked = hideFeedback,
-            onCheckedChange = viewModel::setHideFeedback
-        )
-        SettingRow(
-            title = stringResource(R.string.settings_hide_colors),
-            description = stringResource(R.string.settings_hide_colors_desc),
-            checked = hideColors,
-            onCheckedChange = viewModel::setHideColors
-        )
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+        ) {
+            // 1. Wygląd
+            SettingsSectionHeader(stringResource(R.string.settings_theme_title))
+            val themeSystemLabel = stringResource(R.string.settings_theme_system)
+            val themeLightLabel = stringResource(R.string.settings_theme_light)
+            val themeDarkLabel = stringResource(R.string.settings_theme_dark)
+            SettingsChipRow(
+                options = listOf("system", "light", "dark"),
+                selected = theme,
+                onSelect = viewModel::setTheme,
+                icon = { value -> when (value) { "light" -> TablerIcons.Sun; "dark" -> TablerIcons.Moon; else -> TablerIcons.DeviceMobile } },
+                contentDescriptionFor = { value -> when (value) { "light" -> themeLightLabel; "dark" -> themeDarkLabel; else -> themeSystemLabel } }
+            )
 
-        SectionDivider()
+            // 2. Kolor akcentu
+            SettingsSectionHeader(stringResource(R.string.settings_accent_title))
+            val accentNames = stringArrayResource(R.array.accent_names)
+            AccentPicker(
+                selected = accent,
+                dark = dark,
+                onSelect = viewModel::setAccent,
+                nameFor = { a -> accentNames.getOrElse(a.ordinal) { a.key } }
+            )
 
-        Text(stringResource(R.string.settings_export_title), style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(8.dp))
-        SettingRow(
-            title = stringResource(R.string.settings_hide_favorites_export),
-            description = stringResource(R.string.settings_hide_favorites_export_desc),
-            checked = hideFavoritesExport,
-            onCheckedChange = viewModel::setHideFavoritesExport
-        )
-        SettingRow(
-            title = stringResource(R.string.settings_hide_collection_export),
-            description = stringResource(R.string.settings_hide_collection_export_desc),
-            checked = hideCollectionExport,
-            onCheckedChange = viewModel::setHideCollectionExport
-        )
-        SettingRow(
-            title = stringResource(R.string.settings_hide_results_export),
-            description = stringResource(R.string.settings_hide_results_export_desc),
-            checked = hideResultsExport,
-            onCheckedChange = viewModel::setHideResultsExport
-        )
+            // 3. Wielkość tekstu
+            SettingsSectionHeader(stringResource(R.string.settings_text_scale_title))
+            val scaleOptions = listOf(
+                0.9f to stringResource(R.string.settings_text_scale_small),
+                1f to stringResource(R.string.settings_text_scale_normal),
+                1.15f to stringResource(R.string.settings_text_scale_large),
+                1.3f to stringResource(R.string.settings_text_scale_xlarge)
+            )
+            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                scaleOptions.forEachIndexed { index, (value, label) ->
+                    val isSelected = textScale == value
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = { viewModel.setTextScale(value) },
+                        label = { Text("A", fontSize = (14 + index * 2).sp) },
+                        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = label }
+                    )
+                }
+            }
 
-        SectionDivider()
-
-        Text(stringResource(R.string.settings_language_title), style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(8.dp))
-        val languageOptions = listOf(
-            "system" to stringResource(R.string.settings_language_system),
-            "pl" to stringResource(R.string.settings_language_pl),
-            "en" to stringResource(R.string.settings_language_en)
-        )
-        languageOptions.forEach { (tag, label) ->
-            RadioRow(
-                label = label,
-                selected = language == tag,
-                onClick = {
+            // 4. Język (only because BrickID has more than one)
+            SettingsSectionHeader(stringResource(R.string.settings_language_title))
+            val langSystemLabel = stringResource(R.string.settings_language_system)
+            val langPlLabel = stringResource(R.string.settings_language_pl)
+            val langEnLabel = stringResource(R.string.settings_language_en)
+            SettingsChipRow(
+                options = listOf("system", "pl", "en"),
+                selected = language,
+                onSelect = { tag ->
                     viewModel.setLanguage(tag)
-                    val locales = if (tag == "system") {
-                        LocaleListCompat.getEmptyLocaleList()
-                    } else {
-                        LocaleListCompat.forLanguageTags(tag)
-                    }
+                    val locales = if (tag == "system") LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(tag)
                     AppCompatDelegate.setApplicationLocales(locales)
                     activity?.recreate()
-                }
+                },
+                label = { tag -> Text(when (tag) { "pl" -> langPlLabel; "en" -> langEnLabel; else -> langSystemLabel }) }
             )
-        }
 
-        SectionDivider()
-
-        Text(stringResource(R.string.settings_theme_title), style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(8.dp))
-        val themeOptions = listOf(
-            "system" to stringResource(R.string.settings_theme_system),
-            "light" to stringResource(R.string.settings_theme_light),
-            "dark" to stringResource(R.string.settings_theme_dark)
-        )
-        themeOptions.forEach { (value, label) ->
-            RadioRow(label = label, selected = theme == value, onClick = { viewModel.setTheme(value) })
-        }
-
-        SectionDivider()
-
-        Text(stringResource(R.string.settings_scan_title), style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            stringResource(R.string.settings_default_category),
-            style = MaterialTheme.typography.bodyLarge
-        )
-        Spacer(Modifier.height(4.dp))
-        ScanCategory.entries.forEach { cat ->
-            RadioRow(
-                label = cat.label(),
-                selected = defaultCategory == cat,
-                onClick = { viewModel.setDefaultScanCategory(cat) }
+            // Skanowanie
+            SettingsSectionHeader(stringResource(R.string.settings_scan_title))
+            SettingsNavTile(
+                title = stringResource(R.string.settings_default_category),
+                value = defaultCategory.label(),
+                onClick = { showCategorySheet = true }
             )
-        }
-        Spacer(Modifier.height(8.dp))
-        Text(
-            stringResource(R.string.settings_minifig_thumb_title),
-            style = MaterialTheme.typography.bodyLarge
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            stringResource(R.string.settings_minifig_thumb_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(4.dp))
-        listOf(
-            MinifigThumbSize.SMALL to stringResource(R.string.settings_minifig_thumb_small),
-            MinifigThumbSize.MEDIUM to stringResource(R.string.settings_minifig_thumb_medium),
-            MinifigThumbSize.LARGE to stringResource(R.string.settings_minifig_thumb_large)
-        ).forEach { (size, label) ->
-            RadioRow(
-                label = label,
-                selected = minifigThumbSize == size,
-                onClick = { viewModel.setMinifigThumbSize(size) }
+            Text(stringResource(R.string.settings_minifig_thumb_title), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp))
+            val thumbSmallLabel = stringResource(R.string.settings_minifig_thumb_small)
+            val thumbMediumLabel = stringResource(R.string.settings_minifig_thumb_medium)
+            val thumbLargeLabel = stringResource(R.string.settings_minifig_thumb_large)
+            SettingsChipRow(
+                options = listOf(MinifigThumbSize.SMALL, MinifigThumbSize.MEDIUM, MinifigThumbSize.LARGE),
+                selected = minifigThumbSize,
+                onSelect = viewModel::setMinifigThumbSize,
+                label = { size -> Text(when (size) { MinifigThumbSize.SMALL -> thumbSmallLabel; MinifigThumbSize.MEDIUM -> thumbMediumLabel; MinifigThumbSize.LARGE -> thumbLargeLabel }) }
             )
-        }
-        Spacer(Modifier.height(8.dp))
-        SettingRow(
-            title = stringResource(R.string.settings_shutter_sound),
-            description = stringResource(R.string.settings_shutter_sound_desc),
-            checked = shutterSound,
-            onCheckedChange = viewModel::setShutterSound
-        )
-        SettingRow(
-            title = stringResource(R.string.settings_shutter_vibration),
-            description = stringResource(R.string.settings_shutter_vibration_desc),
-            checked = shutterVibration,
-            onCheckedChange = viewModel::setShutterVibration
-        )
+            Text(
+                stringResource(R.string.settings_minifig_thumb_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(4.dp))
+            SettingsToggleTile(
+                title = stringResource(R.string.settings_shutter_sound),
+                description = stringResource(R.string.settings_shutter_sound_desc),
+                checked = shutterSound,
+                onCheckedChange = viewModel::setShutterSound
+            )
+            SettingsToggleTile(
+                title = stringResource(R.string.settings_shutter_vibration),
+                description = stringResource(R.string.settings_shutter_vibration_desc),
+                checked = shutterVibration,
+                onCheckedChange = viewModel::setShutterVibration
+            )
 
-        SectionDivider()
+            // Wyniki i eksport
+            SettingsSectionHeader(stringResource(R.string.settings_export_title))
+            SettingsToggleTile(stringResource(R.string.settings_hide_feedback), hideFeedback, viewModel::setHideFeedback, stringResource(R.string.settings_hide_feedback_desc))
+            SettingsToggleTile(stringResource(R.string.settings_hide_colors), hideColors, viewModel::setHideColors, stringResource(R.string.settings_hide_colors_desc))
+            SettingsToggleTile(stringResource(R.string.settings_hide_favorites_export), hideFavoritesExport, viewModel::setHideFavoritesExport, stringResource(R.string.settings_hide_favorites_export_desc))
+            SettingsToggleTile(stringResource(R.string.settings_hide_collection_export), hideCollectionExport, viewModel::setHideCollectionExport, stringResource(R.string.settings_hide_collection_export_desc))
+            SettingsToggleTile(stringResource(R.string.settings_hide_results_export), hideResultsExport, viewModel::setHideResultsExport, stringResource(R.string.settings_hide_results_export_desc))
 
-        Text(stringResource(R.string.settings_instruction_sources_title), style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(4.dp))
-        Text(
-            stringResource(R.string.settings_instruction_sources_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(8.dp))
-        val hiddenSources = ALL_INSTRUCTION_SOURCES.filterNot { it in instructionSourceOrder }
-        (instructionSourceOrder + hiddenSources).forEach { name ->
-            val enabled = name in instructionSourceOrder
-            val position = instructionSourceOrder.indexOf(name)
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Checkbox(
-                    checked = enabled,
-                    onCheckedChange = { viewModel.setInstructionSourceEnabled(name, it) }
+            // Źródła
+            SettingsSectionHeader(stringResource(R.string.settings_sources_title))
+            SettingsNavTile(
+                title = stringResource(R.string.settings_sources_instructions),
+                value = stringResource(R.string.settings_count_of_total, instructionSourceOrder.size, ALL_INSTRUCTION_SOURCES.size),
+                onClick = { showInstructionSourcesSheet = true }
+            )
+            SettingsNavTile(
+                title = stringResource(R.string.settings_sources_buy),
+                value = stringResource(R.string.settings_count_of_total, buySourceOrder.size, ALL_BUY_SOURCES.size),
+                onClick = { showBuySourcesSheet = true }
+            )
+
+            // Sortowanie
+            SettingsSectionHeader(stringResource(R.string.settings_sort_title))
+            SettingsNavTile(
+                title = stringResource(R.string.settings_sort_history),
+                value = sortLabel(historySort),
+                onClick = { showHistorySortSheet = true }
+            )
+            SettingsNavTile(
+                title = stringResource(R.string.settings_sort_favorites),
+                value = sortLabel(favoritesSort),
+                onClick = { showFavoritesSortSheet = true }
+            )
+
+            // Kolekcja
+            SettingsSectionHeader(stringResource(R.string.collection_title))
+            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SettingsActionChip(
+                    label = stringResource(R.string.settings_collection_import_chip),
+                    icon = TablerIcons.Upload,
+                    onClick = {
+                        importCollectionLauncher.launch(
+                            arrayOf("text/xml", "application/xml", "text/csv", "text/comma-separated-values", "*/*")
+                        )
+                    }
                 )
-                Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                IconButton(
-                    enabled = enabled && position > 0,
-                    onClick = { viewModel.moveInstructionSource(name, -1) }
-                ) {
-                    Icon(TablerIcons.ArrowUp, contentDescription = stringResource(R.string.settings_move_up))
-                }
-                IconButton(
-                    enabled = enabled && position < instructionSourceOrder.size - 1,
-                    onClick = { viewModel.moveInstructionSource(name, 1) }
-                ) {
-                    Icon(TablerIcons.ArrowDown, contentDescription = stringResource(R.string.settings_move_down))
-                }
+                SettingsActionChip(
+                    label = stringResource(R.string.settings_cache_refresh),
+                    icon = TablerIcons.Refresh,
+                    onClick = {
+                        viewModel.refreshMinifigCatalog { success -> notify(if (success) cacheRefreshedLabel else cacheFailedLabel) }
+                    }
+                )
             }
-        }
+            SettingsNavTile(
+                title = stringResource(R.string.settings_stats_title),
+                onClick = { showStatsSheet = true }
+            )
 
-        SectionDivider()
-
-        Text(stringResource(R.string.settings_buy_sources_title), style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(4.dp))
-        Text(
-            stringResource(R.string.settings_buy_sources_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(8.dp))
-        val hiddenBuySources = ALL_BUY_SOURCES.filterNot { it in buySourceOrder }
-        (buySourceOrder + hiddenBuySources).forEach { name ->
-            val enabled = name in buySourceOrder
-            val position = buySourceOrder.indexOf(name)
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Checkbox(
-                    checked = enabled,
-                    onCheckedChange = { viewModel.setBuySourceEnabled(name, it) }
+            // Kopia zapasowa
+            SettingsSectionHeader(stringResource(R.string.settings_backup_title))
+            Text(
+                stringResource(R.string.settings_backup_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            val timestamp = remember { java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date()) }
+            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SettingsActionChip(
+                    label = stringResource(R.string.settings_backup_export),
+                    icon = TablerIcons.Download,
+                    onClick = { exportLauncher.launch("brickid-backup-$timestamp.zip") }
                 )
-                Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                IconButton(
-                    enabled = enabled && position > 0,
-                    onClick = { viewModel.moveBuySource(name, -1) }
-                ) {
-                    Icon(TablerIcons.ArrowUp, contentDescription = stringResource(R.string.settings_move_up))
-                }
-                IconButton(
-                    enabled = enabled && position < buySourceOrder.size - 1,
-                    onClick = { viewModel.moveBuySource(name, 1) }
-                ) {
-                    Icon(TablerIcons.ArrowDown, contentDescription = stringResource(R.string.settings_move_down))
-                }
+                SettingsActionChip(
+                    label = stringResource(R.string.settings_backup_import),
+                    icon = TablerIcons.Upload,
+                    onClick = { importLauncher.launch(arrayOf("application/zip", "application/octet-stream")) }
+                )
             }
+
+            // O aplikacji
+            SettingsSectionHeader(stringResource(R.string.about_title))
+            SettingsNavTile(
+                title = stringResource(R.string.app_name),
+                value = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
+                onClick = onOpenAbout
+            )
+
+            Spacer(Modifier.height(24.dp))
         }
 
-        SectionDivider()
+        SnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp))
+    }
 
-        Text(stringResource(R.string.settings_sort_title), style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.settings_sort_history), style = MaterialTheme.typography.bodyLarge)
-        Spacer(Modifier.height(4.dp))
-        sortOptions(includeScore = true).forEach { (value, label) ->
-            RadioRow(label = label, selected = historySort == value, onClick = { viewModel.setHistorySort(value) })
-        }
-        Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.settings_sort_favorites), style = MaterialTheme.typography.bodyLarge)
-        Spacer(Modifier.height(4.dp))
-        sortOptions(includeScore = false).forEach { (value, label) ->
-            RadioRow(label = label, selected = favoritesSort == value, onClick = { viewModel.setFavoritesSort(value) })
-        }
-
-        SectionDivider()
-
-        Text(stringResource(R.string.settings_backup_title), style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            stringResource(R.string.settings_backup_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(16.dp))
-
-        val timestamp = remember { SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) }
-        OutlinedButton(
-            onClick = { exportLauncher.launch("brickid-backup-$timestamp.zip") },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(stringResource(R.string.settings_backup_export))
-        }
-        Spacer(Modifier.height(8.dp))
-        OutlinedButton(
-            onClick = { importLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(stringResource(R.string.settings_backup_import))
-        }
-
-        SectionDivider()
-
-        Text(stringResource(R.string.settings_import_collection_title), style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            stringResource(R.string.settings_import_collection_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(16.dp))
-        OutlinedButton(
-            onClick = {
-                importCollectionLauncher.launch(
-                    arrayOf("text/xml", "application/xml", "text/csv", "text/comma-separated-values", "*/*")
+    if (showCategorySheet) {
+        SettingsBottomSheet(onDismissRequest = { showCategorySheet = false }) {
+            Text(stringResource(R.string.settings_default_category), style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(8.dp))
+            ScanCategory.entries.forEach { cat ->
+                SettingsPickRow(
+                    label = cat.label(),
+                    selected = defaultCategory == cat,
+                    onClick = { viewModel.setDefaultScanCategory(cat); showCategorySheet = false }
                 )
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+
+    if (showInstructionSourcesSheet) {
+        SettingsBottomSheet(onDismissRequest = { showInstructionSourcesSheet = false }) {
+            Text(stringResource(R.string.settings_instruction_sources_title), style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(R.string.settings_instruction_sources_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(8.dp))
+            val moveUp = stringResource(R.string.settings_move_up)
+            val moveDown = stringResource(R.string.settings_move_down)
+            val hiddenSources = ALL_INSTRUCTION_SOURCES.filterNot { it in instructionSourceOrder }
+            (instructionSourceOrder + hiddenSources).forEach { name ->
+                val enabled = name in instructionSourceOrder
+                val position = instructionSourceOrder.indexOf(name)
+                SettingsManageListRow(
+                    name = name,
+                    enabled = enabled,
+                    onToggle = { viewModel.setInstructionSourceEnabled(name, it) },
+                    canMoveUp = position > 0,
+                    canMoveDown = position < instructionSourceOrder.size - 1,
+                    onMoveUp = { viewModel.moveInstructionSource(name, -1) },
+                    onMoveDown = { viewModel.moveInstructionSource(name, 1) },
+                    moveUpDescription = moveUp,
+                    moveDownDescription = moveDown
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+
+    if (showBuySourcesSheet) {
+        SettingsBottomSheet(onDismissRequest = { showBuySourcesSheet = false }) {
+            Text(stringResource(R.string.settings_buy_sources_title), style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(R.string.settings_buy_sources_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(8.dp))
+            val moveUp = stringResource(R.string.settings_move_up)
+            val moveDown = stringResource(R.string.settings_move_down)
+            val hiddenBuySources = ALL_BUY_SOURCES.filterNot { it in buySourceOrder }
+            (buySourceOrder + hiddenBuySources).forEach { name ->
+                val enabled = name in buySourceOrder
+                val position = buySourceOrder.indexOf(name)
+                SettingsManageListRow(
+                    name = name,
+                    enabled = enabled,
+                    onToggle = { viewModel.setBuySourceEnabled(name, it) },
+                    canMoveUp = position > 0,
+                    canMoveDown = position < buySourceOrder.size - 1,
+                    onMoveUp = { viewModel.moveBuySource(name, -1) },
+                    onMoveDown = { viewModel.moveBuySource(name, 1) },
+                    moveUpDescription = moveUp,
+                    moveDownDescription = moveDown
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+
+    if (showHistorySortSheet) {
+        SettingsBottomSheet(onDismissRequest = { showHistorySortSheet = false }) {
+            Text(stringResource(R.string.settings_sort_history), style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(8.dp))
+            sortOptions(includeScore = true).forEach { (value, label) ->
+                SettingsPickRow(label = label, selected = historySort == value, onClick = { viewModel.setHistorySort(value); showHistorySortSheet = false })
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+
+    if (showFavoritesSortSheet) {
+        SettingsBottomSheet(onDismissRequest = { showFavoritesSortSheet = false }) {
+            Text(stringResource(R.string.settings_sort_favorites), style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(8.dp))
+            sortOptions(includeScore = false).forEach { (value, label) ->
+                SettingsPickRow(label = label, selected = favoritesSort == value, onClick = { viewModel.setFavoritesSort(value); showFavoritesSortSheet = false })
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+
+    if (showStatsSheet) {
+        SettingsBottomSheet(onDismissRequest = { showStatsSheet = false }) {
+            Text(stringResource(R.string.settings_stats_title), style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(8.dp))
+            StatRow(stringResource(R.string.settings_stats_total_scans), stats.totalScans.toString())
+            StatRow(stringResource(R.string.settings_stats_total_favorites), stats.totalFavorites.toString())
+            val topCategory = stats.topCategory?.let { raw -> runCatching { ScanCategory.valueOf(raw) }.getOrNull()?.label() ?: raw }
+            if (topCategory != null) {
+                StatRow(
+                    stringResource(R.string.settings_stats_top_category),
+                    stringResource(R.string.settings_stats_top_category_value, topCategory, stats.topCategoryCount)
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            StatRow(stringResource(R.string.settings_stats_collection_figures), collectionStats.figures.toString())
+            StatRow(stringResource(R.string.settings_stats_collection_copies), collectionStats.figureCopies.toString())
+            StatRow(stringResource(R.string.settings_stats_collection_sets), collectionStats.sets.toString())
+            StatRow(stringResource(R.string.settings_stats_collection_parts), collectionStats.parts.toString())
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+
+    if (showImportConfirm) {
+        SettingsConfirmSheet(
+            title = stringResource(R.string.settings_backup_import_confirm_title),
+            body = stringResource(R.string.settings_backup_import_confirm_body),
+            confirmLabel = stringResource(R.string.settings_backup_import_confirm_action),
+            onConfirm = {
+                showImportConfirm = false
+                pendingImportUri?.let { uri -> viewModel.importBackup(uri) { success -> notify(if (success) successLabel else failedLabel) } }
             },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(stringResource(R.string.settings_import_collection_button))
-        }
-
-        resultMessage?.let { message ->
-            LaunchedEffect(message) {
-                delay(2500)
-                resultMessage = null
-            }
-            Spacer(Modifier.height(16.dp))
-            Text(message, color = MaterialTheme.colorScheme.primary)
-        }
-
-        SectionDivider()
-
-        Text(stringResource(R.string.settings_cache_title), style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            stringResource(R.string.settings_cache_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            onDismissRequest = { showImportConfirm = false }
         )
-        Spacer(Modifier.height(16.dp))
-        OutlinedButton(
-            onClick = {
-                viewModel.refreshMinifigCatalog { success ->
-                    Toast.makeText(
-                        context,
-                        if (success) cacheRefreshedLabel else cacheFailedLabel,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(stringResource(R.string.settings_cache_refresh))
-        }
-
-        SectionDivider()
-
-        val stats by viewModel.stats.collectAsState()
-        val collectionStats by viewModel.collectionStats.collectAsState()
-        Text(stringResource(R.string.settings_stats_title), style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(8.dp))
-        StatRow(stringResource(R.string.settings_stats_total_scans), stats.totalScans.toString())
-        StatRow(stringResource(R.string.settings_stats_total_favorites), stats.totalFavorites.toString())
-        val topCategory = stats.topCategory?.let { raw ->
-            runCatching { ScanCategory.valueOf(raw) }.getOrNull()?.label() ?: raw
-        }
-        if (topCategory != null) {
-            StatRow(
-                stringResource(R.string.settings_stats_top_category),
-                stringResource(R.string.settings_stats_top_category_value, topCategory, stats.topCategoryCount)
-            )
-        }
-        Spacer(Modifier.height(12.dp))
-        StatRow(stringResource(R.string.settings_stats_collection_figures), collectionStats.figures.toString())
-        StatRow(stringResource(R.string.settings_stats_collection_copies), collectionStats.figureCopies.toString())
-        StatRow(stringResource(R.string.settings_stats_collection_sets), collectionStats.sets.toString())
-        StatRow(stringResource(R.string.settings_stats_collection_parts), collectionStats.parts.toString())
-        Spacer(Modifier.height(24.dp))
     }
 }
 
@@ -488,59 +493,20 @@ private fun sortOptions(includeScore: Boolean): List<Pair<SortOrder, String>> = 
 }
 
 @Composable
-private fun SectionDivider() {
-    Spacer(Modifier.height(24.dp))
-    HorizontalDivider()
-    Spacer(Modifier.height(24.dp))
+private fun sortLabel(order: SortOrder): String = when (order) {
+    SortOrder.DATE_DESC -> stringResource(R.string.settings_sort_date_desc)
+    SortOrder.DATE_ASC -> stringResource(R.string.settings_sort_date_asc)
+    SortOrder.NAME_ASC -> stringResource(R.string.settings_sort_name)
+    SortOrder.SCORE_DESC -> stringResource(R.string.settings_sort_score)
 }
 
 @Composable
 private fun StatRow(label: String, value: String) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.bodyLarge)
-    }
-}
-
-@Composable
-private fun SettingRow(
-    title: String,
-    description: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Spacer(Modifier.width(8.dp))
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
-    }
-}
-
-@Composable
-private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        RadioButton(selected = selected, onClick = onClick)
-        Text(label, style = MaterialTheme.typography.bodyLarge)
     }
 }

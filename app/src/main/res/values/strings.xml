@@ -134,7 +134,7 @@
     <string name="settings_hide_colors">Hide color prediction</string>
     <string name="settings_hide_colors_desc">Hides the predicted brick color on results</string>
 
-    <string name="settings_export_title">BrickLink export</string>
+    <string name="settings_export_title">Results and export</string>
     <string name="settings_hide_favorites_export">Hide export in Favorites</string>
     <string name="settings_hide_favorites_export_desc">Hides the BrickLink Wanted List export button on the Favorites screen</string>
     <string name="settings_hide_collection_export">Hide export in Collection</string>
@@ -143,14 +143,49 @@
     <string name="settings_hide_results_export_desc">Hides the BrickLink Wanted List export button on the scan results screen</string>
 
     <string name="settings_language_title">Language</string>
-    <string name="settings_language_system">Automatic (system)</string>
+    <string name="settings_language_system">Same as phone</string>
     <string name="settings_language_pl">Polski</string>
     <string name="settings_language_en">English</string>
 
     <string name="settings_theme_title">Appearance</string>
-    <string name="settings_theme_system">Automatic (system)</string>
+    <string name="settings_theme_system">Same as phone</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
+
+    <string name="settings_accent_title">Accent colour</string>
+    <string-array name="accent_names">
+        <item>Green</item>
+        <item>Emerald</item>
+        <item>Teal</item>
+        <item>Cyan</item>
+        <item>Azure</item>
+        <item>Blue</item>
+        <item>Indigo</item>
+        <item>Violet</item>
+        <item>Purple</item>
+        <item>Magenta</item>
+        <item>Pink</item>
+        <item>Crimson</item>
+        <item>Red</item>
+        <item>Orange</item>
+        <item>Amber</item>
+        <item>Yellow</item>
+        <item>Lime</item>
+        <item>Graphite</item>
+    </string-array>
+
+    <string name="settings_text_scale_title">Text size</string>
+    <string name="settings_text_scale_small">Small</string>
+    <string name="settings_text_scale_normal">Normal</string>
+    <string name="settings_text_scale_large">Large</string>
+    <string name="settings_text_scale_xlarge">Extra large</string>
+
+    <string name="settings_sources_title">Sources</string>
+    <string name="settings_sources_instructions">Instructions</string>
+    <string name="settings_sources_buy">Shops</string>
+    <string name="settings_count_of_total">%1$d/%2$d</string>
+
+    <string name="settings_collection_import_chip">Import from file</string>
 
     <string name="settings_scan_title">Scanning</string>
     <string name="settings_default_category">Default category on start</string>
@@ -183,14 +218,14 @@
 
     <string name="settings_cache_title">Minifigure catalog</string>
     <string name="settings_cache_desc">The blind-bag code catalog refreshes automatically once a day — use this to force an update now</string>
-    <string name="settings_cache_refresh">Refresh now</string>
+    <string name="settings_cache_refresh">Refresh figure catalog</string>
     <string name="settings_cache_refresh_success">Catalog updated</string>
     <string name="settings_cache_refresh_failed">Refresh failed — check your connection</string>
 
     <string name="settings_backup_title">Backup</string>
     <string name="settings_backup_desc">Backup of settings, collection, favorites and scan history</string>
-    <string name="settings_backup_export">Export backup</string>
-    <string name="settings_backup_import">Import backup</string>
+    <string name="settings_backup_export">Save</string>
+    <string name="settings_backup_import">Restore</string>
     <string name="settings_backup_import_confirm_title">Import backup?</string>
     <string name="settings_backup_import_confirm_body">This replaces your current history and favorites with the contents of the backup file. This can\'t be undone.</string>
     <string name="settings_backup_import_confirm_action">Import</string>

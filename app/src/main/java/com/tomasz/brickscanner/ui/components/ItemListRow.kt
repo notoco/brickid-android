@@ -32,6 +32,7 @@ fun ItemListRow(
     onLongClick: (() -> Unit)? = null,
     enabled: Boolean = true,
     actions: (@Composable RowScope.() -> Unit)? = null,
+    footer: (@Composable () -> Unit)? = null,
     content: @Composable RowScope.() -> Unit
 ) {
     var clickModifier: Modifier = Modifier
@@ -73,6 +74,9 @@ fun ItemListRow(
                 ) {
                     actions()
                 }
+            }
+            if (footer != null) {
+                footer()
             }
         }
     }

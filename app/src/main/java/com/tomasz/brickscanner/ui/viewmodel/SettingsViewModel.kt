@@ -56,6 +56,12 @@ class SettingsViewModel(
     val theme: StateFlow<String> = settingsRepository.theme
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "system")
 
+    val accent: StateFlow<String> = settingsRepository.accent
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "green")
+
+    val textScale: StateFlow<Float> = settingsRepository.textScale
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 1f)
+
     val defaultScanCategory: StateFlow<ScanCategory> = settingsRepository.defaultScanCategory
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ScanCategory.AUTO)
 
@@ -132,6 +138,14 @@ class SettingsViewModel(
 
     fun setTheme(theme: String) {
         viewModelScope.launch { settingsRepository.setTheme(theme) }
+    }
+
+    fun setAccent(accentKey: String) {
+        viewModelScope.launch { settingsRepository.setAccent(accentKey) }
+    }
+
+    fun setTextScale(scale: Float) {
+        viewModelScope.launch { settingsRepository.setTextScale(scale) }
     }
 
     fun setDefaultScanCategory(category: ScanCategory) {

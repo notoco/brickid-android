@@ -17,7 +17,6 @@ import compose.icons.TablerIcons
 import compose.icons.tablericons.Crop
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -294,7 +293,6 @@ fun ResultsScreen(
                     },
                     collected = if (canCollect) item.id in minifigIds else item.id in partsIds
                 )
-                HorizontalDivider()
             }
         }
 

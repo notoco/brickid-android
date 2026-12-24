@@ -3,7 +3,6 @@ package com.tomasz.brickscanner.ui.screens
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,8 +43,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -65,6 +62,7 @@ import com.tomasz.brickscanner.network.CandidateItem
 import com.tomasz.brickscanner.ui.components.CategoryBadge
 import com.tomasz.brickscanner.ui.components.ItemActionButtons
 import com.tomasz.brickscanner.ui.components.ItemListRow
+import com.tomasz.brickscanner.ui.components.ItemThumbnail
 import com.tomasz.brickscanner.ui.viewmodel.CatalogFigure
 import com.tomasz.brickscanner.ui.viewmodel.CollectionViewModel
 import com.tomasz.brickscanner.ui.viewmodel.FavoritesViewModel
@@ -72,7 +70,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 // Everything collected in ONE list — figurines, sets and parts mixed like
 // Favorites & History do, with the same rows + category badge + action
@@ -461,11 +458,12 @@ private fun CollectedFigureRow(
                 onToggleFavorite = { favoritesViewModel.toggleFavorite(candidate) },
                 instructionSourceOrder = instructionSourceOrder,
                 buySourceOrder = buySourceOrder,
-                onRemove = onRemove
+                onRemove = onRemove,
+                modifier = Modifier.weight(1f)
             )
         },
         content = {
-            FigureThumbnail(imgUrl = imgUrl, description = figure.name)
+            ItemThumbnail(imgUrl = imgUrl, description = figure.name)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(figure.name, style = MaterialTheme.typography.bodyLarge)
@@ -487,38 +485,6 @@ private fun CollectedFigureRow(
     )
 }
 
-@Composable
-private fun FigureThumbnail(imgUrl: String, description: String) {
-    if (imgUrl.isBlank()) {
-        PlaceholderThumbnail()
-    } else {
-        // Items collected straight from a history scan keep the scan's local
-        // photo as their thumbnail — let Coil load it as a File, not a URL.
-        AsyncImage(
-            model = if (imgUrl.startsWith("http")) imgUrl else File(imgUrl),
-            contentDescription = description,
-            modifier = Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)),
-            contentScale = ContentScale.Crop
-        )
-    }
-}
-
-@Composable
-private fun PlaceholderThumbnail() {
-    Box(
-        modifier = Modifier
-            .size(56.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            TablerIcons.Search,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
 
 @Composable
 private fun SeriesFigureRow(figure: CatalogFigure, onClick: () -> Unit) {
@@ -583,8 +549,21 @@ private fun PartRow(
         )
     }
     val isFavorite = favoriteKeys.contains(favoriteKey(candidate))
-    ItemListRow {
-        FigureThumbnail(imgUrl = part.imgUrl, description = part.name)
+    ItemListRow(
+        actions = {
+            ItemActionButtons(
+                isSet = false,
+                name = part.name,
+                id = part.id,
+                shareUrl = null,
+                onOpenLink = { _, _, _ -> },
+                isFavorite = isFavorite,
+                onToggleFavorite = { favoritesViewModel.toggleFavorite(candidate) },
+                onRemove = onRemove
+            )
+        }
+    ) {
+        ItemThumbnail(imgUrl = part.imgUrl, description = part.name)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(part.name, style = MaterialTheme.typography.bodyLarge)
@@ -600,16 +579,6 @@ private fun PartRow(
                 )
             }
         }
-        ItemActionButtons(
-            isSet = false,
-            name = part.name,
-            id = part.id,
-            shareUrl = null,
-            onOpenLink = { _, _, _ -> },
-            isFavorite = isFavorite,
-            onToggleFavorite = { favoritesViewModel.toggleFavorite(candidate) },
-            onRemove = onRemove
-        )
     }
 }
 
