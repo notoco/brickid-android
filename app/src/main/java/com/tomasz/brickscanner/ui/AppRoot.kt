@@ -2,6 +2,8 @@ package com.tomasz.brickscanner.ui
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -508,7 +510,16 @@ fun AppRoot(
             // or their own bottom-most content ends up under the system nav bar.
             modifier = Modifier
                 .padding(padding)
-                .then(if (!isTopLevel) Modifier.navigationBarsPadding() else Modifier)
+                .then(if (!isTopLevel) Modifier.navigationBarsPadding() else Modifier),
+            // No default crossfade: Scan's camera stays bound in the background
+            // across navigation (see CameraPreview.kt) for a fast return, so a
+            // default fade would keep its live feed visibly animating under the
+            // destination tile taking over. Bottom-nav tabs should snap instantly
+            // anyway, like any other tab bar.
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None }
         ) {
             composable(ROUTE_SCAN) {
                 ScanScreen(

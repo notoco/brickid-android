@@ -102,7 +102,14 @@ fun CameraPreview(
     // (see CameraLifecycle.kt) so navigation never tears our camera binding
     // down underneath a screen that just took over.
     val lifecycleOwner = rememberCameraLifecycleOwner()
-    val previewView = remember { PreviewView(context) }
+    // COMPATIBLE (TextureView) instead of the default PERFORMANCE
+    // (SurfaceView): a SurfaceView composites outside Compose's own draw
+    // pass, so it kept punching through for a frame or two after navigating
+    // away from Scan — the camera stays bound in the background (see the
+    // LaunchedEffect below), so its last frame was still visible mid-transition.
+    val previewView = remember {
+        PreviewView(context).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE }
+    }
     var camera by remember { mutableStateOf(session.camera) }
     var focusPoint by remember { mutableStateOf<Offset?>(null) }
     var focusKey by remember { mutableIntStateOf(0) }
