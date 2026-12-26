@@ -3,6 +3,7 @@ package com.tomasz.brickscanner.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -30,20 +31,32 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.tomasz.brickscanner.ui.theme.Accent
 import compose.icons.TablerIcons
-import compose.icons.tablericons.ArrowDown
-import compose.icons.tablericons.ArrowUp
 import compose.icons.tablericons.Check
 import compose.icons.tablericons.ChevronRight
+import compose.icons.tablericons.Menu2
+import compose.icons.tablericons.Plus
+import compose.icons.tablericons.X
+import kotlin.math.roundToInt
 
 @Composable
 fun SettingsSectionHeader(title: String) {
@@ -273,43 +286,97 @@ fun SettingsConfirmSheet(
     }
 }
 
-// "Lista do włączania lub układania (serwisy, źródła)": checkbox, name,
-// up/down arrows — DESIGN.md ch. 6.
+// "Lista do włączania lub układania (serwisy, źródła)": drag handle (three
+// lines) to reorder, name, a cross that hides it; hidden names wait below
+// under a "Ukryte" label with a plus that brings them back — DESIGN.md
+// ch. 6 (2.2 — replaces the previous checkbox + up/down-arrow rows).
 @Composable
-fun SettingsManageListRow(
-    name: String,
-    enabled: Boolean,
-    onToggle: (Boolean) -> Unit,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
-    onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit,
-    moveUpDescription: String,
-    moveDownDescription: String
+fun SettingsReorderableList(
+    visible: List<String>,
+    hidden: List<String>,
+    onReorder: (List<String>) -> Unit,
+    onHide: (String) -> Unit,
+    onShow: (String) -> Unit,
+    hiddenLabel: String,
+    dragDescription: String,
+    hideDescription: String,
+    showDescription: String
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 48.dp)
-            .clickable(role = Role.Checkbox) { onToggle(!enabled) }
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        AppCheckbox(checked = enabled)
-        Spacer(Modifier.width(12.dp))
-        Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        SettingsRoundIconButton(
-            icon = TablerIcons.ArrowUp,
-            contentDescription = moveUpDescription,
-            enabled = enabled && canMoveUp,
-            onClick = onMoveUp
-        )
-        SettingsRoundIconButton(
-            icon = TablerIcons.ArrowDown,
-            contentDescription = moveDownDescription,
-            enabled = enabled && canMoveDown,
-            onClick = onMoveDown
-        )
+    // Mirrors `visible` locally so a drag can shuffle rows every frame
+    // without waiting on the ViewModel/DataStore round-trip; re-synced
+    // whenever the real list changes for any other reason (hide/show).
+    var order by remember(visible) { mutableStateOf(visible) }
+    var draggingName by remember { mutableStateOf<String?>(null) }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
+    var rowHeightPx by remember { mutableFloatStateOf(1f) }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        order.forEach { name ->
+            val isDragging = name == draggingName
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .zIndex(if (isDragging) 1f else 0f)
+                    .graphicsLayer { translationY = if (isDragging) dragOffset else 0f }
+                    .alpha(if (isDragging) 0.85f else 1f)
+                    .onSizeChanged { rowHeightPx = it.height.toFloat() }
+                    .defaultMinSize(minHeight = 48.dp)
+                    .padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    TablerIcons.Menu2,
+                    contentDescription = dragDescription,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .defaultMinSize(minWidth = 40.dp, minHeight = 40.dp)
+                        .padding(8.dp)
+                        .pointerInput(name) {
+                            detectDragGestures(
+                                onDragStart = { draggingName = name; dragOffset = 0f },
+                                onDragEnd = { draggingName = null; dragOffset = 0f; onReorder(order) },
+                                onDragCancel = { draggingName = null; dragOffset = 0f },
+                                onDrag = { change, delta ->
+                                    change.consume()
+                                    dragOffset += delta.y
+                                    val from = order.indexOf(name)
+                                    val step = (dragOffset / rowHeightPx).roundToInt()
+                                    val to = (from + step).coerceIn(0, order.lastIndex)
+                                    if (to != from) {
+                                        order = order.toMutableList().also { it.removeAt(from); it.add(to, name) }
+                                        dragOffset -= (to - from) * rowHeightPx
+                                    }
+                                }
+                            )
+                        }
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                SettingsRoundIconButton(icon = TablerIcons.X, contentDescription = hideDescription, enabled = true, onClick = { onHide(name) })
+            }
+        }
+        if (hidden.isNotEmpty()) {
+            Text(
+                hiddenLabel,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
+            )
+            hidden.forEach { name ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        name,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f).padding(start = 44.dp)
+                    )
+                    SettingsRoundIconButton(icon = TablerIcons.Plus, contentDescription = showDescription, enabled = true, onClick = { onShow(name) })
+                }
+            }
+        }
     }
 }
 

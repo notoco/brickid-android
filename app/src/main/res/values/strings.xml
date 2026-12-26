@@ -198,8 +198,10 @@
 
     <string name="settings_instruction_sources_title">Instruction sources</string>
     <string name="settings_instruction_sources_desc">Choose which sites show up in the instructions picker, and in what order</string>
-    <string name="settings_move_up">Move up</string>
-    <string name="settings_move_down">Move down</string>
+    <string name="settings_drag_handle">Drag to reorder</string>
+    <string name="settings_hide">Hide</string>
+    <string name="settings_show">Show</string>
+    <string name="settings_hidden_section">Hidden</string>
 
     <string name="settings_buy_sources_title">Buy sources</string>
     <string name="settings_buy_sources_desc">Choose which shops show up in the buy menu, and in what order</string>

@@ -176,17 +176,8 @@ class SettingsViewModel(
         }
     }
 
-    fun moveInstructionSource(name: String, delta: Int) {
-        viewModelScope.launch {
-            val current = instructionSourceOrder.value.toMutableList()
-            val index = current.indexOf(name)
-            if (index < 0) return@launch
-            val newIndex = (index + delta).coerceIn(0, current.size - 1)
-            if (newIndex == index) return@launch
-            current.removeAt(index)
-            current.add(newIndex, name)
-            settingsRepository.setInstructionSourceOrder(current)
-        }
+    fun setInstructionSourceOrder(order: List<String>) {
+        viewModelScope.launch { settingsRepository.setInstructionSourceOrder(order) }
     }
 
     fun setHistorySort(order: SortOrder) {
@@ -213,17 +204,8 @@ class SettingsViewModel(
         }
     }
 
-    fun moveBuySource(name: String, delta: Int) {
-        viewModelScope.launch {
-            val current = buySourceOrder.value.toMutableList()
-            val index = current.indexOf(name)
-            if (index < 0) return@launch
-            val newIndex = (index + delta).coerceIn(0, current.size - 1)
-            if (newIndex == index) return@launch
-            current.removeAt(index)
-            current.add(newIndex, name)
-            settingsRepository.setBuySourceOrder(current)
-        }
+    fun setBuySourceOrder(order: List<String>) {
+        viewModelScope.launch { settingsRepository.setBuySourceOrder(order) }
     }
 
     fun setHideFavoritesExport(hide: Boolean) {

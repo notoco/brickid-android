@@ -198,8 +198,10 @@
 
     <string name="settings_instruction_sources_title">Źródła instrukcji</string>
     <string name="settings_instruction_sources_desc">Wybierz, które strony pojawiają się w menu wyboru instrukcji i w jakiej kolejności</string>
-    <string name="settings_move_up">Przenieś w górę</string>
-    <string name="settings_move_down">Przenieś w dół</string>
+    <string name="settings_drag_handle">Przeciągnij, aby zmienić kolejność</string>
+    <string name="settings_hide">Ukryj</string>
+    <string name="settings_show">Pokaż</string>
+    <string name="settings_hidden_section">Ukryte</string>
 
     <string name="settings_buy_sources_title">Serwisy zakupowe</string>
     <string name="settings_buy_sources_desc">Wybierz, które sklepy pojawiają się w menu zakupu i w jakiej kolejności</string>

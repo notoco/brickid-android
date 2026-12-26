@@ -50,7 +50,7 @@ import com.tomasz.brickscanner.ui.components.SettingsActionChip
 import com.tomasz.brickscanner.ui.components.SettingsBottomSheet
 import com.tomasz.brickscanner.ui.components.SettingsChipRow
 import com.tomasz.brickscanner.ui.components.SettingsConfirmSheet
-import com.tomasz.brickscanner.ui.components.SettingsManageListRow
+import com.tomasz.brickscanner.ui.components.SettingsReorderableList
 import com.tomasz.brickscanner.ui.components.SettingsNavTile
 import com.tomasz.brickscanner.ui.components.SettingsPickRow
 import com.tomasz.brickscanner.ui.components.SettingsSectionHeader
@@ -372,24 +372,17 @@ fun SettingsScreen(viewModel: SettingsViewModel, onOpenAbout: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(8.dp))
-            val moveUp = stringResource(R.string.settings_move_up)
-            val moveDown = stringResource(R.string.settings_move_down)
-            val hiddenSources = ALL_INSTRUCTION_SOURCES.filterNot { it in instructionSourceOrder }
-            (instructionSourceOrder + hiddenSources).forEach { name ->
-                val enabled = name in instructionSourceOrder
-                val position = instructionSourceOrder.indexOf(name)
-                SettingsManageListRow(
-                    name = name,
-                    enabled = enabled,
-                    onToggle = { viewModel.setInstructionSourceEnabled(name, it) },
-                    canMoveUp = position > 0,
-                    canMoveDown = position < instructionSourceOrder.size - 1,
-                    onMoveUp = { viewModel.moveInstructionSource(name, -1) },
-                    onMoveDown = { viewModel.moveInstructionSource(name, 1) },
-                    moveUpDescription = moveUp,
-                    moveDownDescription = moveDown
-                )
-            }
+            SettingsReorderableList(
+                visible = instructionSourceOrder,
+                hidden = ALL_INSTRUCTION_SOURCES.filterNot { it in instructionSourceOrder },
+                onReorder = { viewModel.setInstructionSourceOrder(it) },
+                onHide = { viewModel.setInstructionSourceEnabled(it, false) },
+                onShow = { viewModel.setInstructionSourceEnabled(it, true) },
+                hiddenLabel = stringResource(R.string.settings_hidden_section),
+                dragDescription = stringResource(R.string.settings_drag_handle),
+                hideDescription = stringResource(R.string.settings_hide),
+                showDescription = stringResource(R.string.settings_show)
+            )
             Spacer(Modifier.height(8.dp))
         }
     }
@@ -404,24 +397,17 @@ fun SettingsScreen(viewModel: SettingsViewModel, onOpenAbout: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(8.dp))
-            val moveUp = stringResource(R.string.settings_move_up)
-            val moveDown = stringResource(R.string.settings_move_down)
-            val hiddenBuySources = ALL_BUY_SOURCES.filterNot { it in buySourceOrder }
-            (buySourceOrder + hiddenBuySources).forEach { name ->
-                val enabled = name in buySourceOrder
-                val position = buySourceOrder.indexOf(name)
-                SettingsManageListRow(
-                    name = name,
-                    enabled = enabled,
-                    onToggle = { viewModel.setBuySourceEnabled(name, it) },
-                    canMoveUp = position > 0,
-                    canMoveDown = position < buySourceOrder.size - 1,
-                    onMoveUp = { viewModel.moveBuySource(name, -1) },
-                    onMoveDown = { viewModel.moveBuySource(name, 1) },
-                    moveUpDescription = moveUp,
-                    moveDownDescription = moveDown
-                )
-            }
+            SettingsReorderableList(
+                visible = buySourceOrder,
+                hidden = ALL_BUY_SOURCES.filterNot { it in buySourceOrder },
+                onReorder = { viewModel.setBuySourceOrder(it) },
+                onHide = { viewModel.setBuySourceEnabled(it, false) },
+                onShow = { viewModel.setBuySourceEnabled(it, true) },
+                hiddenLabel = stringResource(R.string.settings_hidden_section),
+                dragDescription = stringResource(R.string.settings_drag_handle),
+                hideDescription = stringResource(R.string.settings_hide),
+                showDescription = stringResource(R.string.settings_show)
+            )
             Spacer(Modifier.height(8.dp))
         }
     }
