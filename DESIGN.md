@@ -1,14 +1,14 @@
-# Wspólny wygląd i ustawienia aplikacji (BrickID, Przepiśnik, Memiarnia)
+# Wspólny wygląd i ustawienia aplikacji (BrickID i inne aplikacje tego samego autora)
 
 Wersja 2.2 (2026-12-26). Ten sam plik leży w repo każdej aplikacji jako `DESIGN.md` i zastępuje wersje wcześniejsze.
 Zmiana od 2.1: listy do układania przeciąga się za trzy kreski i ukrywa krzyżykiem (rozdział 6), zamiast pól wyboru i strzałek.
 
 Aplikacje mają wyglądać, jakby wyszły z jednej fabryki: te same kolory, kształty, ikony, wielkości tekstu
-i **ten sam ekran ustawień**. Kod może być różny (BrickID to Kotlin/Compose, Przepiśnik i Memiarnia to WebView),
-wartości i układ – nie. Wzorem jest Przepiśnik.
+i **ten sam ekran ustawień**. Kod może być różny (BrickID to Kotlin/Compose, inne z nich to WebView),
+wartości i układ – nie. Wzorem jest jedna z tych innych aplikacji.
 
 **Spójność jest ważniejsza niż przyzwyczajenia jednej aplikacji czy domyślny wygląd Material.** Gdy czegoś tu nie ma,
-zrób to tak, jak robi Przepiśnik, i dopisz zasadę do tego pliku. Wyjątki są tylko te, które plik wymienia z nazwy.
+zrób to tak, jak robi ta wzorcowa aplikacja, i dopisz zasadę do tego pliku. Wyjątki są tylko te, które plik wymienia z nazwy.
 
 **Jak używać, pracując nad jedną aplikacją:** przeczytaj całość, wykonaj punkty dla tej aplikacji z rozdziału 8,
 potem trzymaj się pliku przy każdej zmianie wyglądu. Zmieniasz wygląd i układ, nie działanie: żadna opcja
@@ -170,7 +170,7 @@ Akcent i wielkość tekstu zapisuj tam, gdzie inne ustawienia, i dołącz do kop
 
 ## 7. Kod wspólny
 
-### 7a. WebView (Przepiśnik, Memiarnia)
+### 7a. WebView (inne aplikacje tego autora)
 
 W `index.html`: `<html lang="pl" data-theme="light" data-accent="green">`. Początek `app.css`:
 
@@ -414,7 +414,7 @@ zostają w ich własnych kopiach tego pliku.
 
 - [ ] Sekcje 1–3 i dwie ostatnie mają te same nazwy, ikony i kolejność co w rozdziale 6.
 - [ ] Zmiana akcentu od razu zmienia każdy ekran, także po ponownym uruchomieniu; nigdzie nie został stary kolor.
-- [ ] Zrzut ekranu ustawień położony obok zrzutu z Przepiśnika różni się tylko sekcjami własnymi.
+- [ ] Zrzut ekranu ustawień położony obok zrzutu z tej wzorcowej aplikacji różni się tylko sekcjami własnymi.
 - [ ] Obejrzane w obu motywach z akcentem zielonym, niebieskim i czerwonym.
 - [ ] Przy „Bardzo duża” nic się nie ucina ani nie nachodzi, na ekranie szerokości 360 dp.
 - [ ] Dotychczasowe ustawienia przetrwały aktualizację; stara kopia zapasowa się wczytuje.
