@@ -2,6 +2,8 @@
 
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <!-- Only relevant pre-Android-10; DownloadManager writes to the public
          Downloads folder without this on newer scoped-storage devices. -->
     <uses-permission
