@@ -8,6 +8,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,6 +49,7 @@ import com.tomasz.brickscanner.data.ScanCategory
 import com.tomasz.brickscanner.data.SortOrder
 import com.tomasz.brickscanner.ui.components.AccentPicker
 import com.tomasz.brickscanner.ui.components.SettingsActionChip
+import com.tomasz.brickscanner.ui.components.SettingsAppearanceTile
 import com.tomasz.brickscanner.ui.components.SettingsBottomSheet
 import com.tomasz.brickscanner.ui.components.SettingsChipRow
 import com.tomasz.brickscanner.ui.components.SettingsConfirmSheet
@@ -60,12 +63,14 @@ import com.tomasz.brickscanner.ui.viewmodel.SettingsViewModel
 import compose.icons.TablerIcons
 import compose.icons.tablericons.DeviceMobile
 import compose.icons.tablericons.Download
+import compose.icons.tablericons.Lego
 import compose.icons.tablericons.Moon
 import compose.icons.tablericons.Refresh
 import compose.icons.tablericons.Sun
 import compose.icons.tablericons.Upload
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(viewModel: SettingsViewModel, onOpenAbout: () -> Unit) {
     val hideFeedback by viewModel.hideFeedback.collectAsState()
@@ -169,16 +174,27 @@ fun SettingsScreen(viewModel: SettingsViewModel, onOpenAbout: () -> Unit) {
                 icon = { value -> when (value) { "light" -> TablerIcons.Sun; "dark" -> TablerIcons.Moon; else -> TablerIcons.DeviceMobile } },
                 contentDescriptionFor = { value -> when (value) { "light" -> themeLightLabel; "dark" -> themeDarkLabel; else -> themeSystemLabel } }
             )
-
-            // 2. Kolor akcentu
-            SettingsSectionHeader(stringResource(R.string.settings_accent_title))
-            val accentNames = stringArrayResource(R.array.accent_names)
-            AccentPicker(
-                selected = accent,
-                dark = dark,
-                onSelect = viewModel::setAccent,
-                nameFor = { a -> accentNames.getOrElse(a.ordinal) { a.key } }
+            Spacer(Modifier.height(4.dp))
+            SettingsAppearanceTile(
+                icon = TablerIcons.Lego,
+                title = stringResource(R.string.settings_lego_style_title),
+                description = stringResource(R.string.settings_lego_style_desc),
+                selected = theme == "lego",
+                onClick = { viewModel.setTheme(if (theme == "lego") "system" else "lego") }
             )
+
+            // 2. Kolor akcentu — own appearances like "lego" fix their own
+            // colors instead (DESIGN.md ch. 6, "Własne wyglądy").
+            if (theme != "lego") {
+                SettingsSectionHeader(stringResource(R.string.settings_accent_title))
+                val accentNames = stringArrayResource(R.array.accent_names)
+                AccentPicker(
+                    selected = accent,
+                    dark = dark,
+                    onSelect = viewModel::setAccent,
+                    nameFor = { a -> accentNames.getOrElse(a.ordinal) { a.key } }
+                )
+            }
 
             // 3. Wielkość tekstu
             SettingsSectionHeader(stringResource(R.string.settings_text_scale_title))
@@ -188,7 +204,11 @@ fun SettingsScreen(viewModel: SettingsViewModel, onOpenAbout: () -> Unit) {
                 1.15f to stringResource(R.string.settings_text_scale_large),
                 1.3f to stringResource(R.string.settings_text_scale_xlarge)
             )
-            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
                 scaleOptions.forEachIndexed { index, (value, label) ->
                     val isSelected = textScale == value
                     FilterChip(
@@ -289,7 +309,11 @@ fun SettingsScreen(viewModel: SettingsViewModel, onOpenAbout: () -> Unit) {
 
             // Kolekcja
             SettingsSectionHeader(stringResource(R.string.collection_title))
-            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 SettingsActionChip(
                     label = stringResource(R.string.settings_collection_import_chip),
                     icon = TablerIcons.Upload,
@@ -320,7 +344,11 @@ fun SettingsScreen(viewModel: SettingsViewModel, onOpenAbout: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             val timestamp = remember { java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date()) }
-            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 SettingsActionChip(
                     label = stringResource(R.string.settings_backup_export),
                     icon = TablerIcons.Download,

@@ -153,6 +153,8 @@
     <string name="settings_theme_system">Same as phone</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
+    <string name="settings_lego_style_title">LEGO style</string>
+    <string name="settings_lego_style_desc">Bold lettering and colors like a LEGO catalog</string>
 
     <string name="settings_accent_title">Accent colour</string>
     <string-array name="accent_names">
@@ -207,10 +209,10 @@
     <string name="settings_buy_sources_desc">Choose which shops show up in the buy menu, and in what order</string>
 
     <string name="settings_minifig_thumb_title">Minifigure image size</string>
-    <string name="settings_minifig_thumb_desc">Larger images auto-shrink so they never overlap when several codes are on screen</string>
-    <string name="settings_minifig_thumb_small">Small (fits the code)</string>
-    <string name="settings_minifig_thumb_medium">Medium (2× the code)</string>
-    <string name="settings_minifig_thumb_large">Large (up to 1/5 of screen)</string>
+    <string name="settings_minifig_thumb_desc">Small fits the code, medium is 2×, large up to 1/5 of the screen — larger images auto-shrink so they never overlap when several codes are on screen</string>
+    <string name="settings_minifig_thumb_small">Small</string>
+    <string name="settings_minifig_thumb_medium">Medium</string>
+    <string name="settings_minifig_thumb_large">Large</string>
 
     <string name="settings_sort_title">Sorting</string>
     <string name="settings_sort_history">History</string>
@@ -222,7 +224,7 @@
 
     <string name="settings_cache_title">Minifigure catalog</string>
     <string name="settings_cache_desc">The blind-bag code catalog refreshes automatically once a day — use this to force an update now</string>
-    <string name="settings_cache_refresh">Refresh figure catalog</string>
+    <string name="settings_cache_refresh">Refresh catalog</string>
     <string name="settings_cache_refresh_success">Catalog updated</string>
     <string name="settings_cache_refresh_failed">Refresh failed — check your connection</string>
 

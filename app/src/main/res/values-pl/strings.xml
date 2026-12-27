@@ -153,6 +153,8 @@
     <string name="settings_theme_system">Jak w telefonie</string>
     <string name="settings_theme_light">Jasny</string>
     <string name="settings_theme_dark">Ciemny</string>
+    <string name="settings_lego_style_title">Styl LEGO</string>
+    <string name="settings_lego_style_desc">Pogrubione litery i barwy jak z katalogu LEGO</string>
 
     <string name="settings_accent_title">Kolor akcentu</string>
     <string-array name="accent_names">
@@ -207,10 +209,10 @@
     <string name="settings_buy_sources_desc">Wybierz, które sklepy pojawiają się w menu zakupu i w jakiej kolejności</string>
 
     <string name="settings_minifig_thumb_title">Rozmiar obrazka minifigurki</string>
-    <string name="settings_minifig_thumb_desc">Większe obrazki automatycznie się zmniejszają, żeby nie nachodziły na siebie przy kilku kodach</string>
-    <string name="settings_minifig_thumb_small">Mały (dopasowany do kodu)</string>
-    <string name="settings_minifig_thumb_medium">Średni (2× kod)</string>
-    <string name="settings_minifig_thumb_large">Duży (do 1/5 ekranu)</string>
+    <string name="settings_minifig_thumb_desc">Mały jest dopasowany do kodu, średni to 2×, duży do 1/5 ekranu — większe obrazki automatycznie się zmniejszają, żeby nie nachodziły na siebie przy kilku kodach</string>
+    <string name="settings_minifig_thumb_small">Mały</string>
+    <string name="settings_minifig_thumb_medium">Średni</string>
+    <string name="settings_minifig_thumb_large">Duży</string>
 
     <string name="settings_sort_title">Sortowanie</string>
     <string name="settings_sort_history">Historia</string>
@@ -222,7 +224,7 @@
 
     <string name="settings_cache_title">Baza figurek</string>
     <string name="settings_cache_desc">Baza kodów blind-bagów odświeża się automatycznie raz dziennie — tu możesz wymusić odświeżenie od razu</string>
-    <string name="settings_cache_refresh">Odśwież katalog figurek</string>
+    <string name="settings_cache_refresh">Odśwież katalog</string>
     <string name="settings_cache_refresh_success">Baza zaktualizowana</string>
     <string name="settings_cache_refresh_failed">Odświeżenie nie powiodło się — sprawdź połączenie</string>
 

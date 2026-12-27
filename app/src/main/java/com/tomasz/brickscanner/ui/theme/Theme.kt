@@ -12,15 +12,20 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import com.tomasz.brickscanner.R
 
 // Values come from DESIGN.md, shared by all of the user's apps.
 class AccentTone(accent: Long, soft: Long, onAccent: Long) {
@@ -114,12 +119,45 @@ private val AppShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp)
 )
 
-// [themeOverride]: "system", "light" or "dark"; [accent]: a key of [Accent]; [textScale]: 0.9, 1, 1.15 or 1.3.
+// A custom app-specific appearance — DESIGN.md ch. 6 "Własne wyglądy". BrickID
+// is an app about LEGO, so its one own appearance leans into that: bold
+// rounded catalog-style lettering (Fredoka, OFL-licensed — see
+// licenses/Fredoka-OFL.txt) on headings, and the four authentic LDraw brick
+// colors (see the Accent enum's own comment above) instead of a user-picked
+// accent. It forces light (LEGO catalogs are printed on white), like the
+// rule allows ("Wygląd sam ustala, czy jest jasny, czy ciemny").
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+private val FredokaFamily = FontFamily(
+    Font(R.font.fredoka, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
+    Font(R.font.fredoka, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700)))
+)
+
+private val LegoTypography = AppTypography.copy(
+    headlineMedium = AppTypography.headlineMedium.copy(fontFamily = FredokaFamily),
+    headlineSmall = AppTypography.headlineSmall.copy(fontFamily = FredokaFamily),
+    titleLarge = AppTypography.titleLarge.copy(fontFamily = FredokaFamily),
+    titleMedium = AppTypography.titleMedium.copy(fontFamily = FredokaFamily)
+)
+
+// Fixed, not user-pickable — see the Accent enum's own LDraw-sourced values.
+private val LegoRed = AccentTone(0xFFB40000, 0xFFFED9D4, 0xFFFFFFFF)
+
+private fun legoScheme(): ColorScheme = scheme(LegoRed, dark = false)
+
+// Whether the "lego" custom appearance is active right now — lets a handful
+// of prominent icons (bottom nav, see AppRoot) pick up a colored "stud"
+// backdrop instead of changing Tabler Icons' whole icon set for one theme.
+val LocalLegoStyle = compositionLocalOf { false }
+
+// [themeOverride]: "system", "light", "dark", or "lego" (DESIGN.md ch. 6
+// "Własne wyglądy"); [accent]: a key of [Accent]; [textScale]: 0.9, 1, 1.15 or 1.3.
 @Composable
 fun BrickScanTheme(themeOverride: String = "system", accent: String = "green", textScale: Float = 1f, content: @Composable () -> Unit) {
+    val lego = themeOverride == "lego"
     val dark = when (themeOverride) {
         "light" -> false
         "dark" -> true
+        "lego" -> false
         else -> isSystemInDarkTheme()
     }
     // The icons of the system bars follow the app's theme, not only the phone's.
@@ -134,7 +172,15 @@ fun BrickScanTheme(themeOverride: String = "system", accent: String = "green", t
         }
     }
     val density = LocalDensity.current
-    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * textScale)) {
-        MaterialTheme(colorScheme = scheme(Accent.of(accent).tone(dark), dark), typography = AppTypography, shapes = AppShapes, content = content)
+    CompositionLocalProvider(
+        LocalDensity provides Density(density.density, density.fontScale * textScale),
+        LocalLegoStyle provides lego
+    ) {
+        MaterialTheme(
+            colorScheme = if (lego) legoScheme() else scheme(Accent.of(accent).tone(dark), dark),
+            typography = if (lego) LegoTypography else AppTypography,
+            shapes = AppShapes,
+            content = content
+        )
     }
 }

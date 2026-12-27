@@ -9,6 +9,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -47,6 +49,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.tomasz.brickscanner.ui.theme.Accent
@@ -108,6 +111,48 @@ fun SettingsToggleTile(
     }
 }
 
+// A custom app-specific appearance living under the theme chips — DESIGN.md
+// ch. 6 "Własne wyglądy": icon, name, one line of description, a checkmark
+// when enabled. Tapping it again (selected == true) is expected to return
+// the caller to "system" — the caller decides that, this just reports taps.
+@Composable
+fun SettingsAppearanceTile(icon: ImageVector, title: String, description: String, selected: Boolean, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .clickable(onClick = onClick),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(
+            containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 48.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge)
+                Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (selected) {
+                Spacer(Modifier.width(8.dp))
+                Icon(TablerIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
+}
+
 // "Więcej możliwości albo długie nazwy": name, current value below, chevron
 // — opens a sheet. DESIGN.md ch. 6.
 @Composable
@@ -147,8 +192,12 @@ fun SettingsNavTile(title: String, value: String? = null, onClick: () -> Unit) {
     }
 }
 
-// Icon-only or short-text chip row, single-select — DESIGN.md ch. 6
-// ("2–4 krótkie możliwości → rząd chipów").
+// Icon-only or short-text chip row, single-select — DESIGN.md ch. 5/6
+// ("2–4 krótkie możliwości → rząd chipów"). A FlowRow, not a Row: if a
+// label is ever too long for one line anyway, whole chips wrap to the
+// next line instead of a chip's own text wrapping and throwing the row
+// out of alignment (see ch. 5's chip rule).
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun <T> SettingsChipRow(
     options: List<T>,
@@ -158,9 +207,10 @@ fun <T> SettingsChipRow(
     icon: ((T) -> ImageVector)? = null,
     contentDescriptionFor: ((T) -> String)? = null
 ) {
-    Row(
+    FlowRow(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(7.dp)
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
         options.forEach { option ->
             val isSelected = option == selected
@@ -186,7 +236,7 @@ fun <T> SettingsChipRow(
 fun SettingsActionChip(label: String, icon: ImageVector, onClick: () -> Unit) {
     AssistChip(
         onClick = onClick,
-        label = { Text(label) },
+        label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp)) },
         colors = AssistChipDefaults.assistChipColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer,

@@ -49,7 +49,7 @@ class SettingsRepository(private val context: Context) {
         val HIDE_FEEDBACK = booleanPreferencesKey("hide_feedback")
         val HIDE_COLORS = booleanPreferencesKey("hide_colors")
         val LANGUAGE = stringPreferencesKey("language") // "system" | "pl" | "en"
-        val THEME = stringPreferencesKey("theme") // "system" | "light" | "dark"
+        val THEME = stringPreferencesKey("theme") // "system" | "light" | "dark" | "lego"
         val ACCENT = stringPreferencesKey("accent") // Accent.key, DESIGN.md ch. 2
         val TEXT_SCALE = stringPreferencesKey("text_scale") // 0.9 | 1 | 1.15 | 1.3, as a string
         val DEFAULT_SCAN_CATEGORY = stringPreferencesKey("default_scan_category") // ScanCategory.name

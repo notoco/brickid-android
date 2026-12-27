@@ -4,14 +4,21 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.tomasz.brickscanner.ui.theme.Accent
+import com.tomasz.brickscanner.ui.theme.LocalLegoStyle
 import compose.icons.TablerIcons
 import compose.icons.tablericons.ArrowBack
 import compose.icons.tablericons.Book
@@ -107,6 +114,23 @@ private const val ROUTE_BOX_BARCODE_SCAN = "box_barcode_scan"
 private const val ROUTE_INSTRUCTIONS_QR_SCAN = "instructions_qr_scan"
 private const val ROUTE_SAVED_INSTRUCTIONS = "saved_instructions"
 private const val ROUTE_WEB = "web/{title}/{url}/{setId}"
+
+// Bottom-nav icon, with a colored "stud" backdrop while the LEGO appearance
+// is active (DESIGN.md ch. 6 "Własne wyglądy") instead of swapping Tabler
+// Icons' whole icon set for one theme.
+@Composable
+private fun NavIcon(icon: ImageVector, studColor: Color) {
+    if (LocalLegoStyle.current) {
+        Box(
+            modifier = Modifier.size(32.dp).background(studColor, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+        }
+    } else {
+        Icon(icon, contentDescription = null)
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -457,7 +481,7 @@ fun AppRoot(
                                 restoreState = true
                             }
                         },
-                        icon = { Icon(TablerIcons.Camera, contentDescription = null) },
+                        icon = { NavIcon(TablerIcons.Camera, Accent.RED.light.accent) },
                         label = { Text(stringResource(R.string.nav_scan)) }
                     )
                     NavigationBarItem(
@@ -469,7 +493,7 @@ fun AppRoot(
                                 restoreState = true
                             }
                         },
-                        icon = { Icon(TablerIcons.History, contentDescription = null) },
+                        icon = { NavIcon(TablerIcons.History, Accent.BLUE.light.accent) },
                         label = { Text(stringResource(R.string.nav_history)) }
                     )
                     NavigationBarItem(
@@ -481,7 +505,7 @@ fun AppRoot(
                                 restoreState = true
                             }
                         },
-                        icon = { Icon(TablerIcons.Package, contentDescription = null) },
+                        icon = { NavIcon(TablerIcons.Package, Accent.GREEN.light.accent) },
                         label = { Text(stringResource(R.string.nav_collection)) }
                     )
                     NavigationBarItem(
@@ -493,7 +517,7 @@ fun AppRoot(
                                 restoreState = true
                             }
                         },
-                        icon = { Icon(TablerIcons.Star, contentDescription = null) },
+                        icon = { NavIcon(TablerIcons.Star, Accent.YELLOW.light.accent) },
                         label = { Text(stringResource(R.string.nav_favorites)) }
                     )
                 }
