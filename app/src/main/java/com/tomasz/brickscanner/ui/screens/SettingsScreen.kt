@@ -1,6 +1,7 @@
 package com.tomasz.brickscanner.ui.screens
 
 import android.app.Activity
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
@@ -72,9 +73,16 @@ import compose.icons.tablericons.Lego
 import compose.icons.tablericons.Link
 import compose.icons.tablericons.Moon
 import compose.icons.tablericons.Refresh
+import compose.icons.tablericons.Share
 import compose.icons.tablericons.Sun
 import compose.icons.tablericons.Upload
 import kotlinx.coroutines.launch
+
+// Always redirects to the fixed-name asset of the latest GitHub release,
+// so the "Udostępnij aplikację" link leads straight to the APK, not the
+// release page — see UpdateInstaller.kt / the release workflow for the
+// matching upload name.
+private const val APK_DOWNLOAD_URL = "https://github.com/notoco/brickid-android/releases/latest/download/BrickID.apk"
 
 // "Źródła i linki" (DESIGN.md): every service, library, font and icon set
 // the app itself relies on — the same list as README's "Sources & credits".
@@ -439,6 +447,19 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                     onClick = { showSourcesSheet = true }
                 )
             }
+            Spacer(Modifier.height(4.dp))
+            val shareText = stringResource(R.string.share_app_text) + "\n" + APK_DOWNLOAD_URL
+            SettingsLinkTile(
+                title = stringResource(R.string.settings_share_app_title),
+                description = stringResource(R.string.settings_share_app_desc),
+                icon = TablerIcons.Share,
+                onClick = {
+                    context.startActivity(Intent.createChooser(
+                        Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, shareText),
+                        null
+                    ))
+                }
+            )
 
             Spacer(Modifier.height(24.dp))
             HorizontalDivider()

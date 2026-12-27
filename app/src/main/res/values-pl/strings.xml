@@ -152,6 +152,9 @@
     <string name="source_tabler_icons_desc">Ikony (licencja MIT)</string>
     <string name="source_fredoka_desc">Czcionka, styl LEGO (licencja OFL)</string>
     <string name="source_github_desc">Kod źródłowy, wydania i sprawdzanie aktualizacji</string>
+    <string name="settings_share_app_title">Udostępnij aplikację</string>
+    <string name="settings_share_app_desc">Wysyła link do najnowszej wersji</string>
+    <string name="share_app_text">BrickID – rozpoznaje klocki, zestawy i minifigurki LEGO ze zdjęcia</string>
     <string name="about_credit_title">Rozpoznawanie</string>
     <string name="about_credit_body">Rozpoznawanie części, zestawów i minifigurek działa w oparciu o (nieoficjalne, beta) API serwisu brickognize.com. Kody figurek z blind-bagów są dopasowywane do otwartego katalogu z github.com/le0pard/lego-scanner (licencja MIT). Ta aplikacja nie jest powiązana z żadnym z nich ani przez nie autoryzowana.</string>
     <string name="about_disclaimer_title">Zastrzeżenie</string>

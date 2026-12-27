@@ -152,6 +152,9 @@
     <string name="source_tabler_icons_desc">Icons (MIT license)</string>
     <string name="source_fredoka_desc">Font, LEGO style (OFL license)</string>
     <string name="source_github_desc">Source code, releases and update checking</string>
+    <string name="settings_share_app_title">Share the app</string>
+    <string name="settings_share_app_desc">Sends a link to the latest version</string>
+    <string name="share_app_text">BrickID – identifies LEGO parts, sets and minifigures from a photo</string>
     <string name="about_credit_title">Recognition</string>
     <string name="about_credit_body">Part, set and minifigure recognition is powered by the (unofficial, beta) API of brickognize.com. Blind-bag minifigure codes are matched against the open-source catalog from github.com/le0pard/lego-scanner (MIT license). This app is not affiliated with or endorsed by either.</string>
     <string name="about_disclaimer_title">Disclaimer</string>

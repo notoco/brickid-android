@@ -193,11 +193,12 @@ fun SettingsNavTile(title: String, value: String? = null, onClick: () -> Unit) {
     }
 }
 
-// A tile that opens its own page instead of a sheet — DESIGN.md's "Źródła i
-// linki": name, below it what it's for, a `link` icon on the right instead
-// of SettingsNavTile's chevron.
+// A tile that opens its own page (or a share sheet) instead of a settings
+// sheet — DESIGN.md's "Źródła i linki" (icon = `link`) and "Udostępnij
+// aplikację" (icon = `share`): name, below it what it's for, the icon on
+// the right instead of SettingsNavTile's chevron.
 @Composable
-fun SettingsLinkTile(title: String, description: String, onClick: () -> Unit) {
+fun SettingsLinkTile(title: String, description: String, icon: ImageVector = TablerIcons.Link, onClick: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -218,7 +219,7 @@ fun SettingsLinkTile(title: String, description: String, onClick: () -> Unit) {
                 Text(title, style = MaterialTheme.typography.bodyLarge)
                 Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Icon(TablerIcons.Link, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
