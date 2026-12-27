@@ -41,7 +41,8 @@ data class BackupSettings(
     val buySourceOrder: String = "",
     val hideFavoritesExport: Boolean = false,
     val hideCollectionExport: Boolean = false,
-    val hideResultsExport: Boolean = false
+    val hideResultsExport: Boolean = false,
+    val checkForUpdates: Boolean = true
 )
 
 class SettingsRepository(private val context: Context) {
@@ -64,6 +65,11 @@ class SettingsRepository(private val context: Context) {
         val HIDE_FAVORITES_EXPORT = booleanPreferencesKey("hide_favorites_export")
         val HIDE_COLLECTION_EXPORT = booleanPreferencesKey("hide_collection_export")
         val HIDE_RESULTS_EXPORT = booleanPreferencesKey("hide_results_export")
+        val CHECK_FOR_UPDATES = booleanPreferencesKey("check_for_updates")
+        // Not part of BackupSettings — local to this install, meaningless on
+        // another device/after a restore.
+        val UPDATES_CHECKED_AT = stringPreferencesKey("updates_checked_at") // millis, as a string
+        val LAST_SEEN_VERSION = stringPreferencesKey("last_seen_version")
     }
 
     val hideFeedback: Flow<Boolean> =
@@ -152,6 +158,15 @@ class SettingsRepository(private val context: Context) {
     val hideResultsExport: Flow<Boolean> =
         context.settingsDataStore.data.map { it[Keys.HIDE_RESULTS_EXPORT] ?: false }
 
+    val checkForUpdates: Flow<Boolean> =
+        context.settingsDataStore.data.map { it[Keys.CHECK_FOR_UPDATES] ?: true }
+
+    val updatesCheckedAt: Flow<Long> =
+        context.settingsDataStore.data.map { it[Keys.UPDATES_CHECKED_AT]?.toLongOrNull() ?: 0L }
+
+    val lastSeenVersion: Flow<String?> =
+        context.settingsDataStore.data.map { it[Keys.LAST_SEEN_VERSION] }
+
     suspend fun setHideFeedback(hide: Boolean) {
         context.settingsDataStore.edit { it[Keys.HIDE_FEEDBACK] = hide }
     }
@@ -224,6 +239,18 @@ class SettingsRepository(private val context: Context) {
         context.settingsDataStore.edit { it[Keys.HIDE_RESULTS_EXPORT] = hide }
     }
 
+    suspend fun setCheckForUpdates(enabled: Boolean) {
+        context.settingsDataStore.edit { it[Keys.CHECK_FOR_UPDATES] = enabled }
+    }
+
+    suspend fun setUpdatesCheckedAt(millis: Long) {
+        context.settingsDataStore.edit { it[Keys.UPDATES_CHECKED_AT] = millis.toString() }
+    }
+
+    suspend fun setLastSeenVersion(version: String) {
+        context.settingsDataStore.edit { it[Keys.LAST_SEEN_VERSION] = version }
+    }
+
     // Snapshot / restore of every preference — used by the backup, so a
     // backup contains the complete settings state, not just history/favorites.
     suspend fun snapshot(): BackupSettings {
@@ -245,7 +272,8 @@ class SettingsRepository(private val context: Context) {
             buySourceOrder = prefs[Keys.BUY_SOURCE_ORDER] ?: "",
             hideFavoritesExport = prefs[Keys.HIDE_FAVORITES_EXPORT] ?: false,
             hideCollectionExport = prefs[Keys.HIDE_COLLECTION_EXPORT] ?: false,
-            hideResultsExport = prefs[Keys.HIDE_RESULTS_EXPORT] ?: false
+            hideResultsExport = prefs[Keys.HIDE_RESULTS_EXPORT] ?: false,
+            checkForUpdates = prefs[Keys.CHECK_FOR_UPDATES] ?: true
         )
     }
 
@@ -268,6 +296,7 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.HIDE_FAVORITES_EXPORT] = snap.hideFavoritesExport
             prefs[Keys.HIDE_COLLECTION_EXPORT] = snap.hideCollectionExport
             prefs[Keys.HIDE_RESULTS_EXPORT] = snap.hideResultsExport
+            prefs[Keys.CHECK_FOR_UPDATES] = snap.checkForUpdates
         }
     }
 

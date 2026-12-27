@@ -85,8 +85,14 @@ Brickognize's author has been informed about this project and is supportive of i
 
 ## Sources & credits
 
+The same list is shown in the app itself, under About → Sources and links.
+
 - Recognition API: [brickognize.com](https://brickognize.com) ([About](https://brickognize.com/about), [Terms of Service](https://brickognize.com/terms-of-service), [API docs](https://api.brickognize.com/docs)) — an early-beta, unofficial API reverse-engineered from its published OpenAPI schema (`https://api.brickognize.com/openapi.json`); endpoints may change without notice.
 - Catalog data linked from results: [BrickLink](https://www.bricklink.com), [BrickOwl](https://www.brickowl.com), [Rebrickable](https://rebrickable.com), [Brickset](https://brickset.com)
+- Blind-bag minifigure code catalog: [le0pard/lego-scanner](https://github.com/le0pard/lego-scanner) (MIT license)
+- Icons: [Tabler Icons](https://tabler.io/icons) (MIT license)
+- Font (optional LEGO style): [Fredoka](https://fonts.google.com/specimen/Fredoka) (OFL license, see `licenses/Fredoka-OFL.txt`)
+- [GitHub](https://github.com/notoco/brickid-android): source code, releases and update checking
 
 ## License
 

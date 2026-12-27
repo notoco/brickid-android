@@ -2,6 +2,7 @@ package com.tomasz.brickscanner.ui
 
 import android.content.Intent
 import android.net.Uri
+import android.util.Log
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
@@ -42,6 +43,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -51,6 +56,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -65,6 +71,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.tomasz.brickscanner.BuildConfig
 import com.tomasz.brickscanner.R
 import com.tomasz.brickscanner.data.ALL_INSTRUCTION_SOURCES
 import com.tomasz.brickscanner.data.BackupManager
@@ -72,13 +79,19 @@ import com.tomasz.brickscanner.data.CollectionRepository
 import com.tomasz.brickscanner.data.MinifigCatalogRepository
 import com.tomasz.brickscanner.data.ScanRepository
 import com.tomasz.brickscanner.data.SettingsRepository
+import com.tomasz.brickscanner.data.UPDATE_CHECK_MAX_AGE_MS
+import com.tomasz.brickscanner.data.UpdatesRepository
 import com.tomasz.brickscanner.data.bricklinkItemImageUrl
+import com.tomasz.brickscanner.data.isNewerVersion
+import com.tomasz.brickscanner.ui.components.UpdateSheet
 import com.tomasz.brickscanner.ui.viewmodel.InstructionLinkViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import com.tomasz.brickscanner.ui.camera.CameraSession
 import com.tomasz.brickscanner.ui.camera.copyUriToScanFile
 import com.tomasz.brickscanner.ui.camera.deleteCropFiles
 import com.tomasz.brickscanner.ui.camera.deleteScanFiles
-import com.tomasz.brickscanner.ui.screens.AboutScreen
 import com.tomasz.brickscanner.ui.screens.BoxBarcodeScanScreen
 import com.tomasz.brickscanner.ui.screens.CollectionScreen
 import com.tomasz.brickscanner.ui.screens.FavoritesScreen
@@ -107,7 +120,6 @@ private const val ROUTE_HISTORY = "history"
 private const val ROUTE_HISTORY_DETAIL = "history_detail/{scanId}"
 private const val ROUTE_FAVORITES = "favorites"
 private const val ROUTE_COLLECTION = "collection"
-private const val ROUTE_ABOUT = "about"
 private const val ROUTE_SETTINGS = "settings"
 private const val ROUTE_MINIFIG_SCAN = "minifig_scan"
 private const val ROUTE_BOX_BARCODE_SCAN = "box_barcode_scan"
@@ -140,6 +152,7 @@ fun AppRoot(
     backupManager: BackupManager,
     minifigCatalogRepository: MinifigCatalogRepository,
     collectionRepository: CollectionRepository,
+    updatesRepository: UpdatesRepository,
     sharedImageUri: Uri? = null,
     onSharedImageConsumed: () -> Unit = {}
 ) {
@@ -149,7 +162,7 @@ fun AppRoot(
     // across bottom-tab switches — see CameraSession for why.
     val cameraSession = remember { CameraSession() }
     val factory = remember {
-        ViewModelFactory(repository, settingsRepository, backupManager, minifigCatalogRepository, collectionRepository)
+        ViewModelFactory(repository, settingsRepository, backupManager, minifigCatalogRepository, collectionRepository, updatesRepository)
     }
     val scanViewModel: ScanViewModel = viewModel(factory = factory)
     val historyViewModel: HistoryViewModel = viewModel(factory = factory)
@@ -174,6 +187,8 @@ fun AppRoot(
     val effectiveInstructionSourceOrder = remember(instructionSourceOrder, lastUsedInstructionSource) {
         withLastUsedFirst(instructionSourceOrder, lastUsedInstructionSource)
     }
+    val updateReleases by settingsViewModel.updateReleases.collectAsState()
+    val updateProgress by settingsViewModel.updateProgress.collectAsState()
     val buySourceOrder by settingsViewModel.buySourceOrder.collectAsState()
     val hideFavoritesExport by settingsViewModel.hideFavoritesExport.collectAsState()
     val hideCollectionExport by settingsViewModel.hideCollectionExport.collectAsState()
@@ -207,6 +222,9 @@ fun AppRoot(
         )
     }
     var showClearHistoryDialog by remember { mutableStateOf(false) }
+    var showUpdateSheet by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
 
     // The camera binding is kept alive across the 4 bottom tabs (see
     // CameraSession) so switching back to Scan is instant instead of
@@ -253,6 +271,59 @@ fun AppRoot(
         }
     }
 
+    // Same mechanism as Tuneport/Memiarnia: a toast if the app just updated
+    // itself, then (at most once a day, after a short delay so it never
+    // competes with the very first frame) an unprompted GitHub check.
+    LaunchedEffect(Unit) {
+        val lastSeen = settingsRepository.lastSeenVersion.first()
+        if (lastSeen != null && lastSeen != BuildConfig.VERSION_NAME) {
+            coroutineScope.launch {
+                val result = snackbarHostState.showSnackbar(
+                    message = context.getString(R.string.update_toast_just_updated, BuildConfig.VERSION_NAME),
+                    actionLabel = context.getString(R.string.update_toast_action_whatsnew),
+                    duration = SnackbarDuration.Long
+                )
+                if (result == SnackbarResult.ActionPerformed) showUpdateSheet = true
+            }
+        }
+        if (lastSeen != BuildConfig.VERSION_NAME) {
+            settingsRepository.setLastSeenVersion(BuildConfig.VERSION_NAME)
+        }
+
+        delay(3000)
+        if (settingsRepository.checkForUpdates.first()) {
+            val checkedAt = settingsRepository.updatesCheckedAt.first()
+            if (System.currentTimeMillis() - checkedAt > UPDATE_CHECK_MAX_AGE_MS) {
+                try {
+                    val releases = updatesRepository.refresh()
+                    settingsViewModel.updateReleases.value = releases
+                    settingsRepository.setUpdatesCheckedAt(System.currentTimeMillis())
+                    val fresh = releases.filter { it.url != null && isNewerVersion(it.version, BuildConfig.VERSION_NAME) }
+                    if (fresh.isNotEmpty()) {
+                        val result = snackbarHostState.showSnackbar(
+                            message = context.getString(R.string.update_available_short, fresh.first().version),
+                            actionLabel = context.getString(R.string.update_toast_action_view),
+                            duration = SnackbarDuration.Long
+                        )
+                        if (result == SnackbarResult.ActionPerformed) showUpdateSheet = true
+                    }
+                } catch (e: Exception) {
+                    Log.w("AppRoot", "Startup update check failed", e)
+                }
+            }
+        }
+    }
+
+    if (showUpdateSheet) {
+        UpdateSheet(
+            fresh = settingsViewModel.newerReleases(BuildConfig.VERSION_NAME),
+            recent = updateReleases,
+            progress = updateProgress,
+            onInstall = { url -> settingsViewModel.installUpdate(context, url) },
+            onDismissRequest = { showUpdateSheet = false }
+        )
+    }
+
     if (showClearHistoryDialog) {
         AlertDialog(
             onDismissRequest = { showClearHistoryDialog = false },
@@ -279,6 +350,7 @@ fun AppRoot(
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             if (currentRoute != ROUTE_SCAN) {
                 TopAppBar(
@@ -643,14 +715,8 @@ fun AppRoot(
                     onOpenLink = openLink
                 )
             }
-            composable(ROUTE_ABOUT) {
-                AboutScreen(onOpenLink = openLink)
-            }
             composable(ROUTE_SETTINGS) {
-                SettingsScreen(
-                    viewModel = settingsViewModel,
-                    onOpenAbout = { navController.navigate(ROUTE_ABOUT) }
-                )
+                SettingsScreen(viewModel = settingsViewModel)
             }
             composable(ROUTE_SAVED_INSTRUCTIONS) {
                 SavedInstructionsScreen(viewModel = instructionLinkViewModel, onOpenLink = openLink)
@@ -715,7 +781,6 @@ private fun screenTitle(route: String, backStackEntry: NavBackStackEntry?): Stri
     route.startsWith("history_detail") -> stringResource(R.string.history_detail_title)
     route == ROUTE_COLLECTION -> stringResource(R.string.collection_title)
     route == ROUTE_FAVORITES -> stringResource(R.string.favorites_title)
-    route == ROUTE_ABOUT -> stringResource(R.string.about_title)
     route == ROUTE_SETTINGS -> stringResource(R.string.settings_title)
     route == ROUTE_SAVED_INSTRUCTIONS -> stringResource(R.string.saved_instructions_title)
     route == ROUTE_MINIFIG_SCAN -> stringResource(R.string.minifig_scan_title)

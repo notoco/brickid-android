@@ -9,6 +9,7 @@ import com.tomasz.brickscanner.data.CollectionRepository
 import com.tomasz.brickscanner.data.MinifigCatalogRepository
 import com.tomasz.brickscanner.data.ScanRepository
 import com.tomasz.brickscanner.data.SettingsRepository
+import com.tomasz.brickscanner.data.UpdatesRepository
 import com.tomasz.brickscanner.network.NetworkModule
 
 class BrickScanApp : Application() {
@@ -21,6 +22,8 @@ class BrickScanApp : Application() {
     lateinit var minifigCatalogRepository: MinifigCatalogRepository
         private set
     lateinit var collectionRepository: CollectionRepository
+        private set
+    lateinit var updatesRepository: UpdatesRepository
         private set
 
     override fun onCreate() {
@@ -39,6 +42,7 @@ class BrickScanApp : Application() {
             settingsRepository
         )
         minifigCatalogRepository = MinifigCatalogRepository(this)
+        updatesRepository = UpdatesRepository(this)
 
         // Applied here (process start, before any Activity/Compose content is
         // built) rather than in MainActivity so the very first frame is

@@ -37,6 +37,8 @@
             </intent-filter>
         </activity>
 
+        <receiver android:name=".data.UpdateInstaller" android:exported="false" />
+
         <!-- Exposes downloaded instruction PDFs (app-private storage) to
              whichever PDF viewer the user opens them with. -->
         <provider

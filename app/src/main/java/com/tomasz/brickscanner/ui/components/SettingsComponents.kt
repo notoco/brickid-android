@@ -56,6 +56,7 @@ import com.tomasz.brickscanner.ui.theme.Accent
 import compose.icons.TablerIcons
 import compose.icons.tablericons.Check
 import compose.icons.tablericons.ChevronRight
+import compose.icons.tablericons.Link
 import compose.icons.tablericons.Menu2
 import compose.icons.tablericons.Plus
 import compose.icons.tablericons.X
@@ -188,6 +189,36 @@ fun SettingsNavTile(title: String, value: String? = null, onClick: () -> Unit) {
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+    }
+}
+
+// A tile that opens its own page instead of a sheet — DESIGN.md's "Źródła i
+// linki": name, below it what it's for, a `link` icon on the right instead
+// of SettingsNavTile's chevron.
+@Composable
+fun SettingsLinkTile(title: String, description: String, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .clickable(onClick = onClick),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 48.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge)
+                Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(TablerIcons.Link, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

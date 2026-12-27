@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -53,26 +54,54 @@ import com.tomasz.brickscanner.ui.components.SettingsAppearanceTile
 import com.tomasz.brickscanner.ui.components.SettingsBottomSheet
 import com.tomasz.brickscanner.ui.components.SettingsChipRow
 import com.tomasz.brickscanner.ui.components.SettingsConfirmSheet
+import com.tomasz.brickscanner.ui.components.SettingsLinkTile
 import com.tomasz.brickscanner.ui.components.SettingsReorderableList
 import com.tomasz.brickscanner.ui.components.SettingsNavTile
 import com.tomasz.brickscanner.ui.components.SettingsPickRow
 import com.tomasz.brickscanner.ui.components.SettingsSectionHeader
 import com.tomasz.brickscanner.ui.components.SettingsToggleTile
+import com.tomasz.brickscanner.ui.components.UpdateSheet
 import com.tomasz.brickscanner.ui.label
+import com.tomasz.brickscanner.ui.openInBrowser
 import com.tomasz.brickscanner.ui.viewmodel.SettingsViewModel
 import compose.icons.TablerIcons
 import compose.icons.tablericons.DeviceMobile
 import compose.icons.tablericons.Download
+import compose.icons.tablericons.ExternalLink
 import compose.icons.tablericons.Lego
+import compose.icons.tablericons.Link
 import compose.icons.tablericons.Moon
 import compose.icons.tablericons.Refresh
 import compose.icons.tablericons.Sun
 import compose.icons.tablericons.Upload
 import kotlinx.coroutines.launch
 
+// "Źródła i linki" (DESIGN.md): every service, library, font and icon set
+// the app itself relies on — the same list as README's "Sources & credits".
+private data class SourceCredit(val label: String, val description: Int, val url: String)
+
+private val SOURCE_CREDITS = listOf(
+    SourceCredit("Brickognize", R.string.source_brickognize_desc, "https://brickognize.com"),
+    SourceCredit("BrickLink", R.string.source_catalog_desc, "https://www.bricklink.com"),
+    SourceCredit("BrickOwl", R.string.source_catalog_desc, "https://www.brickowl.com"),
+    SourceCredit("Rebrickable", R.string.source_catalog_desc, "https://rebrickable.com"),
+    SourceCredit("Brickset", R.string.source_catalog_desc, "https://brickset.com"),
+    SourceCredit("le0pard/lego-scanner", R.string.source_lego_scanner_desc, "https://github.com/le0pard/lego-scanner"),
+    SourceCredit("Tabler Icons", R.string.source_tabler_icons_desc, "https://tabler.io/icons"),
+    SourceCredit("Fredoka", R.string.source_fredoka_desc, "https://fonts.google.com/specimen/Fredoka"),
+    SourceCredit("GitHub", R.string.source_github_desc, "https://github.com/notoco/brickid-android")
+)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel, onOpenAbout: () -> Unit) {
+fun SettingsScreen(viewModel: SettingsViewModel) {
+    val checkForUpdates by viewModel.checkForUpdates.collectAsState()
+    val updateReleases by viewModel.updateReleases.collectAsState()
+    val checkingForUpdates by viewModel.checkingForUpdates.collectAsState()
+    val updateProgress by viewModel.updateProgress.collectAsState()
+    var showUpdateSheet by remember { mutableStateOf(false) }
+    var showSourcesSheet by remember { mutableStateOf(false) }
+    val freshReleases = viewModel.newerReleases(BuildConfig.VERSION_NAME)
     val hideFeedback by viewModel.hideFeedback.collectAsState()
     val hideColors by viewModel.hideColors.collectAsState()
     val hideFavoritesExport by viewModel.hideFavoritesExport.collectAsState()
@@ -361,18 +390,109 @@ fun SettingsScreen(viewModel: SettingsViewModel, onOpenAbout: () -> Unit) {
                 )
             }
 
-            // O aplikacji
+            // O aplikacji — one scrolling section like every other app built
+            // on DESIGN.md (Memiarnia, Tuneport, Tailscale Auto), not a
+            // separate screen.
             SettingsSectionHeader(stringResource(R.string.about_title))
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall)
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.about_author, "notoco"))
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME))
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.about_description),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(Modifier.height(16.dp))
             SettingsNavTile(
-                title = stringResource(R.string.app_name),
-                value = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
-                onClick = onOpenAbout
+                title = stringResource(R.string.settings_update_row_title),
+                value = when {
+                    checkingForUpdates -> stringResource(R.string.update_checking)
+                    freshReleases.isNotEmpty() -> stringResource(R.string.update_available_short, freshReleases.first().version)
+                    updateReleases.isNotEmpty() -> stringResource(R.string.update_latest)
+                    else -> stringResource(R.string.update_changelog_hint)
+                },
+                onClick = {
+                    viewModel.checkForUpdatesNow()
+                    showUpdateSheet = true
+                }
+            )
+            SettingsToggleTile(
+                title = stringResource(R.string.settings_check_updates_title),
+                description = stringResource(R.string.settings_check_updates_desc),
+                checked = checkForUpdates,
+                onCheckedChange = viewModel::setCheckForUpdates
+            )
+            Spacer(Modifier.height(4.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                SettingsActionChip(
+                    label = stringResource(R.string.settings_project_page),
+                    icon = TablerIcons.ExternalLink,
+                    onClick = { openInBrowser(context, "https://github.com/notoco/brickid-android") }
+                )
+                SettingsActionChip(
+                    label = stringResource(R.string.settings_sources_links),
+                    icon = TablerIcons.Link,
+                    onClick = { showSourcesSheet = true }
+                )
+            }
+
+            Spacer(Modifier.height(24.dp))
+            HorizontalDivider()
+            Spacer(Modifier.height(24.dp))
+
+            Text(stringResource(R.string.about_credit_title), style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.about_credit_body))
+
+            Spacer(Modifier.height(24.dp))
+
+            Text(stringResource(R.string.about_disclaimer_title), style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.about_disclaimer_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.about_lego_disclaimer),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(Modifier.height(24.dp))
         }
 
         SnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp))
+    }
+
+    if (showUpdateSheet) {
+        UpdateSheet(
+            fresh = freshReleases,
+            recent = updateReleases,
+            progress = updateProgress,
+            onInstall = { url -> viewModel.installUpdate(context, url) },
+            onDismissRequest = { showUpdateSheet = false }
+        )
+    }
+
+    if (showSourcesSheet) {
+        SettingsBottomSheet(onDismissRequest = { showSourcesSheet = false }) {
+            Text(stringResource(R.string.settings_sources_links), style = MaterialTheme.typography.headlineSmall)
+            Spacer(Modifier.height(16.dp))
+            SOURCE_CREDITS.forEach { credit ->
+                SettingsLinkTile(
+                    title = credit.label,
+                    description = stringResource(credit.description),
+                    onClick = { openInBrowser(context, credit.url) }
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+        }
     }
 
     if (showCategorySheet) {

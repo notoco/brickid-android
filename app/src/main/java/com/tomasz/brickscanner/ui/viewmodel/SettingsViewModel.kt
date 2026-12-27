@@ -1,5 +1,6 @@
 package com.tomasz.brickscanner.ui.viewmodel
 
+import android.content.Context
 import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -12,9 +13,14 @@ import com.tomasz.brickscanner.data.ImportResult
 import com.tomasz.brickscanner.data.MinifigCatalogRepository
 import com.tomasz.brickscanner.data.MinifigThumbSize
 import com.tomasz.brickscanner.data.ScanCategory
+import com.tomasz.brickscanner.data.ReleaseInfo
 import com.tomasz.brickscanner.data.ScanRepository
 import com.tomasz.brickscanner.data.SettingsRepository
 import com.tomasz.brickscanner.data.SortOrder
+import com.tomasz.brickscanner.data.UpdateInstaller
+import com.tomasz.brickscanner.data.UpdatesRepository
+import com.tomasz.brickscanner.data.isNewerVersion
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -41,7 +47,8 @@ class SettingsViewModel(
     private val settingsRepository: SettingsRepository,
     private val backupManager: BackupManager,
     private val minifigCatalogRepository: MinifigCatalogRepository,
-    private val collectionRepository: CollectionRepository
+    private val collectionRepository: CollectionRepository,
+    private val updatesRepository: UpdatesRepository
 ) : ViewModel() {
 
     val hideFeedback: StateFlow<Boolean> = settingsRepository.hideFeedback
@@ -97,6 +104,19 @@ class SettingsViewModel(
 
     val hideResultsExport: StateFlow<Boolean> = settingsRepository.hideResultsExport
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val checkForUpdates: StateFlow<Boolean> = settingsRepository.checkForUpdates
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    // Last fetched/cached release list (newest first, as GitHub returns it) —
+    // seeded from disk so a cold Settings/About screen has something to show
+    // before the first network round-trip finishes.
+    val updateReleases = MutableStateFlow(updatesRepository.cached())
+    val checkingForUpdates = MutableStateFlow(false)
+
+    // null, "ask", a percent as a string, "stopped" or "failed" — mirrors
+    // UpdateInstaller's own install progress.
+    val updateProgress = UpdateInstaller.progress
 
     val stats: StateFlow<HistoryStats> = combine(
         repository.observeHistory(),
@@ -218,6 +238,37 @@ class SettingsViewModel(
 
     fun setHideResultsExport(hide: Boolean) {
         viewModelScope.launch { settingsRepository.setHideResultsExport(hide) }
+    }
+
+    fun setCheckForUpdates(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setCheckForUpdates(enabled) }
+    }
+
+    // Only the releases newer than [currentVersion], newest first — what the
+    // update sheet shows as "there's a new version" (DESIGN.md: Tuneport's
+    // own newerThan()/newVersions()).
+    fun newerReleases(currentVersion: String): List<ReleaseInfo> =
+        updateReleases.value.filter { it.url != null && isNewerVersion(it.version, currentVersion) }
+
+    // Re-asks GitHub right away (the update sheet's own manual check) —
+    // unlike the automatic once-a-day one in AppRoot, this always hits the
+    // network so a tap in Settings/About never shows a stale answer.
+    fun checkForUpdatesNow() {
+        viewModelScope.launch {
+            checkingForUpdates.value = true
+            try {
+                updateReleases.value = updatesRepository.refresh()
+                settingsRepository.setUpdatesCheckedAt(System.currentTimeMillis())
+            } catch (e: Exception) {
+                Log.w("SettingsViewModel", "Update check failed", e)
+            } finally {
+                checkingForUpdates.value = false
+            }
+        }
+    }
+
+    fun installUpdate(context: Context, url: String) {
+        UpdateInstaller.install(context.applicationContext, url)
     }
 
     fun refreshMinifigCatalog(onResult: (Boolean) -> Unit) {
