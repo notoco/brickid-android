@@ -18,3 +18,5 @@ local.properties
 
 # Logs
 *.log
+# Shared design notes of the author's apps: kept on disk, not published
+DESIGN.md
